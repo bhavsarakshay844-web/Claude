@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>कॉल डायरी</title>
+<meta name="claude:search" content="A phone-first service call diary in Marathi for a computer, laptop and printer repair technician. Log customer calls with area, machine and problem, see today's visits grouped by area with Call and WhatsApp buttons, spot old pending calls in yellow and red, and track charges, payments and monthly reports. Works like a job-card book or a small field-service CRM, saved on the phone with backup files.">
+<meta name="theme-color" content="#2348d4">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="कॉल डायरी">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;700;800&display=swap">
+<style>
+/* VOICE: a field technician's working tool: quick, plain Marathi, big tap targets, no decoration.
+   IDEA: the carbon-copy job-card book a service engineer carries; every call is a numbered slip with a rubber-stamped status.
+   PICTURE: the live call list itself, grouped by area, under a cobalt band that shouts the pending count.
+   COLOUR and TYPE: cobalt #2348d4 band and buttons on warm paper, white slips; yellow and red kept only for age; Mukta 400-800.
+   LAYOUT: one 640px column; bottom tabs, a floating "+ नवीन कॉल" button, sheets that slide up from the bottom. */
+:root{--bg:#f1efe9;--card:#fff;--ink:#16181f;--mute:#5a5e6b;--line:#e0dcd2;--brand:#2348d4;--b2:#2348d4;--band:#2348d4;--soft:#e6ebff;--chip:#f1efe9;--ybg:#fff4c7;--ybd:#e2b714;--rbg:#ffe4e0;--rbd:#e0483a;--rink:#b3261e;--org:#c2410c;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1015;--card:#191c24;--ink:#eceef4;--mute:#9da3b1;--line:#2b2f3a;--b2:#8ea6ff;--band:#1b2d8f;--soft:#222c55;--chip:#232733;--ybg:#352b0b;--ybd:#a8850f;--rbg:#3b1714;--rbd:#b23a2f;--rink:#ff9b90;--org:#ffa56e;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0e1015;--card:#191c24;--ink:#eceef4;--mute:#9da3b1;--line:#2b2f3a;--b2:#8ea6ff;--band:#1b2d8f;--soft:#222c55;--chip:#232733;--ybg:#352b0b;--ybd:#a8850f;--rbg:#3b1714;--rbd:#b23a2f;--rink:#ff9b90;--org:#ffa56e;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Mukta,"Noto Sans Devanagari","Nirmala UI",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:var(--b2)}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.in{max-width:640px;margin:0 auto}
+header{background:var(--band);color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 16px 18px}
+.hrow{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:19px;font-weight:800;margin:0;line-height:1.2}
+.dt{margin:0;font-size:13px;opacity:.85}
+.ib{width:44px;height:44px;border-radius:12px;border:0;background:transparent;display:grid;place-items:center;flex:none}
+header .ib{background:rgba(255,255,255,.14)}
+.ib svg.i{width:22px;height:22px}
+.cnt{display:flex;align-items:center;gap:12px;margin-top:10px}
+.cnt>b{font-size:clamp(44px,13vw,52px);line-height:1;font-weight:800}
+.cnt>span{font-size:17px;line-height:1.35}
+.cnt em{font-style:normal;display:inline-block;margin-top:3px;background:#fff;color:#c4261b;padding:0 8px;border-radius:6px;font-weight:700;font-size:16px}
+.hch{display:flex;gap:8px;overflow-x:auto;margin:14px -16px 0;padding:0 16px;scrollbar-width:none}
+.hch a{flex:none;color:#fff;text-decoration:none;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);border-radius:99px;padding:7px 13px;font-size:14px;font-weight:600;white-space:nowrap}
+#notes{padding:0 16px}
+.note{max-width:640px;margin:12px auto 0;padding:10px 12px;border-radius:12px;background:var(--soft);display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:15px;line-height:1.4}
+.note.w{background:var(--ybg)}
+.note button{flex:none;min-height:40px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:0 12px;font-weight:700;font-size:14px}
+main{max-width:640px;margin:0 auto;padding:6px 16px calc(170px + env(safe-area-inset-bottom))}
+.vh{font-size:24px;font-weight:800;margin:18px 0 0;line-height:1.2}
+.lede{color:var(--mute);margin:2px 0 8px}
+.sub{font-size:17px;font-weight:700;margin:22px 0 8px}
+.fl{display:flex;gap:8px;overflow-x:auto;margin:6px -16px 4px;padding:4px 16px 6px;scrollbar-width:none}
+.fl.wrap{flex-wrap:wrap;overflow:visible;margin-inline:0;padding-inline:0}
+.fl button{flex:none;min-height:40px;padding:4px 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:15px;white-space:nowrap}
+.fl button small{color:var(--mute);font-size:13px;margin-inline-start:2px}
+.fl button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.fl button.on small{color:inherit;opacity:.75}
+.grp{scroll-margin-top:8px}
+.grp h3{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:19px;font-weight:800;margin:18px 0 0;padding:6px 0;position:sticky;top:0;background:var(--bg);z-index:2}
+.grp h3 span{font-size:14px;font-weight:600;color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:10px 0}
+.card.y{background:var(--ybg);border-color:var(--ybd)}
+.card.r{background:var(--rbg);border-color:var(--rbd)}
+.top{display:flex;gap:10px;align-items:flex-start}
+.who{flex:1;text-align:start;background:none;border:0;padding:0}
+.nm{display:block;font-size:19px;font-weight:700;line-height:1.3}
+.meta{display:block;color:var(--mute);font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+.age{flex:none;font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--soft);color:var(--b2);white-space:nowrap}
+.y .age{background:var(--ybd);color:#231b00}
+.r .age{background:var(--rbd);color:#fff}
+.mach{display:flex;align-items:center;gap:7px;margin:8px 0 0;font-weight:600}
+.prob{margin:2px 0 0;color:var(--mute);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tags{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0}
+.tag{font-size:14px;padding:2px 9px;border-radius:8px;background:var(--chip);border:1px solid var(--line);white-space:nowrap}
+.tag.due{color:var(--rink);font-weight:700}
+.st{font-weight:700;font-size:14px;line-height:1.1;padding:6px 11px;min-height:38px;border-radius:8px;border:2px solid currentColor;background:transparent;color:var(--b2);transform:rotate(-2deg)}
+.st.pending{color:var(--ink)}
+.st.parts{color:var(--org);border-style:dashed}
+.st.done{color:var(--bg);background:var(--ink);border-color:var(--ink)}
+.st.cancel{color:var(--mute);text-decoration:line-through}
+.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.acts>*{min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:12px;font-weight:700;font-size:15px;text-decoration:none;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 6px;white-space:nowrap}
+.acts .call{background:var(--brand);border-color:var(--brand);color:#fff}
+.acts .na{border-style:dashed;color:var(--mute);font-weight:500}
+.acts .na:empty{visibility:hidden}
+.empty{text-align:center;padding:36px 16px;color:var(--mute)}
+.empty svg.i{width:40px;height:40px;color:var(--b2)}
+.kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.kp>div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.kp>div.hi{background:var(--brand);border-color:var(--brand);color:#fff}
+.kp b{display:block;font-size:clamp(19px,5.6vw,24px);font-weight:800;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kp span{font-size:13px;color:var(--mute);line-height:1.3;display:block}
+.kp .hi span{color:#fff;opacity:.85}
+.cust{margin-top:16px}
+.cust .ch b{font-size:21px;font-weight:800;display:block;line-height:1.25}
+.cust .ch span{color:var(--mute)}
+.sbar{position:sticky;top:0;background:var(--bg);padding:12px 0 6px;z-index:3}
+.tb{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+tr:last-child td{border-bottom:0}
+.num{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ub{display:block;height:4px;margin:4px 0 0 auto;background:var(--brand);border-radius:2px;min-width:2px}
+.bars{display:grid;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.bar{display:grid;grid-template-columns:6.5em minmax(0,1fr) 2.2em;align-items:center;gap:10px}
+.bar .tr{height:14px}
+.bar i{display:block;height:100%;border-radius:4px;background:var(--brand);min-width:3px}
+.bar b{text-align:end}
+.mrow{display:flex;gap:8px;align-items:center}
+.mrow input{flex:1}
+.mrow button{width:48px;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:22px;font-weight:700;flex:none}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);padding:0 max(0px,calc((100% - 640px)/2)) env(safe-area-inset-bottom)}
+.tabs a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:58px;color:var(--mute);text-decoration:none;font-size:13px;font-weight:600}
+.tabs a svg.i{width:24px;height:24px}
+.tabs a[aria-current]{color:var(--b2)}
+.tabs a[aria-current]::before{content:"";position:absolute;top:0;left:22%;right:22%;height:3px;border-radius:0 0 3px 3px;background:var(--b2)}
+.bd{position:absolute;top:5px;left:calc(50% + 6px);font-style:normal;font-size:11px;font-weight:700;background:#e0483a;color:#fff;border-radius:99px;padding:0 6px;line-height:17px}
+.bd:empty{display:none}
+.fab{position:fixed;z-index:11;right:max(16px,calc((100% - 640px)/2 + 16px));bottom:calc(72px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:6px;border:0;border-radius:99px;background:var(--brand);color:#fff;font-weight:800;font-size:17px;padding:0 22px;height:54px;box-shadow:0 6px 18px rgba(20,40,140,.35)}
+.fab svg.i{width:22px;height:22px;stroke-width:2.4}
+#toast{position:fixed;z-index:40;left:16px;right:16px;bottom:calc(136px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto;background:#16181f;color:#fff;border-radius:12px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+#toast[hidden]{display:none}
+#toast button{flex:none;background:transparent;border:0;color:#a9bcff;font-weight:800;min-height:40px;padding:0 4px}
+.ov{position:fixed;inset:0;z-index:20;background:rgba(8,10,20,.55);display:flex;align-items:flex-end;justify-content:center}
+.ov[hidden]{display:none}
+#mOv{z-index:30}
+.sheet{background:var(--bg);width:100%;max-width:640px;max-height:90vh;display:flex;flex-direction:column;border-radius:20px 20px 0 0;animation:up .22s ease-out;overflow:hidden}
+.sheet.full{height:100%;max-height:100%}
+@media(min-width:700px){.sheet.full{height:94vh;margin-bottom:3vh;border-radius:20px}}
+@keyframes up{from{transform:translateY(48px)}to{transform:none}}
+@media(prefers-reduced-motion:reduce){.sheet{animation:none}}
+.sh{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(env(safe-area-inset-top)*0 + 10px) 10px 10px 16px;border-bottom:1px solid var(--line);background:var(--card)}
+.sh h2{font-size:19px;font-weight:800;margin:0;line-height:1.25;overflow-wrap:anywhere}
+.sb{overflow-y:auto;padding:6px 16px 18px;flex:1}
+.sf{display:flex;gap:10px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card)}
+.sf.in{padding:14px 0 0;border:0;background:none}
+label,.lbl{display:block;font-size:14px;font-weight:600;color:var(--mute);margin:14px 0 0}
+input,textarea{display:block;width:100%;margin-top:4px;font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:48px}
+textarea{resize:vertical;min-height:72px;line-height:1.45}
+input:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--b2);outline-offset:2px}
+fieldset{border:0;padding:0;margin:14px 0 0}
+legend{font-size:14px;font-weight:600;color:var(--mute);padding:0;margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg label{margin:0;color:var(--ink);font-size:16px}
+.seg input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;margin:0;padding:0}
+.seg span{display:flex;align-items:center;gap:6px;min-height:46px;padding:6px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-weight:600}
+.seg input:checked+span{background:var(--brand);border-color:var(--brand);color:#fff}
+.seg input:focus-visible+span{outline:3px solid var(--b2);outline-offset:2px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.hint{background:var(--soft);border-radius:10px;padding:8px 10px;margin:8px 0 0;font-size:14px;line-height:1.5}
+.hint[hidden]{display:none}
+.err{color:var(--rink);font-weight:700;margin:10px 0 0}
+.pri{flex:1;min-height:50px;border:0;border-radius:14px;background:var(--brand);color:#fff;font-weight:800;font-size:17px;padding:0 16px}
+.ghost{min-height:50px;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:0 16px;font-weight:700}
+.ghost[hidden]{display:none}
+.danger{color:var(--rink)}
+.pri.red{background:var(--rbd)}
+.stl{display:grid;gap:8px;margin-top:6px}
+.stl button{transform:none;min-height:50px;font-size:17px;text-align:start;padding:0 14px;border-width:2px}
+.stl button.on{box-shadow:0 0 0 3px var(--soft)}
+.ask{font-size:18px;font-weight:700;margin:14px 0 4px}
+.row2{display:flex;gap:10px;margin-top:14px}
+.chk{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:16px}
+.chk input{width:24px;height:24px;min-height:0;margin:0;flex:none}
+.btns{display:grid;gap:8px;margin-top:10px}
+.btns>*{display:flex;align-items:center;justify-content:center;text-align:center;margin:0;font-size:16px}
+.btns>.ghost{color:var(--ink)}.btns>.ghost.danger{color:var(--rink)}
+details{margin-top:10px}
+summary{cursor:pointer;color:var(--mute);font-weight:600;min-height:40px;display:flex;align-items:center}
+.small{font-size:14px;color:var(--mute)}
+</style>
+</head>
+<body>
+<header>
+  <div class="in">
+    <div class="hrow">
+      <div><h1>कॉल डायरी</h1><p class="dt" id="dt"></p></div>
+      <button class="ib" id="setBtn" aria-label="सेटिंग्ज आणि बॅकअप" data-ic="gear"></button>
+    </div>
+    <div id="sum"></div>
+  </div>
+</header>
+<div id="notes"></div>
+<main id="main"></main>
+
+<button class="fab" id="addBtn" data-ic="plus">नवीन कॉल</button>
+<nav class="tabs" id="tabs" aria-label="मुख्य">
+  <a href="#today" data-t="today" data-ic="cal"><span>आज</span></a>
+  <a href="#pending" data-t="pending" data-ic="clock"><span>पेंडिंग</span><em class="bd" id="bdP"></em></a>
+  <a href="#search" data-t="search" data-ic="search"><span>ग्राहक</span></a>
+  <a href="#money" data-t="money" data-ic="rupee"><span>पैसे</span></a>
+  <a href="#report" data-t="report" data-ic="bars"><span>रिपोर्ट</span></a>
+</nav>
+
+<div class="ov" id="fOv" hidden>
+  <form class="sheet full" id="frm" novalidate autocomplete="off">
+    <div class="sh"><h2 id="fT">नवीन कॉल</h2><button type="button" class="ib" id="fClose" aria-label="बंद करा" data-ic="x"></button></div>
+    <div class="sb" id="fBody">
+      <label>मोबाईल नंबर<input name="phone" type="tel" inputmode="tel" maxlength="16" placeholder="98xxxxxxxx"></label>
+      <p class="hint" id="oldCust" hidden></p>
+      <label>ग्राहकाचं नाव<input name="name" maxlength="80"></label>
+      <label>पत्ता<textarea name="addr" rows="2" maxlength="300"></textarea></label>
+      <label>एरिया<input name="area" list="areas" maxlength="60" placeholder="उदा. शिवाजी नगर"></label>
+      <datalist id="areas"></datalist>
+      <div class="fl wrap" id="areaChips"></div>
+      <fieldset><legend>मशीन</legend><div class="seg" id="machSeg"></div></fieldset>
+      <label>ब्रँड / मॉडेल<input name="model" maxlength="80" placeholder="उदा. HP LaserJet 1020"></label>
+      <label>प्रॉब्लेम काय आहे<textarea name="prob" rows="2" maxlength="500"></textarea></label>
+      <div class="two">
+        <label>कॉल आला ती तारीख<input name="date" type="date"></label>
+        <label>पुन्हा कधी जायचं<input name="fu" type="date"></label>
+      </div>
+      <fieldset><legend>कॉल कोणाचा</legend><div class="seg" id="whoSeg"></div></fieldset>
+      <fieldset><legend>स्टेटस</legend><div class="seg" id="stSeg"></div></fieldset>
+      <div class="two">
+        <label>चार्जेस ₹<input name="charge" type="number" inputmode="numeric" min="0" step="1"></label>
+        <label>मिळालेले ₹ (एकूण)<input name="paid" type="number" inputmode="numeric" min="0" step="1"></label>
+      </div>
+      <p class="small" id="payHist"></p>
+      <label>नोट्स<textarea name="note" rows="2" maxlength="500"></textarea></label>
+      <p class="err" id="fErr" hidden>ग्राहकाचं नाव किंवा मोबाईल नंबर तरी टाका.</p>
+    </div>
+    <div class="sf"><button type="button" class="ghost danger" id="delBtn">डिलीट</button><button class="pri" type="submit">सेव्ह करा</button></div>
+  </form>
+</div>
+
+<div class="ov" id="mOv" hidden><div class="sheet" id="mS" role="dialog" aria-modal="true"></div></div>
+<div id="toast" role="status" hidden></div>
+
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const K='callDiary.v1';
+const ST={new:'नवीन',pending:'पेंडिंग',parts:'पार्ट येणे बाकी',done:'पूर्ण झाला',cancel:'रद्द'};
+const SK=Object.keys(ST), OPEN=['new','pending','parts'];
+const MACH={computer:'कॉम्प्युटर',laptop:'लॅपटॉप',printer:'प्रिंटर',other:'इतर'};
+const MK=Object.keys(MACH);
+const P={
+ computer:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+ laptop:'<rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M2 19h20l-2-4H4z"/>',
+ printer:'<path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>',
+ other:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>',
+ phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
+ chat:'<path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"/><path d="M9 10.5h6M9 13.5h4"/>',
+ check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+ edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',
+ cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+ rupee:'<path d="M6 4h12M6 9h12M9 4c6 0 6 10 0 10H6l8 7"/>',
+ bars:'<path d="M5 20V11M11 20V5M17 20v-6M3 20h18"/>',
+ gear:'<path d="M4 7h9M18 7h2M4 17h3M12 17h8"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="9.5" cy="17" r="2.5"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ x:'<path d="M6 6l12 12M18 6L6 18"/>'
+};
+const ic=k=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[k]||P.other}</svg>`;
+const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+
+/* dates: always the phone's local date */
+const RD=/^\d{4}-\d\d-\d\d$/;
+const pad=x=>String(x).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>ymd(new Date());
+const pdate=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d||1)};
+const dd=(a,b)=>Math.round((pdate(b)-pdate(a))/864e5);
+const addD=(s,k)=>{const d=pdate(s);d.setDate(d.getDate()+k);return ymd(d)};
+
+/* phone numbers: match on last 10 digits, dial with +91 */
+const digits=s=>String(s||'').replace(/\D/g,'');
+const p10=s=>{const d=digits(s);return d.length>10?d.slice(-10):d};
+const tel=s=>{const d=p10(s);return d.length===10?'+91'+d:digits(s)};
+const wa=s=>{const d=p10(s);return d.length===10?'91'+d:digits(s)};
+
+const S=v=>v==null?'':String(v);
+const clean=c=>({id:S(c.id),no:+c.no||0,phone:S(c.phone),name:S(c.name),addr:S(c.addr),area:S(c.area).trim(),
+ mach:MK.includes(c.mach)?c.mach:'other',model:S(c.model),prob:S(c.prob),date:RD.test(c.date)?c.date:today(),
+ fu:RD.test(c.fu)?c.fu:'',who:c.who==='friend'?'friend':'me',st:SK.includes(c.st)?c.st:'new',charge:Math.max(0,+c.charge||0),
+ pay:Array.isArray(c.pay)?c.pay.filter(p=>p&&RD.test(p.d)).map(p=>({a:+p.a||0,d:p.d})):[],
+ doneAt:RD.test(c.doneAt)?c.doneAt:'',note:S(c.note),u:+c.u||0,demo:!!c.demo});
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+/* storage */
+let ok=true;
+function load(){try{const s=localStorage.getItem(K);return s?JSON.parse(s):null}catch(e){ok=false;return null}}
+function save(){try{localStorage.setItem(K,JSON.stringify(D));ok=true}catch(e){ok=false}}
+let D=load();
+const first=!D||!Array.isArray(D.calls);
+if(first)D={v:1,seq:0,calls:[],set:{},bk:''};
+D.set=Object.assign({me:'मी',friend:'मित्र',latn:false},D.set||{});
+D.calls=D.calls.filter(c=>c&&c.id).map(clean);
+if(first){demo();save()}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+
+function demo(){
+ const t=today(),A=k=>addD(t,-k);
+ const R=[
+  ['सुरेश पाटील','9876500011','शिवाजी नगर','गल्ली नं. ३, हनुमान मंदिराजवळ','printer','HP LaserJet 1020','पेपर अडकतो, प्रिंटमध्ये रेषा येतात','new',0,'me',350,0],
+  ['न्यू इंग्लिश स्कूल','9876500012','स्टेशन रोड','शाळेचं ऑफिस, पहिला मजला','computer','Assembled PC (३ मशीन)','लॅबचे ३ कॉम्प्युटर चालू होत नाहीत, बीप वाजतो','pending',3,'friend',1500,500],
+  ['माधुरी कुलकर्णी','9876500013','शिवाजी नगर','साई अपार्टमेंट, फ्लॅट ८','laptop','Dell Inspiron 15','खूप स्लो चालतो, Windows परत टाकायचं','pending',9,'me',800,0],
+  ['महालक्ष्मी ट्रेडर्स','9876500014','MIDC','प्लॉट नं. ४२','printer','Epson L3110','प्रिंट फिकट येते, हेड बदलायचा. पार्ट मागवला आहे','parts',12,'me',1200,500],
+  ['अनिल जाधव','9876500015','गांधी चौक','जाधव किराणाच्या मागे','laptop','Lenovo IdeaPad 3','कीबोर्डची काही बटणं चालत नाहीत, नवीन कीबोर्ड मागवला','parts',35,'friend',1800,1000],
+  ['प्रिया देशमुख','9876500016','बस स्टँड परिसर','देशमुख क्लिनिक','computer','HP All-in-One','स्क्रीन ब्लँक, फक्त आवाज येतो','pending',95,'me',0,0],
+  ['राहुल शिंदे','9876500017','गांधी चौक','','printer','Canon LBP2900','नवीन लॅपटॉपवरून प्रिंट होत नाही, ड्रायव्हर टाकायचा','new',1,'friend',300,0],
+  ['विजय मोरे','9876500018','MIDC','मोरे इंजिनिअरिंग वर्क्स','computer','Assembled PC','SSD टाकायची आणि डेटा कॉपी करायचा','pending',2,'me',2400,0,2],
+  ['सुरेश पाटील','9876500011','शिवाजी नगर','गल्ली नं. ३, हनुमान मंदिराजवळ','printer','HP LaserJet 1020','कार्ट्रिज रिफिल','done',40,'me',450,450,0,39],
+  ['सीमा गायकवाड','9876500019','स्टेशन रोड','','laptop','Acer Aspire 7','चार्जिंग होत नाही, DC जॅक बदलला','done',6,'friend',900,900,0,4],
+  ['महालक्ष्मी ट्रेडर्स','9876500014','MIDC','प्लॉट नं. ४२','computer','Assembled PC','व्हायरस काढला, अँटीव्हायरस टाकला','done',20,'me',500,300,0,19],
+  ['राहुल शिंदे','9876500017','गांधी चौक','','laptop','HP 15s','Windows अपडेट अडकलं होतं','done',2,'friend',500,500,0,0],
+  ['प्रिया देशमुख','9876500016','बस स्टँड परिसर','देशमुख क्लिनिक','printer','HP DeskJet 2331','ग्राहकाने नवीन प्रिंटर घेतला','cancel',50,'me',0,0]
+ ];
+ R.forEach(r=>{const[name,phone,area,addr,mach,model,prob,st,ag,who,charge,got,fu,don]=r;
+  const date=A(ag),doneAt=st==='done'?A(don):'';
+  D.calls.push(clean({id:uid()+D.seq,no:++D.seq,name,phone,area,addr,mach,model,prob,st,date,who,charge,
+   pay:got?[{a:got,d:doneAt||date}]:[],fu:fu?addD(t,fu):'',doneAt,u:Date.now(),demo:true}))});
+}
+
+/* formatting: Marathi digits by default */
+let NF,DS,DSY,DL,DM;
+function fmt(){
+ const mk=L=>{NF=new Intl.NumberFormat(L,{maximumFractionDigits:0});DS=new Intl.DateTimeFormat(L,{day:'numeric',month:'short'});
+  DSY=new Intl.DateTimeFormat(L,{day:'numeric',month:'short',year:'numeric'});DL=new Intl.DateTimeFormat(L,{weekday:'long',day:'numeric',month:'long'});DM=new Intl.DateTimeFormat(L,{month:'long',year:'numeric'})};
+ try{mk('mr-IN-u-nu-'+(D.set.latn?'latn':'deva'))}catch(e){mk('en-IN')}
+}
+fmt();
+const n=x=>NF.format(+x||0), rs=x=>'₹'+n(x);
+const fd=s=>s?(s.slice(0,4)===today().slice(0,4)?DS:DSY).format(pdate(s)):'';
+
+const paid=c=>c.pay.reduce((a,p)=>a+p.a,0);
+const bal=c=>c.st==='cancel'?0:Math.max(0,c.charge-paid(c));
+const isOpen=c=>OPEN.includes(c.st);
+const age=c=>Math.max(0,dd(c.date,today()));
+const who=c=>c.who==='friend'?D.set.friend:D.set.me;
+const todayList=()=>D.calls.filter(c=>isOpen(c)&&(!c.fu||c.fu<=today()));
+const pays=()=>D.calls.flatMap(c=>c.pay.map(p=>({a:p.a,d:p.d,c})));
+const ageTxt=a=>a===0?'आज':a===1?'काल':n(a)+' दिवस';
+const byId=id=>D.calls.find(c=>c.id===id);
+const empty=t=>`<div class="empty">${ic('check')}<p>${t}</p></div>`;
+
+/* ---------- views ---------- */
+let tab='today',pf='all',sq='',sf='all',rm=today().slice(0,7);
+
+function card(c,mode){
+ const o=isOpen(c),a=age(c),b=bal(c),pp=paid(c);
+ const cls=o?(a>30?' r':a>7?' y':''):'';
+ const msg=encodeURIComponent(`नमस्कार ${c.name}, तुमच्या ${MACH[c.mach]}${c.model?' ('+c.model+')':''} च्या सर्व्हिस कॉलबद्दल मेसेज करत आहे.`);
+ const third=mode==='money'?`<button type="button" data-act="pay">${ic('rupee')}पैसे आले</button>`
+  :o?`<button type="button" data-act="done">${ic('check')}पूर्ण</button>`:`<button type="button" data-act="edit">${ic('edit')}उघडा</button>`;
+ const ph=p10(c.phone);
+ return `<article class="card${cls}" data-id="${esc(c.id)}">
+ <div class="top"><button type="button" class="who" data-act="edit"><b class="nm">${esc(c.name||'नाव नाही')}</b><span class="meta">${[c.area,c.phone].filter(Boolean).map(esc).join(' · ')}${c.area||c.phone?' · ':''}#${n(c.no)}</span></button>${o?`<span class="age">${ageTxt(a)}</span>`:`<span class="meta">${fd(c.date)}</span>`}</div>
+ <p class="mach">${ic(c.mach)}<span>${MACH[c.mach]}${c.model?' · '+esc(c.model):''}</span></p>
+ ${c.prob?`<p class="prob">${esc(c.prob)}</p>`:''}
+ <div class="tags"><button type="button" class="st ${c.st}" data-act="st" aria-label="स्टेटस बदला, आत्ता ${ST[c.st]}">${ST[c.st]}</button><span class="tag">${esc(who(c))}</span>${o&&c.fu?`<span class="tag">पुन्हा: ${fd(c.fu)}</span>`:''}${c.charge?`<span class="tag${b?' due':''}">${b?'बाकी '+rs(b):'मिळाले '+rs(pp)}</span>`:''}</div>
+ <div class="acts">${ph?`<a class="call" href="tel:${tel(c.phone)}">${ic('phone')}कॉल</a><a href="https://wa.me/${wa(c.phone)}?text=${msg}" target="_blank" rel="noopener">${ic('chat')}WhatsApp</a>`:'<span class="na">नंबर नाही</span><span class="na"></span>'}${third}</div>
+ </article>`;
+}
+
+function vToday(){
+ const t=today(),L=todayList(),later=D.calls.filter(c=>isOpen(c)&&c.fu>t).length,dn=D.calls.filter(c=>c.doneAt===t).length;
+ const g={};L.forEach(c=>{const k=c.area||'एरिया लिहिलेला नाही';(g[k]=g[k]||[]).push(c)});
+ const A=Object.keys(g).sort((x,y)=>g[y].length-g[x].length||x.localeCompare(y,'mr'));
+ let h=`<h2 class="vh">आजचं काम</h2><p class="lede">${L.length?`${n(L.length)} कॉल, ${n(A.length)} एरियांमध्ये. एका एरियात गेलात की तिथले सगळे कॉल करा.`:'आज जायचं असं काही बाकी नाही.'}${dn?` आज पूर्ण झाले: ${n(dn)}.`:''}${later?` पुढच्या तारखेचे ${n(later)} कॉल <a href="#pending">पेंडिंगमध्ये</a> आहेत.`:''}</p>`;
+ if(A.length>1)h+=`<div class="fl">${A.map((a,i)=>`<button type="button" data-jump="g${i}">${esc(a)} <small>${n(g[a].length)}</small></button>`).join('')}</div>`;
+ h+=A.map((a,i)=>`<section class="grp" id="g${i}"><h3>${esc(a)}<span>${n(g[a].length)} कॉल</span></h3>${g[a].sort((x,y)=>age(y)-age(x)).map(c=>card(c)).join('')}</section>`).join('');
+ if(!L.length)h+=empty('सगळे कॉल झाले! नवीन कॉल आला की खालचं <b>नवीन कॉल</b> बटण दाबा.');
+ return h;
+}
+
+function vPending(){
+ const O=D.calls.filter(isOpen),t=today();
+ const f={all:()=>1,'7':c=>age(c)>7,'30':c=>age(c)>30,parts:c=>c.st==='parts',me:c=>c.who==='me',friend:c=>c.who==='friend',later:c=>c.fu>t};
+ const lab={all:'सगळे','7':n(7)+'+ दिवस','30':n(30)+'+ दिवस',parts:'पार्ट बाकी',me:D.set.me,friend:D.set.friend,later:'पुढची तारीख'};
+ if(!f[pf])pf='all';
+ const L=O.filter(f[pf]).sort((x,y)=>age(y)-age(x));
+ return `<h2 class="vh">पेंडिंग कॉल</h2><p class="lede">सगळ्यात जुने सगळ्यात वर. ${n(7)} दिवसांपेक्षा जुने पिवळे, ${n(30)} दिवसांपेक्षा जुने लाल.</p>
+ <div class="fl">${['all','7','30','parts','me','friend','later'].map(k=>`<button type="button" data-pf="${k}" class="${pf===k?'on':''}">${esc(lab[k])} <small>${n(O.filter(f[k]).length)}</small></button>`).join('')}</div>
+ ${L.map(c=>card(c)).join('')||empty('या यादीत एकही कॉल नाही.')}`;
+}
+
+function vSearch(){
+ return `<div class="sbar"><h2 class="vh" style="margin:0 0 6px">ग्राहक आणि जुने कॉल</h2><input id="q" type="search" enterkeyhint="search" placeholder="मोबाईल नंबर, नाव किंवा एरिया" value="${esc(sq)}" aria-label="ग्राहक शोधा"></div><div id="sr"></div>`;
+}
+function sRes(){
+ const box=$('#sr');if(!box)return;
+ const q=sq.trim().toLowerCase(),qd=digits(q);
+ if(!q){
+  const L=D.calls.filter(c=>sf==='all'||c.st===sf).sort((x,y)=>y.date.localeCompare(x.date)||y.no-x.no);
+  box.innerHTML=`<div class="fl">${[['all','सगळे'],...Object.entries(ST)].map(([k,v])=>`<button type="button" data-sf="${k}" class="${sf===k?'on':''}">${v}</button>`).join('')}</div>
+  <p class="lede">${n(L.length)} कॉल, नवीन आधी.${L.length>60?' पुढचे कॉल पाहण्यासाठी नाव किंवा नंबर टाका.':''}</p>${L.slice(0,60).map(c=>card(c)).join('')||empty('अजून एकही कॉल नाही.')}`;
+  return;
+ }
+ const L=D.calls.filter(c=>(qd.length>=3&&digits(c.phone).includes(qd))||[c.name,c.area,c.model,c.prob,c.addr,c.phone].join(' ').toLowerCase().includes(q));
+ const g=new Map();L.forEach(c=>{const k=p10(c.phone)||'n:'+c.name.trim().toLowerCase();g.has(k)?g.get(k).push(c):g.set(k,[c])});
+ box.innerHTML=g.size?[...g.values()].map(cs=>{cs.sort((x,y)=>y.date.localeCompare(x.date));const f=cs[0];
+  const pp=cs.reduce((a,c)=>a+paid(c),0),b=cs.reduce((a,c)=>a+bal(c),0);
+  return `<section class="cust"><div class="ch"><b>${esc(f.name||'नाव नाही')}</b><span>${[f.phone,f.area,f.addr].filter(Boolean).map(esc).join(' · ')}</span></div>
+  <div class="kp"><div><b>${n(cs.length)}</b><span>एकूण कॉल</span></div><div><b>${rs(pp)}</b><span>मिळाले</span></div><div${b?' class="hi"':''}><b>${rs(b)}</b><span>बाकी</span></div></div>${cs.map(c=>card(c)).join('')}</section>`}).join(''):empty('काहीच सापडलं नाही. नंबरचे शेवटचे ४-५ आकडे टाकून बघा.');
+}
+
+function vMoney(){
+ const t=today(),mo=t.slice(0,7);
+ const L=D.calls.filter(c=>bal(c)>0).sort((x,y)=>bal(y)-bal(x));
+ const tot=L.reduce((a,c)=>a+bal(c),0),Pa=pays();
+ const pt=Pa.filter(p=>p.d===t).reduce((a,p)=>a+p.a,0),pm=Pa.filter(p=>p.d.startsWith(mo)).reduce((a,p)=>a+p.a,0);
+ const rec=Pa.filter(p=>p.a).sort((x,y)=>y.d.localeCompare(x.d)).slice(0,10);
+ return `<h2 class="vh">पैसे</h2>
+ <div class="kp"><div class="hi"><b>${rs(tot)}</b><span>बाकी, ${n(L.length)} कॉल</span></div><div><b>${rs(pt)}</b><span>आज मिळाले</span></div><div><b>${rs(pm)}</b><span>या महिन्यात</span></div></div>
+ <h3 class="sub">कोणाकडे किती बाकी</h3>${L.map(c=>card(c,'money')).join('')||empty('कोणाकडेही पैसे बाकी नाहीत.')}
+ ${rec.length?`<h3 class="sub">अलीकडे मिळालेले पैसे</h3><div class="tb"><table><thead><tr><th>तारीख</th><th>ग्राहक</th><th class="num">रक्कम</th></tr></thead><tbody>${rec.map(p=>`<tr><td style="white-space:nowrap">${fd(p.d)}</td><td>${esc(p.c.name)}</td><td class="num">${rs(p.a)}</td></tr>`).join('')}</tbody></table></div>`:''}`;
+}
+
+function vReport(){
+ const t=today(),inM=s=>!!s&&s.startsWith(rm),cur=rm===t.slice(0,7);
+ const G=D.calls.filter(c=>inM(c.date)),Dn=D.calls.filter(c=>inM(c.doneAt)),Pm=pays().filter(p=>inM(p.d));
+ const earn=Pm.reduce((a,p)=>a+p.a,0);
+ const day={},bump=(d,k,v)=>{(day[d]=day[d]||{g:0,d:0,e:0})[k]+=v};
+ G.forEach(c=>bump(c.date,'g',1));Dn.forEach(c=>bump(c.doneAt,'d',1));Pm.forEach(p=>bump(p.d,'e',p.a));
+ const days=Object.keys(day).sort().reverse(),mx=Math.max(1,...days.map(d=>day[d].e));
+ const T=day[t]||{g:0,d:0,e:0};
+ const per=['me','friend'].map(w=>{const f=c=>c.who===w;return[w==='me'?D.set.me:D.set.friend,G.filter(f).length,Dn.filter(f).length,Pm.filter(p=>f(p.c)).reduce((a,p)=>a+p.a,0)]});
+ const mc=MK.map(k=>[MACH[k],G.filter(c=>c.mach===k).length]),mm=Math.max(1,...mc.map(x=>x[1]));
+ return `<h2 class="vh">रिपोर्ट</h2>
+ <label>महिना<div class="mrow"><button type="button" data-m="-1" aria-label="मागचा महिना">‹</button><input type="month" id="rm" value="${rm}" max="${t.slice(0,7)}"><button type="button" data-m="1" aria-label="पुढचा महिना"${cur?' disabled':''}>›</button></div></label>
+ ${cur?`<h3 class="sub">आज</h3><div class="kp"><div><b>${n(T.g)}</b><span>कॉल आले</span></div><div><b>${n(T.d)}</b><span>पूर्ण झाले</span></div><div><b>${rs(T.e)}</b><span>कमाई</span></div></div>`:''}
+ <h3 class="sub">${DM.format(pdate(rm+'-01'))}</h3>
+ <div class="kp"><div><b>${n(G.length)}</b><span>कॉल आले</span></div><div><b>${n(Dn.length)}</b><span>पूर्ण झाले</span></div><div class="hi"><b>${rs(earn)}</b><span>कमाई (मिळालेले पैसे)</span></div></div>
+ <div class="tb"><table><thead><tr><th>कोणाचे कॉल</th><th class="num">आले</th><th class="num">पूर्ण</th><th class="num">कमाई</th></tr></thead><tbody>${per.map(r=>`<tr><td>${esc(r[0])}</td><td class="num">${n(r[1])}</td><td class="num">${n(r[2])}</td><td class="num">${rs(r[3])}</td></tr>`).join('')}</tbody></table></div>
+ <h3 class="sub">मशीननुसार आलेले कॉल</h3><div class="bars">${mc.map(([l,v])=>`<div class="bar"><span>${l}</span><span class="tr"><i style="width:${v/mm*100}%"></i></span><b>${n(v)}</b></div>`).join('')}</div>
+ <h3 class="sub">दिवसानुसार</h3>${days.length?`<div class="tb"><table><thead><tr><th>तारीख</th><th class="num">आले</th><th class="num">पूर्ण</th><th class="num">कमाई</th></tr></thead><tbody>${days.map(d=>`<tr><td>${fd(d)}</td><td class="num">${n(day[d].g)}</td><td class="num">${n(day[d].d)}</td><td class="num">${rs(day[d].e)}<i class="ub" style="width:${day[d].e/mx*100}%"></i></td></tr>`).join('')}</tbody></table></div>`:empty('या महिन्यात काहीच नोंद नाही.')}`;
+}
+
+function summary(){
+ const O=D.calls.filter(isOpen),m=O.filter(c=>age(c)>30).length,w=O.filter(c=>age(c)>7).length,due=D.calls.reduce((a,c)=>a+bal(c),0);
+ $('#sum').innerHTML=`<div class="cnt"><b>${n(O.length)}</b><span>कॉल पेंडिंग${m?`,<br><em>त्यातले ${n(m)} महिन्यापेक्षा जुने</em>`:''}</span></div>
+ <div class="hch"><a href="#today">आज जायचं: ${n(todayList().length)}</a><a href="#pending" data-pf="7">${n(7)}+ दिवस जुने: ${n(w)}</a><a href="#money">बाकी पैसे: ${rs(due)}</a></div>`;
+ $('#bdP').textContent=m?n(m):'';
+}
+
+let bip=null;
+function notes(){
+ const dm=D.calls.some(c=>c.demo),real=D.calls.filter(c=>!c.demo).length,since=D.bk?dd(D.bk,today()):null;
+ let h='';
+ if(!ok)h+=`<div class="note w"><span>हा ब्राउजर डेटा सेव्ह करू देत नाही. बंद केल्यावर नोंदी जातील.</span></div>`;
+ if(dm)h+=`<div class="note"><span>हा <b>नमुना डेटा</b> आहे, app कसं चालतं ते बघण्यासाठी. तुमचे कॉल टाकायच्या आधी काढून टाका.</span><button type="button" data-n="demo">नमुना काढा</button></div>`;
+ if(real>=3&&(since===null||since>=7))h+=`<div class="note w"><span>${since===null?'अजून एकदाही बॅकअप घेतला नाही.':`शेवटचा बॅकअप ${n(since)} दिवसांपूर्वी.`}</span><button type="button" data-n="bk">बॅकअप घ्या</button></div>`;
+ if(bip)h+=`<div class="note"><span>हे app फोनच्या होम स्क्रीनवर टाका, मग थेट उघडेल.</span><button type="button" data-n="inst">इन्स्टॉल करा</button></div>`;
+ $('#notes').innerHTML=h;
+}
+
+function render(){
+ const V={today:vToday,pending:vPending,search:vSearch,money:vMoney,report:vReport};
+ if(!V[tab])tab='today';
+ $('#dt').textContent=DL.format(new Date());
+ summary();notes();
+ $('#main').innerHTML=V[tab]();
+ if(tab==='search')sRes();
+ $$('.tabs a').forEach(a=>a.dataset.t===tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+ const cnt={};D.calls.forEach(c=>{if(c.area)cnt[c.area]=(cnt[c.area]||0)+1});
+ const areas=Object.keys(cnt).sort((x,y)=>cnt[y]-cnt[x]);
+ $('#areas').innerHTML=areas.map(a=>`<option value="${esc(a)}">`).join('');
+ $('#areaChips').innerHTML=areas.slice(0,8).map(a=>`<button type="button" data-area="${esc(a)}">${esc(a)}</button>`).join('');
+}
+
+/* ---------- toast, small sheets ---------- */
+let tT;
+function toast(msg,undo){
+ const t=$('#toast');t.innerHTML=`<span>${esc(msg)}</span>${undo?'<button type="button" id="undo">पूर्ववत करा</button>':''}`;t.hidden=false;
+ clearTimeout(tT);tT=setTimeout(()=>t.hidden=true,undo?6000:2600);
+ if(undo)$('#undo').onclick=()=>{undo();t.hidden=true};
+}
+const mOv=$('#mOv'),mS=$('#mS');let mH=null;
+function mini(html,h){mS.innerHTML=html;mH=h;mOv.hidden=false}
+function closeM(){mOv.hidden=true;mS.innerHTML='';mH=null}
+mOv.addEventListener('click',e=>{if(e.target===mOv||e.target.closest('[data-close]'))return closeM();mH&&mH(e)});
+mOv.addEventListener('change',e=>mH&&mH(e));
+const head=t=>`<div class="sh"><h2>${t}</h2><button type="button" class="ib" data-close aria-label="बंद करा">${ic('x')}</button></div>`;
+
+function change(c,fn,msg){
+ const snap=JSON.stringify(D.calls);fn();if(c)c.u=Date.now();save();closeM();render();
+ toast(msg,()=>{D.calls=JSON.parse(snap).map(clean);save();render()});
+}
+function setSt(c,s){c.st=s;c.doneAt=s==='done'?(c.doneAt||today()):''}
+
+function stSheet(c){
+ mini(head(`#${n(c.no)} · ${esc(c.name||'नाव नाही')}`)+`<div class="sb"><p class="lbl">स्टेटस बदला</p>
+ <div class="stl">${SK.map(k=>`<button type="button" data-st="${k}" class="st ${k}${k===c.st?' on':''}">${k===c.st?'✓ ':''}${ST[k]}</button>`).join('')}</div>
+ <p class="lbl">पुन्हा कधी जायचं</p><div class="fl wrap">${[[1,'उद्या'],[2,'परवा'],[7,'पुढच्या आठवड्यात']].map(([d,l])=>`<button type="button" data-fu="${d}">${l}</button>`).join('')}${c.fu?'<button type="button" data-fu="x">तारीख काढा</button>':''}</div>
+ <label>किंवा तारीख निवडा<input type="date" id="fuIn" value="${esc(c.fu)}"></label></div>`,
+ e=>{
+  const s=e.target.closest('[data-st]'),f=e.target.closest('[data-fu]');
+  if(e.type==='click'&&s){const v=s.dataset.st;change(c,()=>setSt(c,v),'स्टेटस: '+ST[v])}
+  else if(e.type==='click'&&f){const v=f.dataset.fu,d=v==='x'?'':addD(today(),+v);change(c,()=>{c.fu=d},d?'पुन्हा जायचं: '+fd(d):'तारीख काढली')}
+  else if(e.type==='change'&&e.target.id==='fuIn'&&RD.test(e.target.value)){const d=e.target.value;change(c,()=>{c.fu=d},'पुन्हा जायचं: '+fd(d))}
+ });
+}
+
+function paySheet(c){
+ const b=bal(c);
+ mini(head('पैसे मिळाले · '+esc(c.name))+`<div class="sb"><p class="lede" style="margin-top:12px">चार्जेस ${rs(c.charge)} · आधी मिळाले ${rs(paid(c))} · बाकी <b>${rs(b)}</b></p>
+ <label>आत्ता किती मिळाले ₹<input type="number" inputmode="numeric" id="payIn" value="${b}" min="1"></label>
+ <div class="sf in"><button type="button" class="pri" data-pay>जमा करा</button></div></div>`,
+ e=>{if(e.type!=='click'||!e.target.closest('[data-pay]'))return;const a=Math.round(+$('#payIn').value||0);if(a<=0)return;
+  change(c,()=>{c.pay.push({a,d:today()})},rs(a)+' जमा केले, '+c.name)});
+}
+
+function ask(msg,okL,fn){
+ mini(`<div class="sb"><p class="ask">${msg}</p><div class="row2"><button type="button" class="ghost" style="flex:1" data-close>नको</button><button type="button" class="pri red" data-ok>${okL}</button></div></div>`,
+ e=>{if(e.type==='click'&&e.target.closest('[data-ok]')){closeM();fn()}});
+}
+
+function rmDemo(){change(null,()=>{D.calls=D.calls.filter(c=>!c.demo);if(!D.calls.length)D.seq=0},'नमुना डेटा काढला')}
+
+/* ---------- backup ---------- */
+function bkText(){return JSON.stringify({app:'call-diary',v:1,at:today(),seq:D.seq,calls:D.calls})}
+function marked(){D.bk=today();save();notes()}
+async function backup(){
+ const name='call-diary-backup-'+today();
+ try{const f=new File([bkText()],name+'.txt',{type:'text/plain'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'कॉल डायरी बॅकअप'});marked();toast('बॅकअप पाठवला');return}}
+ catch(e){if(e&&e.name==='AbortError')return}
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bkText()],{type:'application/json'}));a.download=name+'.json';document.body.append(a);a.click();a.remove();marked();toast('बॅकअप फाईल डाउनलोड झाली')}
+ catch(e){toast('फाईल बनली नाही, "बॅकअप कॉपी करा" वापरा')}
+}
+async function copyBk(){try{await navigator.clipboard.writeText(bkText());marked();toast('बॅकअप कॉपी झाला, WhatsApp वर स्वतःला पेस्ट करून पाठवा')}catch(e){toast('कॉपी झालं नाही')}}
+function importText(txt){
+ let x;try{x=JSON.parse(txt)}catch(e){return toast('हा कॉल डायरीचा बॅकअप नाही')}
+ if(!x||!Array.isArray(x.calls))return toast('हा कॉल डायरीचा बॅकअप नाही');
+ const m=new Map(D.calls.map(c=>[c.id,c]));let add=0,upd=0;
+ x.calls.forEach(r=>{if(!r||!r.id)return;const c=clean(r),o=m.get(c.id);if(!o){m.set(c.id,c);add++}else if(c.u>o.u){m.set(c.id,c);upd++}});
+ change(null,()=>{D.calls=[...m.values()];D.seq=Math.max(D.seq||0,+x.seq||0,...D.calls.map(c=>c.no))},`${n(add)} नवीन आणि ${n(upd)} बदललेले कॉल आले`);
+}
+
+function setSheet(){
+ const dm=D.calls.filter(c=>c.demo).length,since=D.bk?dd(D.bk,today()):null;
+ mini(head('सेटिंग्ज आणि बॅकअप')+`<div class="sb">
+ <label>तुमचं नाव<input id="sMe" value="${esc(D.set.me)}" maxlength="30"></label>
+ <label>मित्राचं नाव<input id="sFr" value="${esc(D.set.friend)}" maxlength="30"></label>
+ <label class="chk" style="margin-top:16px"><input type="checkbox" id="sLatn"${D.set.latn?' checked':''}>आकडे इंग्रजीत दाखवा (123)</label>
+ <h3 class="sub">बॅकअप</h3>
+ <p class="small" style="margin:0">सगळा डेटा फक्त याच फोनमध्ये सेव्ह होतो. फोन बदलला किंवा ब्राउजरचा डेटा क्लिअर केला तर कॉल जाऊ शकतात, म्हणून आठवड्यातून एकदा बॅकअप फाईल WhatsApp किंवा Google Drive वर पाठवा. मित्राच्या फोनची बॅकअप फाईल इथे आणली तर त्याचे कॉल पण यात मिसळले जातात.</p>
+ <p class="small"><b>शेवटचा बॅकअप:</b> ${since===null?'अजून नाही':since===0?'आज':n(since)+' दिवसांपूर्वी'}</p>
+ <div class="btns"><button type="button" class="pri" id="bkShare">बॅकअप पाठवा / सेव्ह करा</button>
+ <button type="button" class="ghost" id="bkCopy">बॅकअप कॉपी करा</button>
+ <label class="ghost">बॅकअप फाईल परत आणा<input type="file" id="bkIn" accept=".json,.txt,application/json,text/plain" hidden></label></div>
+ <details><summary>कॉपी केलेला बॅकअप पेस्ट करा</summary><textarea id="bkTxt" rows="3" placeholder="इथे पेस्ट करा"></textarea><div class="btns"><button type="button" class="ghost" id="bkPaste">हा बॅकअप आणा</button></div></details>
+ <h3 class="sub">इतर</h3><div class="btns">${dm?`<button type="button" class="ghost" id="demoX">नमुना डेटा काढा (${n(dm)} कॉल)</button>`:''}<button type="button" class="ghost danger" id="wipe">सगळा डेटा डिलीट करा</button></div>
+ </div>`,
+ e=>{
+  const id=e.target.id;
+  if(e.type==='change'){
+   if(id==='sMe'){D.set.me=e.target.value.trim()||'मी';save();render()}
+   if(id==='sFr'){D.set.friend=e.target.value.trim()||'मित्र';save();render()}
+   if(id==='sLatn'){D.set.latn=e.target.checked;save();fmt();render()}
+   if(id==='bkIn'&&e.target.files[0]){const r=new FileReader();r.onload=()=>importText(String(r.result));r.readAsText(e.target.files[0])}
+   return;
+  }
+  const b=e.target.closest('button');if(!b)return;
+  if(b.id==='bkShare')backup();
+  if(b.id==='bkCopy')copyBk();
+  if(b.id==='bkPaste')importText($('#bkTxt').value);
+  if(b.id==='demoX')rmDemo();
+  if(b.id==='wipe')ask('सगळे कॉल कायमचे डिलीट करायचे? आधी बॅकअप घेतला आहे ना?','डिलीट करा',()=>change(null,()=>{D.calls=[];D.seq=0},'सगळा डेटा डिलीट केला'));
+ });
+}
+
+/* ---------- call form ---------- */
+const frm=$('#frm'),fOv=$('#fOv'),F=frm.elements;let ed=null;
+const radios=(name,list)=>list.map(([v,l,i])=>`<label><input type="radio" name="${name}" value="${v}"><span>${i?ic(i):''}${esc(l)}</span></label>`).join('');
+$('#machSeg').innerHTML=radios('mach',MK.map(k=>[k,MACH[k],k]));
+$('#stSeg').innerHTML=radios('st',SK.map(k=>[k,ST[k]]));
+function openForm(c){
+ ed=c||null;frm.reset();
+ $('#whoSeg').innerHTML=radios('who',[['me',D.set.me],['friend',D.set.friend]]);
+ const v=c||{date:today(),mach:'computer',who:'me',st:'new'};
+ ['phone','name','addr','area','model','prob','date','fu','note'].forEach(k=>F[k].value=v[k]||'');
+ F.charge.value=c&&c.charge?c.charge:'';F.paid.value=c&&paid(c)?paid(c):'';
+ F.mach.value=v.mach;F.who.value=v.who;F.st.value=v.st;
+ $('#fT').textContent=c?`कॉल #${n(c.no)} · ${c.name||''}`:'नवीन कॉल';
+ $('#delBtn').hidden=!c;$('#oldCust').hidden=true;$('#fErr').hidden=true;
+ $('#payHist').textContent=c&&c.pay.length?'मिळालेले पैसे: '+c.pay.map(p=>rs(p.a)+' ('+fd(p.d)+')').join(', '):'';
+ fOv.hidden=false;$('#fBody').scrollTop=0;
+ if(!c)setTimeout(()=>F.phone.focus(),60);
+ if(c)lookup();
+}
+function lookup(){
+ const k=p10(F.phone.value),box=$('#oldCust');
+ const prev=k.length===10?D.calls.filter(c=>c!==ed&&p10(c.phone)===k).sort((x,y)=>y.date.localeCompare(x.date)):[];
+ if(!prev.length){box.hidden=true;return}
+ const f=prev[0];
+ if(!ed)['name','addr','area'].forEach(x=>{if(!F[x].value)F[x].value=f[x]||''});
+ box.innerHTML=`<b>जुना ग्राहक: ${esc(f.name)}</b>, आधीचे ${n(prev.length)} कॉल<br>${prev.slice(0,3).map(c=>`${fd(c.date)} · ${MACH[c.mach]} ${esc(c.model)} · ${ST[c.st]}${bal(c)?' · बाकी '+rs(bal(c)):''}`).join('<br>')}`;
+ box.hidden=false;
+}
+F.phone.addEventListener('input',lookup);
+$('#areaChips').addEventListener('click',e=>{const b=e.target.closest('[data-area]');if(b)F.area.value=b.dataset.area});
+$('#fClose').onclick=()=>{fOv.hidden=true};
+frm.addEventListener('submit',e=>{
+ e.preventDefault();
+ const v=k=>String(F[k].value||'').trim();
+ if(!v('name')&&!v('phone')){$('#fErr').hidden=false;$('#fErr').scrollIntoView({block:'nearest'});return}
+ const snap=JSON.stringify(D.calls),isNew=!ed;
+ const c=ed||{id:uid(),no:++D.seq,pay:[]};
+ Object.assign(c,{phone:v('phone'),name:v('name'),addr:v('addr'),area:v('area'),mach:F.mach.value||'computer',model:v('model'),prob:v('prob'),
+  date:RD.test(v('date'))?v('date'):today(),fu:RD.test(v('fu'))?v('fu'):'',who:F.who.value||'me',charge:Math.max(0,Math.round(+v('charge')||0)),note:v('note'),u:Date.now()});
+ setSt(c,F.st.value||'new');
+ const diff=Math.round(+v('paid')||0)-paid(c);if(diff)c.pay.push({a:diff,d:today()});
+ if(isNew)D.calls.push(clean(c));
+ save();fOv.hidden=true;render();
+ toast(isNew?`कॉल नोंदवला · #${n(c.no)}`:'बदल सेव्ह झाले',()=>{D.calls=JSON.parse(snap).map(clean);save();render()});
+});
+$('#delBtn').onclick=()=>{const c=ed;ask(`#${n(c.no)} ${esc(c.name)} हा कॉल डिलीट करायचा?`,'डिलीट करा',()=>{fOv.hidden=true;change(null,()=>{D.calls=D.calls.filter(x=>x!==c)},'कॉल डिलीट केला')})};
+
+/* ---------- events ---------- */
+$('#main').addEventListener('click',e=>{
+ const a=e.target.closest('[data-act]');
+ if(a){const c=byId(a.closest('[data-id]').dataset.id);if(!c)return;const k=a.dataset.act;
+  if(k==='edit')openForm(c);
+  if(k==='st')stSheet(c);
+  if(k==='pay')paySheet(c);
+  if(k==='done')change(c,()=>setSt(c,'done'),`#${n(c.no)} ${c.name}: पूर्ण झाला`);
+  return}
+ const f=e.target.closest('[data-pf]');if(f){pf=f.dataset.pf;render();return}
+ const s=e.target.closest('[data-sf]');if(s){sf=s.dataset.sf;sRes();return}
+ const j=e.target.closest('[data-jump]');if(j){document.getElementById(j.dataset.jump)?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});return}
+ const m=e.target.closest('[data-m]');if(m){const d=pdate(rm+'-01');d.setMonth(d.getMonth()+ +m.dataset.m);const v=ymd(d).slice(0,7);if(v<=today().slice(0,7)){rm=v;render()}}
+});
+$('#main').addEventListener('input',e=>{if(e.target.id==='q'){sq=e.target.value;sRes()}});
+$('#main').addEventListener('change',e=>{if(e.target.id==='rm'&&/^\d{4}-\d\d$/.test(e.target.value)){rm=e.target.value;render()}});
+$('#sum').addEventListener('click',e=>{const a=e.target.closest('[data-pf]');if(a)pf=a.dataset.pf});
+$('#notes').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;
+ if(b.dataset.n==='demo')ask('नमुना डेटा काढून टाकायचा? तुम्ही टाकलेले कॉल राहतील.','काढा',rmDemo);
+ if(b.dataset.n==='bk')backup();
+ if(b.dataset.n==='inst'&&bip){bip.prompt();bip=null;notes()}});
+$('#addBtn').onclick=()=>openForm(null);
+$('#setBtn').onclick=setSheet;
+$$('[data-ic]').forEach(el=>el.insertAdjacentHTML('afterbegin',ic(el.dataset.ic)));
+$('#tabs').addEventListener('click',e=>{const a=e.target.closest('a[data-t]');if(!a)return;e.preventDefault();if(a.dataset.t===tab){scrollTo(0,0);return}location.replace('#'+a.dataset.t)});
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h&&h!==tab){tab=h;closeM();render();scrollTo(0,0)}});
+addEventListener('keydown',e=>{if(e.key==='Escape'){if(!mOv.hidden)closeM();else if(!fOv.hidden)fOv.hidden=true}});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;notes()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&fOv.hidden&&tab!=='search')render()});
+tab=location.hash.slice(1)||'today';
+render();
+try{if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+}
+</script>
+</body>
+</html>
