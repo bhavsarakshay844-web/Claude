@@ -1,51 +1,51 @@
-# कॉल डायरी: सर्व्हिस कॉल app
+# Call Diary: a service call app
 
-कॉम्प्युटर, लॅपटॉप आणि प्रिंटर सर्व्हिसच्या कॉलची नोंद ठेवण्यासाठी मोबाईल वेब-app (PWA).
-सगळं मराठीत आहे, इंटरनेट नसतानाही चालतं आणि फोनच्या होम स्क्रीनवर app सारखं टाकता येतं.
+A mobile web-app (PWA) for logging computer, laptop and printer service calls.
+It works offline and can be added to your phone's home screen like a normal app.
 
-App चा कोड [`call-diary/`](call-diary/) फोल्डरमध्ये आहे. ही एकच HTML फाईल आहे, बाहेरची कोणतीही लायब्ररी लागत नाही.
+The app lives in [`call-diary/`](call-diary/). It is a single HTML file with no outside libraries.
 
-## काय काय आहे
+## Features
 
-| भाग | काय करता येतं |
+| Part | What it does |
 |---|---|
-| **कॉल नोंदवणे** | नाव, मोबाईल, पत्ता, एरिया, मशीन (कॉम्प्युटर/लॅपटॉप/प्रिंटर/इतर), ब्रँड-मॉडेल, प्रॉब्लेम, तारीख, कॉल तुमचा की मित्राचा |
-| **स्टेटस** | नवीन, पेंडिंग, पार्ट येणे बाकी, पूर्ण झाला, रद्द. कार्डवरच्या स्टेटसवर टॅप करून बदला, किंवा "पूर्ण" बटण दाबा |
-| **आजचं काम** | आज जायचे सगळे कॉल **एरियानुसार** गटात. प्रत्येक कॉलवर **कॉल** आणि **WhatsApp** बटण |
-| **जुने पेंडिंग** | ७ दिवसांपेक्षा जुने कॉल पिवळे, ३० दिवसांपेक्षा जुने लाल. वर नेहमी ठळक आकडा: "८ कॉल पेंडिंग, त्यातले २ महिन्यापेक्षा जुने". "पुन्हा कधी जायचं" ची तारीख टाकता येते |
-| **ग्राहकाची हिस्ट्री** | मोबाईल नंबर (किंवा शेवटचे ४-५ आकडे) टाकला की त्या ग्राहकाचे सगळे जुने कॉल, एकूण मिळालेले आणि बाकी पैसे दिसतात. नवीन कॉल टाकताना जुना नंबर टाकला तर नाव-पत्ता आपोआप भरतो |
-| **पैसे** | प्रत्येक कॉलचे चार्जेस, किती मिळाले, किती बाकी. "पैसे आले" बटणाने हप्त्यात आलेले पैसे पण नोंदवता येतात |
-| **रिपोर्ट** | आज आणि प्रत्येक महिन्यात किती कॉल आले, किती पूर्ण झाले, किती कमाई झाली. तुमचे आणि मित्राचे कॉल वेगवेगळे, मशीननुसार आणि दिवसानुसार |
-| **बॅकअप** | बॅकअप फाईल WhatsApp किंवा Drive वर पाठवता येते आणि परत आणता येते. मित्राच्या फोनचा बॅकअप आणला तर त्याचे कॉल पण यात मिसळतात |
+| **Call entry** | Name, mobile, address, area, machine (computer/laptop/printer/other), brand and model, problem, date, and whether the call is yours or your friend's |
+| **Status** | New, Pending, Waiting for part, Done, Cancelled. Tap the status on a card to change it, or tap "Done" |
+| **Today's work** | Today's calls grouped **by area**. Every call has **Call** and **WhatsApp** buttons |
+| **Old pending calls** | Calls older than 7 days turn yellow, older than 30 days turn red. A big count is always at the top, e.g. "8 calls pending, 2 older than a month". You can set a "next visit" date |
+| **Customer history** | Type a mobile number (or its last 4-5 digits) to see all of that customer's calls, total received and money due. Entering a known number on a new call fills in the name and address |
+| **Money** | Charges, received and due for each call. Part payments can be added with "Got paid" |
+| **Reports** | Calls received, completed and earnings for today and for each month, split by you and your friend, by machine and by day |
+| **Backup** | Send a backup file to WhatsApp or Drive and restore it later. Restoring your friend's backup merges their calls into yours |
 
-पहिल्यांदा उघडल्यावर app कसं चालतं ते दाखवण्यासाठी **नमुना डेटा** दिसतो. वरच्या "नमुना काढा" बटणाने तो काढून टाका आणि मग तुमचे कॉल टाका.
+The first time you open it, **sample data** shows how the app works. Remove it with "Remove sample" before adding your own calls.
 
-## फोनवर कसं वापरायचं
+## Using it on your phone
 
-App ला इंटरनेटवर एक पत्ता (URL) लागतो. हे पूर्णपणे फुकट होतं:
+The app needs a web address (URL). That is free:
 
-1. **GitHub Pages** (हा repo public आहे म्हणून फुकट): repo च्या *Settings → Pages* मध्ये ही branch निवडा.
-   मग app `https://<username>.github.io/claude/call-diary/` वर उघडेल.
-   दुसरे फुकट पर्याय: Netlify Drop (`call-diary` फोल्डर ड्रॅग-ड्रॉप करा) किंवा Cloudflare Pages.
-2. फोनवर **Chrome** मध्ये तो पत्ता उघडा.
-3. Chrome च्या मेनूमधून (⋮) **"Add to Home screen" / "Install app"** दाबा.
-4. आता होम स्क्रीनवर "कॉल डायरी" चा आयकॉन येईल. ते साध्या app सारखं उघडेल आणि इंटरनेट नसतानाही चालेल.
+1. **GitHub Pages** (free, because this repo is public): in the repo's *Settings → Pages*, choose this branch.
+   The app then opens at `https://<username>.github.io/Claude/call-diary/`.
+   Other free options: Netlify Drop (drag and drop the `call-diary` folder) or Cloudflare Pages.
+2. Open that address in **Chrome** on your phone.
+3. From Chrome's menu (⋮), tap **"Add to Home screen" / "Install app"**.
+4. A "Call Diary" icon appears on your home screen. It opens like a normal app and works without internet.
 
-> **महत्त्वाचं:** सगळा डेटा फक्त त्या फोनमध्येच सेव्ह होतो, कोणत्याही सर्व्हरवर जात नाही.
-> फोन हरवला, बदलला किंवा Chrome चा डेटा क्लिअर केला तर कॉल जाऊ शकतात.
-> म्हणून **आठवड्यातून एकदा** ⚙ सेटिंग्ज → "बॅकअप पाठवा" दाबून फाईल स्वतःला WhatsApp करा किंवा Drive वर ठेवा.
-> ३ पेक्षा जास्त कॉल असतील आणि ७ दिवस बॅकअप घेतला नसेल तर app स्वतःच आठवण करून देतं.
+> **Important:** all data is stored only on that phone and never goes to a server.
+> If the phone is lost or changed, or Chrome's data is cleared, your calls can be lost.
+> So **once a week** open ⚙ Settings → "Send / save backup" and send the file to yourself on WhatsApp or save it to Drive.
+> If you have 3 or more calls and have not backed up for 7 days, the app reminds you.
 
-## प्ले स्टोअरवर टाकायचं असेल तर
+## Putting it on the Play Store
 
-| गोष्ट | माहिती |
+| Item | Details |
 |---|---|
-| Google Play Developer अकाउंट | **एकदाच $25** (साधारण ₹२,१०० ते ₹२,२००). दरवर्षी काही भरावं लागत नाही |
-| वैयक्तिक (personal) अकाउंटची अट | नवीन personal अकाउंटसाठी, app पब्लिश करण्याआधी **किमान १२ टेस्टर्सनी सलग १४ दिवस** app टेस्ट करावं लागतं (closed testing) |
-| कंपनी (organization) अकाउंट | ही टेस्टिंगची अट लागत नाही, पण D-U-N-S नंबर लागतो (मिळायला काही आठवडे लागू शकतात) |
-| इतर | ओळखपत्र पडताळणी, privacy policy चं पान, आणि Data safety फॉर्म भरावा लागतो |
-| Google चं कमिशन | app फुकट असेल तर काहीच नाही. फक्त app किंवा app मधून काही विकलं तर कमिशन लागतं |
-| हेच app प्ले स्टोअरवर | हा PWA आहे, म्हणून [PWABuilder](https://www.pwabuilder.com) सारख्या फुकट टूलने याचंच Android पॅकेज बनवता येतं. त्यासाठी आधी app वरच्या पद्धतीने इंटरनेटवर (HTTPS) असायला हवं |
+| Google Play developer account | **One-time $25** (about ₹2,100–2,200). No yearly fee |
+| Personal account rule | New personal accounts must run a closed test with **at least 12 testers for 14 days in a row** before publishing |
+| Organization account | No testing rule, but it needs a D-U-N-S number (can take a few weeks) |
+| Other | ID verification, a privacy policy page and the Data safety form |
+| Google's commission | None for a free app. It applies only when you sell the app or things inside it |
+| This app on the Play Store | Because it is a PWA, a free tool like [PWABuilder](https://www.pwabuilder.com) can turn it into an Android package. The app first has to be online (HTTPS) as described above |
 
-**सल्ला:** फक्त तुम्ही आणि तुमचा मित्र वापरणार असाल तर प्ले स्टोअरची गरज नाही.
-वरच्या पद्धतीने "Add to Home screen" केलं की ते app सारखंच चालतं आणि त्याला ₹० लागतात.
+**Advice:** if only you and your friend will use it, you do not need the Play Store.
+"Add to Home screen" makes it work just like an app, for ₹0.
