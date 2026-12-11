@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Call Diary</title>
-<meta name="claude:search" content="A phone-first service call diary for a computer, laptop and printer repair technician. Log customer calls with area, machine and problem, see today's visits grouped by area with Call and WhatsApp buttons, spot old pending calls in yellow and red, and track charges, payments and monthly reports. Works like a job-card book or a small field-service CRM, saved on the phone with backup files.">
+<meta name="claude:search" content="A phone-first service call diary for a computer, laptop and printer repair technician. Log customer calls with area, machine, problem and parts, see today's visits grouped by area with Call, WhatsApp and Map buttons, spot old pending calls in yellow and red, send bills and payment reminders on WhatsApp, track parts, warranty, AMC contracts, profit and monthly reports, and export to Excel. Works like a job-card book or a small field-service CRM, saved on the phone with backup files.">
 <meta name="theme-color" content="#2348d4">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -19,7 +19,7 @@
 /* VOICE: a field technician's working tool: quick, plain English, big tap targets, no decoration.
    IDEA: the carbon-copy job-card book a service engineer carries; every call is a numbered slip with a rubber-stamped status.
    PICTURE: the live call list itself, grouped by area, under a cobalt band that shouts the pending count.
-   COLOUR and TYPE: cobalt #2348d4 band and buttons on warm paper, white slips; yellow and red kept only for age; Mukta 400-800.
+   COLOUR and TYPE: cobalt #2348d4 band and buttons on warm paper, white slips; yellow and red kept only for age and warnings; Mukta 400-800.
    LAYOUT: one 640px column; bottom tabs, a floating "+ New call" button, sheets that slide up from the bottom. */
 :root{--bg:#f1efe9;--card:#fff;--ink:#16181f;--mute:#5a5e6b;--line:#e0dcd2;--brand:#2348d4;--b2:#2348d4;--band:#2348d4;--soft:#e6ebff;--chip:#f1efe9;--ybg:#fff4c7;--ybd:#e2b714;--rbg:#ffe4e0;--rbd:#e0483a;--rink:#b3261e;--org:#c2410c;color-scheme:light}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1015;--card:#191c24;--ink:#eceef4;--mute:#9da3b1;--line:#2b2f3a;--b2:#8ea6ff;--band:#1b2d8f;--soft:#222c55;--chip:#232733;--ybg:#352b0b;--ybd:#a8850f;--rbg:#3b1714;--rbd:#b23a2f;--rink:#ff9b90;--org:#ffa56e;color-scheme:dark}}
@@ -48,11 +48,14 @@ header .ib{background:rgba(255,255,255,.14)}
 #notes{padding:0 16px}
 .note{max-width:640px;margin:12px auto 0;padding:10px 12px;border-radius:12px;background:var(--soft);display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:15px;line-height:1.4}
 .note.w{background:var(--ybg)}
+.note.bad{background:var(--rbg)}
 .note button{flex:none;min-height:40px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:0 12px;font-weight:700;font-size:14px}
 main{max-width:640px;margin:0 auto;padding:6px 16px calc(170px + env(safe-area-inset-bottom))}
 .vh{font-size:24px;font-weight:800;margin:18px 0 0;line-height:1.2}
 .lede{color:var(--mute);margin:2px 0 8px}
 .sub{font-size:17px;font-weight:700;margin:22px 0 8px}
+.subrow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:22px 0 4px}
+.subrow .sub{margin:0}
 .fl{display:flex;gap:8px;overflow-x:auto;margin:6px -16px 4px;padding:4px 16px 6px;scrollbar-width:none}
 .fl.wrap{flex-wrap:wrap;overflow:visible;margin-inline:0;padding-inline:0}
 .fl button{flex:none;min-height:40px;padding:4px 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:15px;white-space:nowrap}
@@ -70,20 +73,21 @@ main{max-width:640px;margin:0 auto;padding:6px 16px calc(170px + env(safe-area-i
 .nm{display:block;font-size:19px;font-weight:700;line-height:1.3}
 .meta{display:block;color:var(--mute);font-size:14px;line-height:1.35;overflow-wrap:anywhere}
 .age{flex:none;font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--soft);color:var(--b2);white-space:nowrap}
-.y .age{background:var(--ybd);color:#231b00}
-.r .age{background:var(--rbd);color:#fff}
+.y .age,.age.y{background:var(--ybd);color:#231b00}
+.r .age,.age.r{background:var(--rbd);color:#fff}
 .mach{display:flex;align-items:center;gap:7px;margin:8px 0 0;font-weight:600}
 .prob{margin:2px 0 0;color:var(--mute);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .tags{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0}
 .tag{font-size:14px;padding:2px 9px;border-radius:8px;background:var(--chip);border:1px solid var(--line);white-space:nowrap}
 .tag.due{color:var(--rink);font-weight:700}
+.tag.ok{color:var(--b2);font-weight:700}
 .st{font-weight:700;font-size:14px;line-height:1.1;padding:6px 11px;min-height:38px;border-radius:8px;border:2px solid currentColor;background:transparent;color:var(--b2);transform:rotate(-2deg)}
 .st.pending{color:var(--ink)}
 .st.parts{color:var(--org);border-style:dashed}
 .st.done{color:var(--bg);background:var(--ink);border-color:var(--ink)}
 .st.cancel{color:var(--mute);text-decoration:line-through}
-.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.acts>*{min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:12px;font-weight:700;font-size:15px;text-decoration:none;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 6px;white-space:nowrap}
+.acts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.acts>*{min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:12px;font-weight:700;font-size:13px;line-height:1.2;text-decoration:none;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:4px 2px;white-space:nowrap}
 .acts .call{background:var(--brand);border-color:var(--brand);color:#fff}
 .acts .na{border-style:dashed;color:var(--mute);font-weight:500}
 .acts .na:empty{visibility:hidden}
@@ -107,10 +111,13 @@ tr:last-child td{border-bottom:0}
 .num{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ub{display:block;height:4px;margin:4px 0 0 auto;background:var(--brand);border-radius:2px;min-width:2px}
 .bars{display:grid;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
-.bar{display:grid;grid-template-columns:6.5em minmax(0,1fr) 2.2em;align-items:center;gap:10px}
+.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 2.2em;align-items:center;gap:10px}
+.bar>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bar .tr{height:14px}
 .bar i{display:block;height:100%;border-radius:4px;background:var(--brand);min-width:3px}
 .bar b{text-align:end}
+.verdict{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--soft);font-weight:600}
+.verdict.w{background:var(--ybg)}.verdict.bad{background:var(--rbg)}
 .mrow{display:flex;gap:8px;align-items:center}
 .mrow input{flex:1}
 .mrow button{width:48px;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:22px;font-weight:700;flex:none}
@@ -124,17 +131,15 @@ nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;display:grid;grid-tem
 .fab{position:fixed;z-index:11;right:max(16px,calc((100% - 640px)/2 + 16px));bottom:calc(72px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:6px;border:0;border-radius:99px;background:var(--brand);color:#fff;font-weight:800;font-size:17px;padding:0 22px;height:54px;box-shadow:0 6px 18px rgba(20,40,140,.35)}
 .fab svg.i{width:22px;height:22px;stroke-width:2.4}
 #toast{position:fixed;z-index:40;left:16px;right:16px;bottom:calc(136px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto;background:#16181f;color:#fff;border-radius:12px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.25)}
-#toast[hidden]{display:none}
 #toast button{flex:none;background:transparent;border:0;color:#a9bcff;font-weight:800;min-height:40px;padding:0 4px}
 .ov{position:fixed;inset:0;z-index:20;background:rgba(8,10,20,.55);display:flex;align-items:flex-end;justify-content:center}
-.ov[hidden]{display:none}
 #mOv{z-index:30}
 .sheet{background:var(--bg);width:100%;max-width:640px;max-height:90vh;display:flex;flex-direction:column;border-radius:20px 20px 0 0;animation:up .22s ease-out;overflow:hidden}
 .sheet.full{height:100%;max-height:100%}
 @media(min-width:700px){.sheet.full{height:94vh;margin-bottom:3vh;border-radius:20px}}
 @keyframes up{from{transform:translateY(48px)}to{transform:none}}
 @media(prefers-reduced-motion:reduce){.sheet{animation:none}}
-.sh{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(env(safe-area-inset-top)*0 + 10px) 10px 10px 16px;border-bottom:1px solid var(--line);background:var(--card)}
+.sh{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 10px 10px 16px;border-bottom:1px solid var(--line);background:var(--card)}
 .sh h2{font-size:19px;font-weight:800;margin:0;line-height:1.25;overflow-wrap:anywhere}
 .sb{overflow-y:auto;padding:6px 16px 18px;flex:1}
 .sf{display:flex;gap:10px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card)}
@@ -153,11 +158,10 @@ legend{font-size:14px;font-weight:600;color:var(--mute);padding:0;margin-bottom:
 .seg input:focus-visible+span{outline:3px solid var(--b2);outline-offset:2px}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .hint{background:var(--soft);border-radius:10px;padding:8px 10px;margin:8px 0 0;font-size:14px;line-height:1.5}
-.hint[hidden]{display:none}
 .err{color:var(--rink);font-weight:700;margin:10px 0 0}
 .pri{flex:1;min-height:50px;border:0;border-radius:14px;background:var(--brand);color:#fff;font-weight:800;font-size:17px;padding:0 16px}
 .ghost{min-height:50px;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:0 16px;font-weight:700}
-.ghost[hidden]{display:none}
+.sm{min-height:40px;font-size:15px;padding:0 14px;border-radius:12px}
 .danger{color:var(--rink)}
 .pri.red{background:var(--rbd)}
 .stl{display:grid;gap:8px;margin-top:6px}
@@ -173,13 +177,19 @@ legend{font-size:14px;font-weight:600;color:var(--mute);padding:0;margin-bottom:
 details{margin-top:10px}
 summary{cursor:pointer;color:var(--mute);font-weight:600;min-height:40px;display:flex;align-items:center}
 .small{font-size:14px;color:var(--mute)}
+.box{border:1px solid var(--line);border-radius:14px;padding:4px 12px 12px;margin-top:14px;background:var(--card)}
+.box>legend{padding:0 4px;margin:0}
+.prow{border:1px dashed var(--line);border-radius:12px;padding:0 10px 10px;margin-top:10px;background:var(--bg)}
+.prow .chk{align-self:end;min-height:48px;margin:0}
+.link{background:none;border:0;padding:8px 0 0;font-weight:700;font-size:14px}
+.tot{margin:12px 0 0;font-size:17px;font-weight:800}
 </style>
 </head>
 <body>
 <header>
   <div class="in">
     <div class="hrow">
-      <div><h1>Call Diary</h1><p class="dt" id="dt"></p></div>
+      <div><h1 id="shopT">Call Diary</h1><p class="dt" id="dt"></p></div>
       <button class="ib" id="setBtn" aria-label="Settings and backup" data-ic="gear"></button>
     </div>
     <div id="sum"></div>
@@ -192,7 +202,7 @@ summary{cursor:pointer;color:var(--mute);font-weight:600;min-height:40px;display
 <nav class="tabs" id="tabs" aria-label="Main">
   <a href="#today" data-t="today" data-ic="cal"><span>Today</span></a>
   <a href="#pending" data-t="pending" data-ic="clock"><span>Pending</span><em class="bd" id="bdP"></em></a>
-  <a href="#search" data-t="search" data-ic="search"><span>Customers</span></a>
+  <a href="#search" data-t="search" data-ic="search"><span>Customers</span><em class="bd" id="bdA"></em></a>
   <a href="#money" data-t="money" data-ic="rupee"><span>Money</span></a>
   <a href="#report" data-t="report" data-ic="bars"><span>Reports</span></a>
 </nav>
@@ -217,11 +227,18 @@ summary{cursor:pointer;color:var(--mute);font-weight:600;min-height:40px;display
       </div>
       <fieldset><legend>Whose call</legend><div class="seg" id="whoSeg"></div></fieldset>
       <fieldset><legend>Status</legend><div class="seg" id="stSeg"></div></fieldset>
+      <fieldset class="box"><legend>Parts</legend>
+        <div id="partsBox"></div>
+        <button type="button" class="ghost sm" id="addPart" style="margin-top:10px">+ Add part</button>
+      </fieldset>
       <div class="two">
-        <label>Charges ₹<input name="charge" type="number" inputmode="numeric" min="0" step="1"></label>
+        <label>Service charge ₹<input name="charge" type="number" inputmode="numeric" min="0" step="1"></label>
         <label>Received ₹ (total)<input name="paid" type="number" inputmode="numeric" min="0" step="1"></label>
       </div>
+      <p class="tot" id="fTot"></p>
+      <fieldset><legend>New money received by</legend><div class="seg" id="pmSeg"></div></fieldset>
       <p class="small" id="payHist"></p>
+      <fieldset><legend>Warranty after the work is done</legend><div class="seg" id="warSeg"></div></fieldset>
       <label>Notes<textarea name="note" rows="2" maxlength="500"></textarea></label>
       <p class="err" id="fErr" hidden>Enter at least a customer name or mobile number.</p>
     </div>
@@ -240,6 +257,7 @@ const ST={new:'New',pending:'Pending',parts:'Waiting for part',done:'Done',cance
 const SK=Object.keys(ST), OPEN=['new','pending','parts'];
 const MACH={computer:'Computer',laptop:'Laptop',printer:'Printer',other:'Other'};
 const MK=Object.keys(MACH);
+const WAR=[[0,'None'],[30,'30 days'],[90,'90 days'],[180,'6 months'],[365,'1 year']];
 const P={
  computer:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
  laptop:'<rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M2 19h20l-2-4H4z"/>',
@@ -247,6 +265,8 @@ const P={
  other:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>',
  phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
  chat:'<path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"/><path d="M9 10.5h6M9 13.5h4"/>',
+ map:'<path d="M12 21s-6.5-5.8-6.5-11a6.5 6.5 0 0 1 13 0c0 5.2-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
+ bill:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
  check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
  edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',
  cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
@@ -269,6 +289,7 @@ const today=()=>ymd(new Date());
 const pdate=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d||1)};
 const dd=(a,b)=>Math.round((pdate(b)-pdate(a))/864e5);
 const addD=(s,k)=>{const d=pdate(s);d.setDate(d.getDate()+k);return ymd(d)};
+const addM=(s,k)=>{const d=pdate(s);d.setMonth(d.getMonth()+k);return ymd(d)};
 
 /* phone numbers: match on last 10 digits, dial with +91 */
 const digits=s=>String(s||'').replace(/\D/g,'');
@@ -280,8 +301,11 @@ const S=v=>v==null?'':String(v);
 const clean=c=>({id:S(c.id),no:+c.no||0,phone:S(c.phone),name:S(c.name),addr:S(c.addr),area:S(c.area).trim(),
  mach:MK.includes(c.mach)?c.mach:'other',model:S(c.model),prob:S(c.prob),date:RD.test(c.date)?c.date:today(),
  fu:RD.test(c.fu)?c.fu:'',who:c.who==='friend'?'friend':'me',st:SK.includes(c.st)?c.st:'new',charge:Math.max(0,+c.charge||0),
- pay:Array.isArray(c.pay)?c.pay.filter(p=>p&&RD.test(p.d)).map(p=>({a:+p.a||0,d:p.d})):[],
- doneAt:RD.test(c.doneAt)?c.doneAt:'',note:S(c.note),u:+c.u||0,demo:!!c.demo});
+ pay:Array.isArray(c.pay)?c.pay.filter(p=>p&&RD.test(p.d)).map(p=>({a:+p.a||0,d:p.d,m:p.m==='upi'?'upi':'cash'})):[],
+ parts:Array.isArray(c.parts)?c.parts.filter(p=>p).map(p=>({name:S(p.name),from:S(p.from),cost:Math.max(0,+p.cost||0),price:Math.max(0,+p.price||0),eta:RD.test(p.eta)?p.eta:'',got:!!p.got})):[],
+ war:Math.max(0,Math.round(+c.war||0)),doneAt:RD.test(c.doneAt)?c.doneAt:'',note:S(c.note),u:+c.u||0,demo:!!c.demo});
+const cleanA=a=>({id:S(a.id),name:S(a.name),phone:S(a.phone),area:S(a.area).trim(),addr:S(a.addr),start:RD.test(a.start)?a.start:today(),
+ end:RD.test(a.end)?a.end:addM(today(),12),every:Math.max(0,Math.round(+a.every||0)),last:RD.test(a.last)?a.last:'',amount:Math.max(0,+a.amount||0),note:S(a.note),u:+a.u||0,demo:!!a.demo});
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
 /* storage */
@@ -290,34 +314,36 @@ function load(){try{const s=localStorage.getItem(K);return s?JSON.parse(s):null}
 function save(){try{localStorage.setItem(K,JSON.stringify(D));ok=true}catch(e){ok=false}}
 let D=load();
 const first=!D||!Array.isArray(D.calls);
-if(first)D={v:1,seq:0,calls:[],set:{},bk:''};
-D.set=Object.assign({me:'Me',friend:'Friend'},D.set||{});
+if(first)D={v:2,seq:0,calls:[],amc:[],set:{},bk:''};
+D.set=Object.assign({me:'Me',friend:'Friend',shop:'',sphone:'',upi:'',war:0},D.set||{});
 if(D.set.me==='मी')D.set.me='Me';if(D.set.friend==='मित्र')D.set.friend='Friend';
 D.calls=D.calls.filter(c=>c&&c.id).map(clean);
+D.amc=(Array.isArray(D.amc)?D.amc:[]).filter(a=>a&&a.id).map(cleanA);
 if(first){demo();save()}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 
 function demo(){
  const t=today(),A=k=>addD(t,-k);
  const R=[
-  ['Suresh Patil','9876500011','Shivaji Nagar','Lane 3, near Hanuman temple','printer','HP LaserJet 1020','Paper jams, lines on prints','new',0,'me',350,0],
-  ['New English School','9876500012','Station Road','School office, 1st floor','computer','Assembled PC (3 machines)','3 lab computers do not start, beeping','pending',3,'friend',1500,500],
-  ['Madhuri Kulkarni','9876500013','Shivaji Nagar','Sai Apartment, flat 8','laptop','Dell Inspiron 15','Very slow, needs Windows reinstall','pending',9,'me',800,0],
-  ['Mahalaxmi Traders','9876500014','MIDC','Plot no. 42','printer','Epson L3110','Faded prints, print head to replace. Part ordered','parts',12,'me',1200,500],
-  ['Anil Jadhav','9876500015','Gandhi Chowk','Behind Jadhav Kirana','laptop','Lenovo IdeaPad 3','Some keys not working, new keyboard ordered','parts',35,'friend',1800,1000],
-  ['Priya Deshmukh','9876500016','Bus Stand area','Deshmukh Clinic','computer','HP All-in-One','Blank screen, only sound','pending',95,'me',0,0],
-  ['Rahul Shinde','9876500017','Gandhi Chowk','','printer','Canon LBP2900','Cannot print from new laptop, install driver','new',1,'friend',300,0],
-  ['Vijay More','9876500018','MIDC','More Engineering Works','computer','Assembled PC','Fit SSD and copy data','pending',2,'me',2400,0,2],
-  ['Suresh Patil','9876500011','Shivaji Nagar','Lane 3, near Hanuman temple','printer','HP LaserJet 1020','Cartridge refill','done',40,'me',450,450,0,39],
-  ['Seema Gaikwad','9876500019','Station Road','','laptop','Acer Aspire 7','Not charging, replaced DC jack','done',6,'friend',900,900,0,4],
-  ['Mahalaxmi Traders','9876500014','MIDC','Plot no. 42','computer','Assembled PC','Virus removed, antivirus installed','done',20,'me',500,300,0,19],
-  ['Rahul Shinde','9876500017','Gandhi Chowk','','laptop','HP 15s','Windows update was stuck','done',2,'friend',500,500,0,0],
-  ['Priya Deshmukh','9876500016','Bus Stand area','Deshmukh Clinic','printer','HP DeskJet 2331','Customer bought a new printer','cancel',50,'me',0,0]
+  {name:'Suresh Patil',phone:'9876500011',area:'Shivaji Nagar',addr:'Lane 3, near Hanuman temple',mach:'printer',model:'HP LaserJet 1020',prob:'Paper jams, lines on prints',st:'new',ag:0,charge:350},
+  {name:'New English School',phone:'9876500012',area:'Station Road',addr:'School office, 1st floor',mach:'computer',model:'Assembled PC (3 machines)',prob:'3 lab computers do not start, beeping',st:'pending',ag:3,who:'friend',charge:1500,got:500,m:'upi'},
+  {name:'Madhuri Kulkarni',phone:'9876500013',area:'Shivaji Nagar',addr:'Sai Apartment, flat 8',mach:'laptop',model:'Dell Inspiron 15',prob:'Very slow, needs Windows reinstall',st:'pending',ag:9,charge:800},
+  {name:'Mahalaxmi Traders',phone:'9876500014',area:'MIDC',addr:'Plot no. 42',mach:'printer',model:'Epson L3110',prob:'Faded prints, print head to replace',st:'parts',ag:12,charge:300,got:500,parts:[{name:'Print head',from:'Shree Computers',cost:700,price:900,eta:addD(t,1)}]},
+  {name:'Anil Jadhav',phone:'9876500015',area:'Gandhi Chowk',addr:'Behind Jadhav Kirana',mach:'laptop',model:'Lenovo IdeaPad 3',prob:'Some keys not working, new keyboard ordered',st:'parts',ag:35,who:'friend',charge:400,got:1000,m:'upi',parts:[{name:'Keyboard',from:'Online order',cost:650,price:1100,eta:A(2)}]},
+  {name:'Priya Deshmukh',phone:'9876500016',area:'Bus Stand area',addr:'Deshmukh Clinic',mach:'computer',model:'HP All-in-One',prob:'Blank screen, only sound',st:'pending',ag:95},
+  {name:'Rahul Shinde',phone:'9876500017',area:'Gandhi Chowk',addr:'',mach:'printer',model:'Canon LBP2900',prob:'Cannot print from new laptop, install driver',st:'new',ag:1,who:'friend',charge:300},
+  {name:'Vijay More',phone:'9876500018',area:'MIDC',addr:'More Engineering Works',mach:'computer',model:'Assembled PC',prob:'Fit SSD and copy data',st:'pending',ag:2,charge:500,fu:2,parts:[{name:'SSD 512 GB',from:'Shree Computers',cost:2600,price:3000,eta:addD(t,2)}]},
+  {name:'Suresh Patil',phone:'9876500011',area:'Shivaji Nagar',addr:'Lane 3, near Hanuman temple',mach:'printer',model:'HP LaserJet 1020',prob:'Cartridge refill',st:'done',ag:40,charge:450,got:450,don:39,war:30},
+  {name:'Seema Gaikwad',phone:'9876500019',area:'Station Road',addr:'',mach:'laptop',model:'Acer Aspire 7',prob:'Not charging, replaced DC jack',st:'done',ag:6,who:'friend',charge:600,got:900,m:'upi',don:4,war:90,parts:[{name:'DC jack',from:'Local market',cost:150,price:300,got:true}]},
+  {name:'Mahalaxmi Traders',phone:'9876500014',area:'MIDC',addr:'Plot no. 42',mach:'computer',model:'Assembled PC',prob:'Virus removed, antivirus installed',st:'done',ag:20,charge:500,got:300,don:19},
+  {name:'Rahul Shinde',phone:'9876500017',area:'Gandhi Chowk',addr:'',mach:'laptop',model:'HP 15s',prob:'Windows update was stuck',st:'done',ag:2,who:'friend',charge:500,got:500,don:0},
+  {name:'Priya Deshmukh',phone:'9876500016',area:'Bus Stand area',addr:'Deshmukh Clinic',mach:'printer',model:'HP DeskJet 2331',prob:'Customer bought a new printer',st:'cancel',ag:50}
  ];
- R.forEach(r=>{const[name,phone,area,addr,mach,model,prob,st,ag,who,charge,got,fu,don]=r;
-  const date=A(ag),doneAt=st==='done'?A(don):'';
-  D.calls.push(clean({id:uid()+D.seq,no:++D.seq,name,phone,area,addr,mach,model,prob,st,date,who,charge,
-   pay:got?[{a:got,d:doneAt||date}]:[],fu:fu?addD(t,fu):'',doneAt,u:Date.now(),demo:true}))});
+ R.forEach(r=>{const date=A(r.ag),doneAt=r.st==='done'?A(r.don):'';
+  D.calls.push(clean(Object.assign({},r,{id:uid()+D.seq,no:++D.seq,date,doneAt,fu:r.fu?addD(t,r.fu):'',
+   pay:r.got?[{a:r.got,d:doneAt||date,m:r.m}]:[],u:Date.now(),demo:true})))});
+ D.amc.push(cleanA({id:uid()+'a',name:'New English School',phone:'9876500012',area:'Station Road',addr:'School office, 1st floor',start:A(200),end:addD(A(200),365),every:3,last:A(95),amount:12000,note:'10 computers + 2 printers',demo:true}),
+  cleanA({id:uid()+'b',name:'Mahalaxmi Traders',phone:'9876500014',area:'MIDC',addr:'Plot no. 42',start:A(345),end:addD(A(345),365),every:6,last:A(160),amount:5000,note:'2 computers, 1 printer',demo:true}));
 }
 
 /* formatting: Indian number style (1,00,000) */
@@ -330,42 +356,80 @@ function fmt(){
 fmt();
 const n=x=>NF.format(+x||0), rs=x=>'₹'+n(x);
 const fd=s=>s?(s.slice(0,4)===today().slice(0,4)?DS:DSY).format(pdate(s)):'';
+const pl=(x,w)=>n(x)+' '+w+(x===1?'':'s');
+const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
 
-const paid=c=>c.pay.reduce((a,p)=>a+p.a,0);
-const bal=c=>c.st==='cancel'?0:Math.max(0,c.charge-paid(c));
+/* call maths */
+const pprice=c=>sum(c.parts,p=>p.price), pcost=c=>sum(c.parts,p=>p.cost);
+const total=c=>c.charge+pprice(c);
+const paid=c=>sum(c.pay,p=>p.a);
+const paidBy=(c,m)=>sum(c.pay.filter(p=>p.m===m),p=>p.a);
+const bal=c=>c.st==='cancel'?0:Math.max(0,total(c)-paid(c));
 const isOpen=c=>OPEN.includes(c.st);
 const age=c=>Math.max(0,dd(c.date,today()));
 const who=c=>c.who==='friend'?D.set.friend:D.set.me;
+const warTill=c=>c.st==='done'&&c.war&&c.doneAt?addD(c.doneAt,c.war):'';
+const waitPart=c=>isOpen(c)?c.parts.filter(p=>!p.got):[];
 const todayList=()=>D.calls.filter(c=>isOpen(c)&&(!c.fu||c.fu<=today()));
-const pays=()=>D.calls.flatMap(c=>c.pay.map(p=>({a:p.a,d:p.d,c})));
+const pays=()=>D.calls.flatMap(c=>c.pay.map(p=>({a:p.a,d:p.d,m:p.m,c})));
 const ageTxt=a=>a===0?'Today':a===1?'Yesterday':n(a)+' days';
-const pl=(x,w)=>n(x)+' '+w+(x===1?'':'s');
 const byId=id=>D.calls.find(c=>c.id===id);
 const empty=t=>`<div class="empty">${ic('check')}<p>${t}</p></div>`;
+const mapUrl=x=>(x.addr||x.area)?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([x.addr,x.area].filter(Boolean).join(', ')):'';
+/* AMC maths */
+const nextVisit=a=>a.every?addM(a.last||a.start,a.every):'';
+const amcState=a=>{const t=today();if(a.end<t)return'expired';if(dd(t,a.end)<=30)return'ending';return'ok'};
+const amcDue=()=>D.amc.filter(a=>amcState(a)!=='expired'&&nextVisit(a)&&nextVisit(a)<=today());
+const amcEnding=()=>D.amc.filter(a=>amcState(a)==='ending');
+
+/* WhatsApp texts */
+const sig=()=>D.set.shop?` – ${D.set.shop}`:'';
+const machTxt=c=>MACH[c.mach].toLowerCase()+(c.model?' ('+c.model+')':'');
+function bill(c){
+ const L=[];
+ if(D.set.shop)L.push(`*${D.set.shop}*`+(D.set.sphone?` · ${D.set.sphone}`:''));
+ L.push(`*Bill #${c.no}* · ${fd(c.doneAt||c.date)}`,`Customer: ${c.name}`,`Machine: ${MACH[c.mach]}${c.model?' – '+c.model:''}`);
+ if(c.prob)L.push(`Work: ${c.prob}`);
+ L.push('',`Service charge: ${rs(c.charge)}`);
+ c.parts.filter(p=>p.price).forEach(p=>L.push(`${p.name||'Part'}: ${rs(p.price)}`));
+ L.push(`*Total: ${rs(total(c))}*`);
+ if(paid(c))L.push(`Paid: ${rs(paid(c))}`);
+ if(bal(c))L.push(`*Balance due: ${rs(bal(c))}*`+(D.set.upi?`\nPay by UPI: ${D.set.upi}`:''));
+ const w=warTill(c);if(w)L.push(`Warranty: till ${fd(w)}`);
+ L.push('','Thank you!');
+ return L.join('\n');
+}
+const msgHi=c=>`Hello ${c.name}, this is about the service call for your ${machTxt(c)}.${sig()}`;
+const msgDue=c=>`Hello ${c.name}, a gentle reminder that ${rs(bal(c))} is pending for the ${machTxt(c)} service (call #${c.no}, ${fd(c.date)}).${D.set.upi?`\nUPI: ${D.set.upi}`:''}\nThank you${sig()}`;
+const waLink=(ph,txt)=>`https://wa.me/${p10(ph)?wa(ph):''}?text=${encodeURIComponent(txt)}`;
 
 /* ---------- views ---------- */
 let tab='today',pf='all',sq='',sf='all',rm=today().slice(0,7);
 
 function card(c,mode){
- const o=isOpen(c),a=age(c),b=bal(c),pp=paid(c);
+ const o=isOpen(c),a=age(c),b=bal(c),pp=paid(c),wp=waitPart(c),w=warTill(c),t=today();
  const cls=o?(a>30?' r':a>7?' y':''):'';
- const msg=encodeURIComponent(`Hello ${c.name}, this is about the service call for your ${MACH[c.mach].toLowerCase()}${c.model?' ('+c.model+')':''}.`);
- const third=mode==='money'?`<button type="button" data-act="pay">${ic('rupee')}Got paid</button>`
-  :o?`<button type="button" data-act="done">${ic('check')}Done</button>`:`<button type="button" data-act="edit">${ic('edit')}Open</button>`;
- const ph=p10(c.phone);
+ const ph=p10(c.phone),mu=mapUrl(c);
+ let fourth;
+ if(mode==='money')fourth=`<button type="button" data-act="pay">${ic('rupee')}Got paid</button>`;
+ else if(o)fourth=`<button type="button" data-act="done">${ic('check')}Done</button>`;
+ else if(c.st==='done')fourth=`<a href="${waLink(c.phone,bill(c))}" target="_blank" rel="noopener">${ic('bill')}Bill</a>`;
+ else fourth=`<button type="button" data-act="edit">${ic('edit')}Open</button>`;
+ const wtxt=(mode==='money'||(c.st==='done'&&b))?msgDue(c):msgHi(c);
+ const ptag=wp.map(p=>{const late=p.eta&&p.eta<=t;return `<span class="tag${late?' due':''}">${esc(p.name||'Part')}${p.eta?(late?' · was due '+fd(p.eta):' · due '+fd(p.eta)):''}</span>`}).join('');
  return `<article class="card${cls}" data-id="${esc(c.id)}">
- <div class="top"><button type="button" class="who" data-act="edit"><b class="nm">${esc(c.name||'No name')}</b><span class="meta">${[c.area,c.phone].filter(Boolean).map(esc).join(' · ')}${c.area||c.phone?' · ':''}#${n(c.no)}</span></button>${o?`<span class="age">${ageTxt(a)}</span>`:`<span class="meta">${fd(c.date)}</span>`}</div>
+ <div class="top"><button type="button" class="who" data-act="edit"><b class="nm">${esc(c.name||'No name')}</b><span class="meta">${[c.area,c.phone].filter(Boolean).map(esc).join(' · ')}${c.area||c.phone?' · ':''}#${n(c.no)}</span></button>${o?`<span class="age">${ageTxt(a)}</span>`:`<span class="meta">${fd(c.doneAt||c.date)}</span>`}</div>
  <p class="mach">${ic(c.mach)}<span>${MACH[c.mach]}${c.model?' · '+esc(c.model):''}</span></p>
  ${c.prob?`<p class="prob">${esc(c.prob)}</p>`:''}
- <div class="tags"><button type="button" class="st ${c.st}" data-act="st" aria-label="Change status, now ${ST[c.st]}">${ST[c.st]}</button><span class="tag">${esc(who(c))}</span>${o&&c.fu?`<span class="tag">Next: ${fd(c.fu)}</span>`:''}${c.charge?`<span class="tag${b?' due':''}">${b?'Due '+rs(b):'Paid '+rs(pp)}</span>`:''}</div>
- <div class="acts">${ph?`<a class="call" href="tel:${tel(c.phone)}">${ic('phone')}Call</a><a href="https://wa.me/${wa(c.phone)}?text=${msg}" target="_blank" rel="noopener">${ic('chat')}WhatsApp</a>`:'<span class="na">No number</span><span class="na"></span>'}${third}</div>
+ <div class="tags"><button type="button" class="st ${c.st}" data-act="st" aria-label="Change status, now ${ST[c.st]}">${ST[c.st]}</button><span class="tag">${esc(who(c))}</span>${o&&c.fu?`<span class="tag">Next: ${fd(c.fu)}</span>`:''}${ptag}${total(c)?`<span class="tag${b?' due':''}">${b?'Due '+rs(b):'Paid '+rs(pp)}</span>`:''}${w?`<span class="tag${w>=t?' ok':''}">${w>=t?'Warranty till ':'Warranty ended '}${fd(w)}</span>`:''}</div>
+ <div class="acts">${ph?`<a class="call" href="tel:${tel(c.phone)}">${ic('phone')}Call</a><a href="${waLink(c.phone,wtxt)}" target="_blank" rel="noopener">${ic('chat')}${mode==='money'?'Remind':'WhatsApp'}</a>`:'<span class="na">No number</span><span class="na"></span>'}${mu?`<a href="${mu}" target="_blank" rel="noopener">${ic('map')}Map</a>`:'<span class="na"></span>'}${fourth}</div>
  </article>`;
 }
 
 function vToday(){
  const t=today(),L=todayList(),later=D.calls.filter(c=>isOpen(c)&&c.fu>t).length,dn=D.calls.filter(c=>c.doneAt===t).length;
  const g={};L.forEach(c=>{const k=c.area||'No area';(g[k]=g[k]||[]).push(c)});
- const A=Object.keys(g).sort((x,y)=>g[y].length-g[x].length||x.localeCompare(y,'mr'));
+ const A=Object.keys(g).sort((x,y)=>g[y].length-g[x].length||x.localeCompare(y));
  let h=`<h2 class="vh">Today's work</h2><p class="lede">${L.length?`${pl(L.length,'call')} in ${pl(A.length,'area')}. Finish every call in one area before moving to the next.`:'Nothing left to visit today.'}${dn?` ${pl(dn,'call')} completed today.`:''}${later?` ${pl(later,'call')} scheduled for later ${later===1?'is':'are'} under <a href="#pending">Pending</a>.`:''}</p>`;
  if(A.length>1)h+=`<div class="fl">${A.map((a,i)=>`<button type="button" data-jump="g${i}">${esc(a)} <small>${n(g[a].length)}</small></button>`).join('')}</div>`;
  h+=A.map((a,i)=>`<section class="grp" id="g${i}"><h3>${esc(a)}<span>${pl(g[a].length,'call')}</span></h3>${g[a].sort((x,y)=>age(y)-age(x)).map(c=>card(c)).join('')}</section>`).join('');
@@ -375,7 +439,7 @@ function vToday(){
 
 function vPending(){
  const O=D.calls.filter(isOpen),t=today();
- const f={all:()=>1,'7':c=>age(c)>7,'30':c=>age(c)>30,parts:c=>c.st==='parts',me:c=>c.who==='me',friend:c=>c.who==='friend',later:c=>c.fu>t};
+ const f={all:()=>1,'7':c=>age(c)>7,'30':c=>age(c)>30,parts:c=>c.st==='parts'||waitPart(c).length>0,me:c=>c.who==='me',friend:c=>c.who==='friend',later:c=>c.fu>t};
  const lab={all:'All','7':'7+ days','30':'30+ days',parts:'Waiting for part',me:D.set.me,friend:D.set.friend,later:'Scheduled later'};
  if(!f[pf])pf='all';
  const L=O.filter(f[pf]).sort((x,y)=>age(y)-age(x));
@@ -384,71 +448,111 @@ function vPending(){
  ${L.map(c=>card(c)).join('')||empty('No calls in this list.')}`;
 }
 
+function amcCard(a){
+ const s=amcState(a),nv=nextVisit(a),t=today(),due=s!=='expired'&&nv&&nv<=t;
+ const badge=s==='expired'?`<span class="age r">Ended ${fd(a.end)}</span>`:s==='ending'?`<span class="age y">Ends ${fd(a.end)}</span>`:`<span class="age">Till ${fd(a.end)}</span>`;
+ const renew=`Hello ${a.name}, your AMC${D.set.shop?' with '+D.set.shop:''} ${s==='expired'?'ended':'ends'} on ${fd(a.end)}. Shall we renew it for next year?${sig()}`;
+ const mu=mapUrl(a);
+ return `<article class="card${s==='expired'?' r':s==='ending'||due?' y':''}" data-amc="${esc(a.id)}">
+ <div class="top"><button type="button" class="who" data-aact="edit"><b class="nm">${esc(a.name||'No name')}</b><span class="meta">${[a.area,a.phone].filter(Boolean).map(esc).join(' · ')}</span></button>${badge}</div>
+ <p class="mach">${ic('bill')}<span>AMC ${rs(a.amount)}${a.every?` · visit every ${pl(a.every,'month')}`:''}</span></p>
+ ${a.note?`<p class="prob">${esc(a.note)}</p>`:''}
+ <div class="tags">${nv&&s!=='expired'?`<span class="tag${due?' due':''}">${due?'Visit due since ':'Next visit '}${fd(nv)}</span>`:''}${a.last?`<span class="tag">Last visit ${fd(a.last)}</span>`:''}</div>
+ <div class="acts">${p10(a.phone)?`<a class="call" href="tel:${tel(a.phone)}">${ic('phone')}Call</a><a href="${waLink(a.phone,renew)}" target="_blank" rel="noopener">${ic('chat')}${s==='ok'?'WhatsApp':'Renew'}</a>`:'<span class="na">No number</span><span class="na"></span>'}${mu?`<a href="${mu}" target="_blank" rel="noopener">${ic('map')}Map</a>`:'<span class="na"></span>'}<button type="button" data-aact="visit">${ic('plus')}Log visit</button></div>
+ </article>`;
+}
+
 function vSearch(){
  return `<div class="sbar"><h2 class="vh" style="margin:0 0 6px">Customers and call history</h2><input id="q" type="search" enterkeyhint="search" placeholder="Mobile number, name or area" value="${esc(sq)}" aria-label="Search customers"></div><div id="sr"></div>`;
 }
 function sRes(){
  const box=$('#sr');if(!box)return;
  const q=sq.trim().toLowerCase(),qd=digits(q);
+ const am=D.amc.filter(a=>!q||(qd.length>=3&&digits(a.phone).includes(qd))||[a.name,a.area,a.note].join(' ').toLowerCase().includes(q))
+  .sort((x,y)=>(nextVisit(x)||'9')<(nextVisit(y)||'9')?-1:1);
+ const amcH=`<div class="subrow"><h3 class="sub">AMC contracts</h3><button type="button" class="ghost sm" data-aact="new">+ Add AMC</button></div>${am.map(amcCard).join('')||(q?'':'<p class="lede">No AMC customers yet. An AMC (yearly contract) gives you fixed income every year.</p>')}`;
  if(!q){
   const L=D.calls.filter(c=>sf==='all'||c.st===sf).sort((x,y)=>y.date.localeCompare(x.date)||y.no-x.no);
-  box.innerHTML=`<div class="fl">${[['all','All'],...Object.entries(ST)].map(([k,v])=>`<button type="button" data-sf="${k}" class="${sf===k?'on':''}">${v}</button>`).join('')}</div>
+  box.innerHTML=amcH+`<h3 class="sub">All calls</h3><div class="fl">${[['all','All'],...Object.entries(ST)].map(([k,v])=>`<button type="button" data-sf="${k}" class="${sf===k?'on':''}">${v}</button>`).join('')}</div>
   <p class="lede">${pl(L.length,'call')}, newest first.${L.length>60?' Search by name or number to see older calls.':''}</p>${L.slice(0,60).map(c=>card(c)).join('')||empty('No calls yet.')}`;
   return;
  }
- const L=D.calls.filter(c=>(qd.length>=3&&digits(c.phone).includes(qd))||[c.name,c.area,c.model,c.prob,c.addr,c.phone].join(' ').toLowerCase().includes(q));
+ const L=D.calls.filter(c=>(qd.length>=3&&digits(c.phone).includes(qd))||[c.name,c.area,c.model,c.prob,c.addr,c.phone,...c.parts.map(p=>p.name)].join(' ').toLowerCase().includes(q));
  const g=new Map();L.forEach(c=>{const k=p10(c.phone)||'n:'+c.name.trim().toLowerCase();g.has(k)?g.get(k).push(c):g.set(k,[c])});
- box.innerHTML=g.size?[...g.values()].map(cs=>{cs.sort((x,y)=>y.date.localeCompare(x.date));const f=cs[0];
-  const pp=cs.reduce((a,c)=>a+paid(c),0),b=cs.reduce((a,c)=>a+bal(c),0);
+ box.innerHTML=(am.length?amcH:'')+(g.size?[...g.values()].map(cs=>{cs.sort((x,y)=>y.date.localeCompare(x.date));const f=cs[0];
+  const pp=sum(cs,paid),b=sum(cs,bal),wa=cs.filter(c=>warTill(c)>=today());
   return `<section class="cust"><div class="ch"><b>${esc(f.name||'No name')}</b><span>${[f.phone,f.area,f.addr].filter(Boolean).map(esc).join(' · ')}</span></div>
-  <div class="kp"><div><b>${n(cs.length)}</b><span>Total calls</span></div><div><b>${rs(pp)}</b><span>Received</span></div><div${b?' class="hi"':''}><b>${rs(b)}</b><span>Due</span></div></div>${cs.map(c=>card(c)).join('')}</section>`}).join(''):empty('Nothing found. Try the last 4-5 digits of the number.');
+  <div class="kp"><div><b>${n(cs.length)}</b><span>Total calls</span></div><div><b>${rs(pp)}</b><span>Received</span></div><div${b?' class="hi"':''}><b>${rs(b)}</b><span>Due</span></div></div>
+  ${wa.length?`<p class="hint">Under warranty: ${wa.map(c=>`${MACH[c.mach]} ${esc(c.model)} till ${fd(warTill(c))}`).join(', ')}</p>`:''}${cs.map(c=>card(c)).join('')}</section>`}).join(''):empty('Nothing found. Try the last 4-5 digits of the number.'));
 }
 
 function vMoney(){
  const t=today(),mo=t.slice(0,7);
  const L=D.calls.filter(c=>bal(c)>0).sort((x,y)=>bal(y)-bal(x));
- const tot=L.reduce((a,c)=>a+bal(c),0),Pa=pays();
- const pt=Pa.filter(p=>p.d===t).reduce((a,p)=>a+p.a,0),pm=Pa.filter(p=>p.d.startsWith(mo)).reduce((a,p)=>a+p.a,0);
+ const tot=sum(L,bal),Pa=pays(),Pt=Pa.filter(p=>p.d===t),Pm=Pa.filter(p=>p.d.startsWith(mo));
  const rec=Pa.filter(p=>p.a).sort((x,y)=>y.d.localeCompare(x.d)).slice(0,10);
+ const by=(A,m)=>sum(A.filter(p=>p.m===m),p=>p.a);
  return `<h2 class="vh">Money</h2>
- <div class="kp"><div class="hi"><b>${rs(tot)}</b><span>Due from ${pl(L.length,'call')}</span></div><div><b>${rs(pt)}</b><span>Received today</span></div><div><b>${rs(pm)}</b><span>This month</span></div></div>
- <h3 class="sub">Who owes how much</h3>${L.map(c=>card(c,'money')).join('')||empty('Nobody owes you anything.')}
- ${rec.length?`<h3 class="sub">Recent payments</h3><div class="tb"><table><thead><tr><th>Date</th><th>Customer</th><th class="num">Amount</th></tr></thead><tbody>${rec.map(p=>`<tr><td style="white-space:nowrap">${fd(p.d)}</td><td>${esc(p.c.name)}</td><td class="num">${rs(p.a)}</td></tr>`).join('')}</tbody></table></div>`:''}`;
+ <div class="kp"><div class="hi"><b>${rs(tot)}</b><span>Due from ${pl(L.length,'call')}</span></div><div><b>${rs(sum(Pt,p=>p.a))}</b><span>Received today</span></div><div><b>${rs(sum(Pm,p=>p.a))}</b><span>This month</span></div></div>
+ <div class="kp"><div><b>${rs(by(Pm,'cash'))}</b><span>Cash this month</span></div><div><b>${rs(by(Pm,'upi'))}</b><span>UPI this month</span></div><div><b>${rs(by(Pt,'cash'))}</b><span>Cash in hand today</span></div></div>
+ <h3 class="sub">Who owes how much</h3><p class="lede">"Remind" sends a polite payment reminder on WhatsApp${D.set.upi?' with your UPI ID':''}.</p>${L.map(c=>card(c,'money')).join('')||empty('Nobody owes you anything.')}
+ ${rec.length?`<h3 class="sub">Recent payments</h3><div class="tb"><table><thead><tr><th>Date</th><th>Customer</th><th>By</th><th class="num">Amount</th></tr></thead><tbody>${rec.map(p=>`<tr><td style="white-space:nowrap">${fd(p.d)}</td><td>${esc(p.c.name)}</td><td>${p.m==='upi'?'UPI':'Cash'}</td><td class="num">${rs(p.a)}</td></tr>`).join('')}</tbody></table></div>`:''}`;
 }
 
+function bars(rows){const mx=Math.max(1,...rows.map(r=>r[1]));return `<div class="bars">${rows.map(([l,v])=>`<div class="bar"><span>${esc(l)}</span><span class="tr"><i style="width:${v/mx*100}%"></i></span><b>${n(v)}</b></div>`).join('')}</div>`}
 function vReport(){
  const t=today(),inM=s=>!!s&&s.startsWith(rm),cur=rm===t.slice(0,7);
  const G=D.calls.filter(c=>inM(c.date)),Dn=D.calls.filter(c=>inM(c.doneAt)),Pm=pays().filter(p=>inM(p.d));
- const earn=Pm.reduce((a,p)=>a+p.a,0);
+ const earn=sum(Pm,p=>p.a),cost=sum(G.filter(c=>c.st!=='cancel'),pcost);
+ const avg=Dn.length?sum(Dn,c=>Math.max(0,dd(c.date,c.doneAt)))/Dn.length:null;
  const day={},bump=(d,k,v)=>{(day[d]=day[d]||{g:0,d:0,e:0})[k]+=v};
  G.forEach(c=>bump(c.date,'g',1));Dn.forEach(c=>bump(c.doneAt,'d',1));Pm.forEach(p=>bump(p.d,'e',p.a));
  const days=Object.keys(day).sort().reverse(),mx=Math.max(1,...days.map(d=>day[d].e));
+ const ws=addD(t,-((new Date().getDay()+6)%7)),inW=s=>!!s&&s>=ws&&s<=t;
  const T=day[t]||{g:0,d:0,e:0};
- const per=['me','friend'].map(w=>{const f=c=>c.who===w;return[w==='me'?D.set.me:D.set.friend,G.filter(f).length,Dn.filter(f).length,Pm.filter(p=>f(p.c)).reduce((a,p)=>a+p.a,0)]});
- const mc=MK.map(k=>[MACH[k],G.filter(c=>c.mach===k).length]),mm=Math.max(1,...mc.map(x=>x[1]));
+ const W={g:D.calls.filter(c=>inW(c.date)).length,d:D.calls.filter(c=>inW(c.doneAt)).length,e:sum(pays().filter(p=>inW(p.d)),p=>p.a)};
+ const per=['me','friend'].map(w=>{const f=c=>c.who===w;return[w==='me'?D.set.me:D.set.friend,G.filter(f).length,Dn.filter(f).length,D.calls.filter(c=>f(c)&&isOpen(c)).length,sum(Pm.filter(p=>f(p.c)),p=>p.a)]});
+ const ac={};G.forEach(c=>{const k=c.area||'No area';ac[k]=(ac[k]||0)+1});
+ const areas=Object.entries(ac).sort((x,y)=>y[1]-x[1]).slice(0,8);
+ const M=[-2,-1,0].map(k=>{const m=addM(rm+'-01',k).slice(0,7);return[m,D.calls.filter(c=>c.date.startsWith(m)).length,D.calls.filter(c=>c.doneAt.startsWith(m)).length]});
+ const allBehind=M.every(x=>x[1]>x[2]),nowBehind=M[2][1]>M[2][2];
+ const verdict=allBehind?`<p class="verdict bad">For 3 months in a row more calls came in than were completed. Pending work keeps growing, so it may be time to add one more person.</p>`
+  :nowBehind?`<p class="verdict w">This month more calls came in than were completed. Keep an eye on it.</p>`:`<p class="verdict">You are keeping up with incoming calls.</p>`;
+ const kpi=(x)=>`<div class="kp"><div><b>${n(x.g)}</b><span>Calls in</span></div><div><b>${n(x.d)}</b><span>Completed</span></div><div><b>${rs(x.e)}</b><span>Earnings</span></div></div>`;
  return `<h2 class="vh">Reports</h2>
  <label>Month<div class="mrow"><button type="button" data-m="-1" aria-label="Previous month">‹</button><input type="month" id="rm" value="${rm}" max="${t.slice(0,7)}"><button type="button" data-m="1" aria-label="Next month"${cur?' disabled':''}>›</button></div></label>
- ${cur?`<h3 class="sub">Today</h3><div class="kp"><div><b>${n(T.g)}</b><span>Calls in</span></div><div><b>${n(T.d)}</b><span>Completed</span></div><div><b>${rs(T.e)}</b><span>Earnings</span></div></div>`:''}
- <h3 class="sub">${DM.format(pdate(rm+'-01'))}</h3>
+ ${cur?`<h3 class="sub">Today</h3>${kpi(T)}<h3 class="sub">This week (from Monday)</h3>${kpi(W)}`:''}
+ <div class="subrow"><h3 class="sub">${DM.format(pdate(rm+'-01'))}</h3><button type="button" class="ghost sm" id="csvM">Excel (CSV)</button></div>
  <div class="kp"><div><b>${n(G.length)}</b><span>Calls in</span></div><div><b>${n(Dn.length)}</b><span>Completed</span></div><div class="hi"><b>${rs(earn)}</b><span>Earnings (received)</span></div></div>
- <div class="tb"><table><thead><tr><th>Whose calls</th><th class="num">In</th><th class="num">Done</th><th class="num">Earnings</th></tr></thead><tbody>${per.map(r=>`<tr><td>${esc(r[0])}</td><td class="num">${n(r[1])}</td><td class="num">${n(r[2])}</td><td class="num">${rs(r[3])}</td></tr>`).join('')}</tbody></table></div>
- <h3 class="sub">Calls by machine</h3><div class="bars">${mc.map(([l,v])=>`<div class="bar"><span>${l}</span><span class="tr"><i style="width:${v/mm*100}%"></i></span><b>${n(v)}</b></div>`).join('')}</div>
+ <div class="kp"><div><b>${rs(cost)}</b><span>Parts cost</span></div><div><b>${rs(earn-cost)}</b><span>Profit (earnings − parts)</span></div><div><b>${avg===null?'–':(Math.round(avg*10)/10)+' d'}</b><span>Average days to finish a call</span></div></div>
+ <h3 class="sub">Each person</h3>
+ <div class="tb"><table><thead><tr><th>Person</th><th class="num">In</th><th class="num">Done</th><th class="num">Pending now</th><th class="num">Earnings</th></tr></thead><tbody>${per.map(r=>`<tr><td>${esc(r[0])}</td><td class="num">${n(r[1])}</td><td class="num">${n(r[2])}</td><td class="num">${n(r[3])}</td><td class="num">${rs(r[4])}</td></tr>`).join('')}</tbody></table></div>
+ <h3 class="sub">Do you need more people?</h3>
+ <div class="tb"><table><thead><tr><th>Month</th><th class="num">Calls in</th><th class="num">Completed</th></tr></thead><tbody>${M.map(([m,a,b])=>`<tr><td>${DM.format(pdate(m+'-01'))}</td><td class="num">${n(a)}</td><td class="num">${n(b)}</td></tr>`).join('')}</tbody></table></div>${verdict}
+ <h3 class="sub">Calls by machine</h3>${bars(MK.map(k=>[MACH[k],G.filter(c=>c.mach===k).length]))}
+ <h3 class="sub">Calls by area</h3>${areas.length?bars(areas):empty('No calls this month.')}
  <h3 class="sub">Day by day</h3>${days.length?`<div class="tb"><table><thead><tr><th>Date</th><th class="num">In</th><th class="num">Done</th><th class="num">Earnings</th></tr></thead><tbody>${days.map(d=>`<tr><td>${fd(d)}</td><td class="num">${n(day[d].g)}</td><td class="num">${n(day[d].d)}</td><td class="num">${rs(day[d].e)}<i class="ub" style="width:${day[d].e/mx*100}%"></i></td></tr>`).join('')}</tbody></table></div>`:empty('Nothing recorded this month.')}`;
 }
 
 function summary(){
- const O=D.calls.filter(isOpen),m=O.filter(c=>age(c)>30).length,w=O.filter(c=>age(c)>7).length,due=D.calls.reduce((a,c)=>a+bal(c),0);
+ const O=D.calls.filter(isOpen),m=O.filter(c=>age(c)>30).length,w=O.filter(c=>age(c)>7).length,due=sum(D.calls,bal),ad=amcDue().length;
  $('#sum').innerHTML=`<div class="cnt"><b>${n(O.length)}</b><span>${O.length===1?'call':'calls'} pending${m?`,<br><em>${n(m)} older than a month</em>`:''}</span></div>
- <div class="hch"><a href="#today">To visit today: ${n(todayList().length)}</a><a href="#pending" data-pf="7">Over 7 days: ${n(w)}</a><a href="#money">Money due: ${rs(due)}</a></div>`;
+ <div class="hch"><a href="#today">To visit today: ${n(todayList().length)}</a><a href="#pending" data-pf="7">Over 7 days: ${n(w)}</a><a href="#money">Money due: ${rs(due)}</a>${ad?`<a href="#search">AMC visits due: ${n(ad)}</a>`:''}</div>`;
  $('#bdP').textContent=m?n(m):'';
+ $('#bdA').textContent=ad+amcEnding().length?n(ad+amcEnding().length):'';
+ $('#shopT').textContent=D.set.shop||'Call Diary';
 }
 
 let bip=null;
 function notes(){
- const dm=D.calls.some(c=>c.demo),real=D.calls.filter(c=>!c.demo).length,since=D.bk?dd(D.bk,today()):null;
+ const dm=D.calls.some(c=>c.demo)||D.amc.some(a=>a.demo),real=D.calls.filter(c=>!c.demo).length,since=D.bk?dd(D.bk,today()):null,t=today();
+ const lateParts=D.calls.filter(c=>waitPart(c).some(p=>p.eta&&p.eta<=t)).length;
+ const ad=amcDue().length,ae=amcEnding().length;
  let h='';
  if(!ok)h+=`<div class="note w"><span>This browser is not letting the app save data. Entries will be lost when you close it.</span></div>`;
  if(dm)h+=`<div class="note"><span>This is <b>sample data</b> to show how the app works. Remove it before adding your own calls.</span><button type="button" data-n="demo">Remove sample</button></div>`;
+ if(lateParts)h+=`<div class="note bad"><span>Parts for ${pl(lateParts,'call')} were expected by today. Check with your supplier.</span><button type="button" data-n="parts">View</button></div>`;
+ if(ad||ae)h+=`<div class="note w"><span>${[ad?pl(ad,'AMC visit')+' due':'',ae?pl(ae,'AMC contract')+' ending within 30 days':''].filter(Boolean).join(' · ')}.</span><button type="button" data-n="amc">View</button></div>`;
  if(real>=3&&(since===null||since>=7))h+=`<div class="note w"><span>${since===null?'You have never taken a backup.':`Last backup was ${pl(since,'day')} ago.`}</span><button type="button" data-n="bk">Back up now</button></div>`;
  if(bip)h+=`<div class="note"><span>Add this app to your home screen so it opens directly.</span><button type="button" data-n="inst">Install</button></div>`;
  $('#notes').innerHTML=h;
@@ -467,6 +571,7 @@ function render(){
  $('#areas').innerHTML=areas.map(a=>`<option value="${esc(a)}">`).join('');
  $('#areaChips').innerHTML=areas.slice(0,8).map(a=>`<button type="button" data-area="${esc(a)}">${esc(a)}</button>`).join('');
 }
+function go(t){if(t===tab){render();scrollTo(0,0)}else location.replace('#'+t)}
 
 /* ---------- toast, small sheets ---------- */
 let tT;
@@ -481,10 +586,13 @@ function closeM(){mOv.hidden=true;mS.innerHTML='';mH=null}
 mOv.addEventListener('click',e=>{if(e.target===mOv||e.target.closest('[data-close]'))return closeM();mH&&mH(e)});
 mOv.addEventListener('change',e=>mH&&mH(e));
 const head=t=>`<div class="sh"><h2>${t}</h2><button type="button" class="ib" data-close aria-label="Close">${ic('x')}</button></div>`;
+const radios=(name,list)=>list.map(([v,l,i])=>`<label><input type="radio" name="${name}" value="${v}"><span>${i?ic(i):''}${esc(l)}</span></label>`).join('');
 
+function snapAll(){return JSON.stringify({c:D.calls,a:D.amc})}
+function restore(s){const x=JSON.parse(s);D.calls=x.c.map(clean);D.amc=x.a.map(cleanA);save();render()}
 function change(c,fn,msg){
- const snap=JSON.stringify(D.calls);fn();if(c)c.u=Date.now();save();closeM();render();
- toast(msg,()=>{D.calls=JSON.parse(snap).map(clean);save();render()});
+ const snap=snapAll();fn();if(c)c.u=Date.now();save();closeM();render();
+ toast(msg,()=>restore(snap));
 }
 function setSt(c,s){c.st=s;c.doneAt=s==='done'?(c.doneAt||today()):''}
 
@@ -503,11 +611,14 @@ function stSheet(c){
 
 function paySheet(c){
  const b=bal(c);
- mini(head('Payment · '+esc(c.name))+`<div class="sb"><p class="lede" style="margin-top:12px">Charges ${rs(c.charge)} · received so far ${rs(paid(c))} · due <b>${rs(b)}</b></p>
+ mini(head('Payment · '+esc(c.name))+`<div class="sb"><p class="lede" style="margin-top:12px">Total bill ${rs(total(c))} · received so far ${rs(paid(c))} · due <b>${rs(b)}</b></p>
  <label>Amount received now ₹<input type="number" inputmode="numeric" id="payIn" value="${b}" min="1"></label>
+ <fieldset><legend>Received by</legend><div class="seg">${radios('pm2',[['cash','Cash'],['upi','UPI']])}</div></fieldset>
  <div class="sf in"><button type="button" class="pri" data-pay>Save payment</button></div></div>`,
  e=>{if(e.type!=='click'||!e.target.closest('[data-pay]'))return;const a=Math.round(+$('#payIn').value||0);if(a<=0)return;
-  change(c,()=>{c.pay.push({a,d:today()})},rs(a)+' received from '+c.name)});
+  const m=(mS.querySelector('input[name=pm2]:checked')||{}).value==='upi'?'upi':'cash';
+  change(c,()=>{c.pay.push({a,d:today(),m})},rs(a)+' received from '+c.name+(m==='upi'?' (UPI)':' (cash)'))});
+ mS.querySelector('input[name=pm2][value=cash]').checked=true;
 }
 
 function ask(msg,okL,fn){
@@ -515,33 +626,74 @@ function ask(msg,okL,fn){
  e=>{if(e.type==='click'&&e.target.closest('[data-ok]')){closeM();fn()}});
 }
 
-function rmDemo(){change(null,()=>{D.calls=D.calls.filter(c=>!c.demo);if(!D.calls.length)D.seq=0},'Sample data removed')}
+/* AMC sheet */
+function amcSheet(a){
+ const v=a||{start:today(),end:addM(today(),12),every:3};
+ mini(head(a?'Edit AMC':'New AMC contract')+`<div class="sb">
+ <label>Customer / company name<input id="aN" value="${esc(v.name)}" maxlength="80"></label>
+ <label>Mobile number<input id="aP" type="tel" inputmode="tel" value="${esc(v.phone)}" maxlength="16"></label>
+ <div class="two"><label>Area<input id="aA" list="areas" value="${esc(v.area)}" maxlength="60"></label><label>AMC amount ₹ / year<input id="aM" type="number" inputmode="numeric" value="${v.amount||''}"></label></div>
+ <label>Address<input id="aD" value="${esc(v.addr)}" maxlength="300"></label>
+ <div class="two"><label>Start date<input id="aS" type="date" value="${esc(v.start)}"></label><label>End date<input id="aE" type="date" value="${esc(v.end)}"></label></div>
+ <fieldset><legend>Regular visit</legend><div class="seg">${radios('aV',[[0,'No'],[1,'Every month'],[2,'2 months'],[3,'3 months'],[6,'6 months']])}</div></fieldset>
+ <label>Last visit (leave empty if none yet)<input id="aL" type="date" value="${esc(v.last)}"></label>
+ <label>What is covered<input id="aO" value="${esc(v.note)}" maxlength="200" placeholder="e.g. 10 computers + 2 printers"></label>
+ <p class="err" id="aErr" hidden>Enter the customer name.</p>
+ <div class="row2">${a?'<button type="button" class="ghost danger" data-adel>Delete</button>':''}<button type="button" class="pri" data-asave>Save AMC</button></div></div>`,
+ e=>{
+  if(e.type!=='click')return;
+  if(e.target.closest('[data-adel]'))return ask(`Delete the AMC of ${esc(a.name)}?`,'Delete',()=>change(null,()=>{D.amc=D.amc.filter(x=>x!==a)},'AMC deleted'));
+  if(!e.target.closest('[data-asave]'))return;
+  const g=id=>$(id).value.trim();
+  if(!g('#aN')){$('#aErr').hidden=false;return}
+  const every=+(mS.querySelector('input[name=aV]:checked')||{value:0}).value;
+  const x=cleanA({id:a?a.id:uid(),name:g('#aN'),phone:g('#aP'),area:g('#aA'),addr:g('#aD'),start:g('#aS'),end:g('#aE'),every,last:g('#aL'),amount:g('#aM'),note:g('#aO'),u:Date.now(),demo:a?a.demo:false});
+  change(null,()=>{if(a)Object.assign(a,x);else D.amc.push(x)},a?'AMC saved':'AMC added');
+ });
+ const r=mS.querySelector(`input[name=aV][value="${v.every||0}"]`);if(r)r.checked=true;
+}
 
-/* ---------- backup ---------- */
-function bkText(){return JSON.stringify({app:'call-diary',v:1,at:today(),seq:D.seq,calls:D.calls})}
+function rmDemo(){change(null,()=>{D.calls=D.calls.filter(c=>!c.demo);D.amc=D.amc.filter(a=>!a.demo);if(!D.calls.length)D.seq=0},'Sample data removed')}
+
+/* ---------- files: backup and Excel ---------- */
+function bkText(){return JSON.stringify({app:'call-diary',v:2,at:today(),seq:D.seq,calls:D.calls,amc:D.amc})}
 function marked(){D.bk=today();save();notes()}
+function download(text,name,type){
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.append(a);a.click();a.remove();return true}catch(e){return false}
+}
 async function backup(){
  const name='call-diary-backup-'+today();
  try{const f=new File([bkText()],name+'.txt',{type:'text/plain'});
   if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Call Diary backup'});marked();toast('Backup sent');return}}
  catch(e){if(e&&e.name==='AbortError')return}
- try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bkText()],{type:'application/json'}));a.download=name+'.json';document.body.append(a);a.click();a.remove();marked();toast('Backup file downloaded')}
- catch(e){toast('Could not create the file. Use "Copy backup" instead.')}
+ if(download(bkText(),name+'.json','application/json')){marked();toast('Backup file downloaded')}else toast('Could not create the file. Use "Copy backup" instead.');
 }
 async function copyBk(){try{await navigator.clipboard.writeText(bkText());marked();toast('Backup copied. Paste it into WhatsApp and send it to yourself.')}catch(e){toast('Could not copy')}}
 function importText(txt){
  let x;try{x=JSON.parse(txt)}catch(e){return toast('This is not a Call Diary backup')}
  if(!x||!Array.isArray(x.calls))return toast('This is not a Call Diary backup');
- const m=new Map(D.calls.map(c=>[c.id,c]));let add=0,upd=0;
+ const m=new Map(D.calls.map(c=>[c.id,c])),ma=new Map(D.amc.map(a=>[a.id,a]));let add=0,upd=0;
  x.calls.forEach(r=>{if(!r||!r.id)return;const c=clean(r),o=m.get(c.id);if(!o){m.set(c.id,c);add++}else if(c.u>o.u){m.set(c.id,c);upd++}});
- change(null,()=>{D.calls=[...m.values()];D.seq=Math.max(D.seq||0,+x.seq||0,...D.calls.map(c=>c.no))},`Imported ${n(add)} new and ${n(upd)} updated calls`);
+ (Array.isArray(x.amc)?x.amc:[]).forEach(r=>{if(!r||!r.id)return;const a=cleanA(r),o=ma.get(a.id);if(!o||a.u>o.u)ma.set(a.id,a)});
+ change(null,()=>{D.calls=[...m.values()];D.amc=[...ma.values()];D.seq=Math.max(D.seq||0,+x.seq||0,...D.calls.map(c=>c.no))},`Imported ${n(add)} new and ${n(upd)} updated calls`);
+}
+function csv(calls,name){
+ const H=['No','Call date','Customer','Mobile','Area','Address','Machine','Model','Problem','Status','Whose call','Next visit','Done date','Service charge','Parts price','Total bill','Parts cost','Received','Cash','UPI','Due','Warranty till','Parts','Notes'];
+ const q=v=>{v=String(v??'');return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+ const rows=calls.slice().sort((x,y)=>x.date.localeCompare(y.date)||x.no-y.no).map(c=>[c.no,c.date,c.name,c.phone,c.area,c.addr,MACH[c.mach],c.model,c.prob,ST[c.st],who(c),c.fu,c.doneAt,c.charge,pprice(c),total(c),pcost(c),paid(c),paidBy(c,'cash'),paidBy(c,'upi'),bal(c),warTill(c),c.parts.map(p=>p.name+(p.from?' ('+p.from+')':'')).join('; '),c.note]);
+ const text='﻿'+[H,...rows].map(r=>r.map(q).join(',')).join('\r\n');
+ if(download(text,name+'.csv','text/csv;charset=utf-8'))toast(`Excel file downloaded (${pl(rows.length,'call')})`);else toast('Could not create the file');
 }
 
 function setSheet(){
- const dm=D.calls.filter(c=>c.demo).length,since=D.bk?dd(D.bk,today()):null;
+ const dm=D.calls.filter(c=>c.demo).length+D.amc.filter(a=>a.demo).length,since=D.bk?dd(D.bk,today()):null;
  mini(head('Settings and backup')+`<div class="sb">
+ <h3 class="sub" style="margin-top:12px">Your business (shown on bills)</h3>
+ <label>Shop / business name<input id="sShop" value="${esc(D.set.shop)}" maxlength="60" placeholder="e.g. Sai Computer Services"></label>
+ <div class="two"><label>Shop phone<input id="sSph" type="tel" value="${esc(D.set.sphone)}" maxlength="16"></label><label>UPI ID<input id="sUpi" value="${esc(D.set.upi)}" maxlength="60" placeholder="name@okaxis"></label></div>
  <label>Your name<input id="sMe" value="${esc(D.set.me)}" maxlength="30"></label>
  <label>Friend's name<input id="sFr" value="${esc(D.set.friend)}" maxlength="30"></label>
+ <fieldset><legend>Default warranty for new calls</legend><div class="seg">${radios('sWar',WAR)}</div></fieldset>
  <h3 class="sub">Backup</h3>
  <p class="small" style="margin:0">All data is saved only on this phone. If you change phones or clear the browser's data, your calls can be lost, so send a backup file to WhatsApp or Google Drive once a week. Restoring a backup file from your friend's phone merges their calls into yours.</p>
  <p class="small"><b>Last backup:</b> ${since===null?'never':since===0?'today':pl(since,'day')+' ago'}</p>
@@ -549,13 +701,19 @@ function setSheet(){
  <button type="button" class="ghost" id="bkCopy">Copy backup</button>
  <label class="ghost">Restore from backup file<input type="file" id="bkIn" accept=".json,.txt,application/json,text/plain" hidden></label></div>
  <details><summary>Paste a copied backup</summary><textarea id="bkTxt" rows="3" placeholder="Paste here"></textarea><div class="btns"><button type="button" class="ghost" id="bkPaste">Import this backup</button></div></details>
- <h3 class="sub">Other</h3><div class="btns">${dm?`<button type="button" class="ghost" id="demoX">Remove sample data (${pl(dm,'call')})</button>`:''}<button type="button" class="ghost danger" id="wipe">Delete all data</button></div>
+ <h3 class="sub">Excel</h3><div class="btns"><button type="button" class="ghost" id="csvAll">Download all calls (CSV for Excel)</button></div>
+ <h3 class="sub">Other</h3><div class="btns">${dm?`<button type="button" class="ghost" id="demoX">Remove sample data</button>`:''}<button type="button" class="ghost danger" id="wipe">Delete all data</button></div>
  </div>`,
  e=>{
   const id=e.target.id;
   if(e.type==='change'){
-   if(id==='sMe'){D.set.me=e.target.value.trim()||'Me';save();render()}
-   if(id==='sFr'){D.set.friend=e.target.value.trim()||'Friend';save();render()}
+   const v=e.target.value.trim();
+   if(id==='sShop'){D.set.shop=v;save();render()}
+   if(id==='sSph'){D.set.sphone=v;save()}
+   if(id==='sUpi'){D.set.upi=v;save();render()}
+   if(id==='sMe'){D.set.me=v||'Me';save();render()}
+   if(id==='sFr'){D.set.friend=v||'Friend';save();render()}
+   if(e.target.name==='sWar'){D.set.war=+e.target.value;save()}
    if(id==='bkIn'&&e.target.files[0]){const r=new FileReader();r.onload=()=>importText(String(r.result));r.readAsText(e.target.files[0])}
    return;
   }
@@ -563,55 +721,81 @@ function setSheet(){
   if(b.id==='bkShare')backup();
   if(b.id==='bkCopy')copyBk();
   if(b.id==='bkPaste')importText($('#bkTxt').value);
+  if(b.id==='csvAll')csv(D.calls,'call-diary-all-'+today());
   if(b.id==='demoX')rmDemo();
-  if(b.id==='wipe')ask('Delete all calls for good? Have you taken a backup first?','Delete',()=>change(null,()=>{D.calls=[];D.seq=0},'All data deleted'));
+  if(b.id==='wipe')ask('Delete all calls and AMC contracts for good? Have you taken a backup first?','Delete',()=>change(null,()=>{D.calls=[];D.amc=[];D.seq=0},'All data deleted'));
  });
+ const r=mS.querySelector(`input[name=sWar][value="${D.set.war}"]`);if(r)r.checked=true;
 }
 
 /* ---------- call form ---------- */
-const frm=$('#frm'),fOv=$('#fOv'),F=frm.elements;let ed=null;
-const radios=(name,list)=>list.map(([v,l,i])=>`<label><input type="radio" name="${name}" value="${v}"><span>${i?ic(i):''}${esc(l)}</span></label>`).join('');
+const frm=$('#frm'),fOv=$('#fOv'),F=frm.elements;let ed=null,amcFor=null;
 $('#machSeg').innerHTML=radios('mach',MK.map(k=>[k,MACH[k],k]));
 $('#stSeg').innerHTML=radios('st',SK.map(k=>[k,ST[k]]));
-function openForm(c){
+$('#pmSeg').innerHTML=radios('pm',[['cash','Cash'],['upi','UPI']]);
+$('#warSeg').innerHTML=radios('war',WAR);
+const partRow=p=>`<div class="prow">
+ <div class="two"><label>Part<input data-k="name" value="${esc(p.name)}" maxlength="60" placeholder="e.g. Keyboard"></label><label>From (supplier)<input data-k="from" value="${esc(p.from)}" maxlength="60"></label></div>
+ <div class="two"><label>Your cost ₹<input data-k="cost" type="number" inputmode="numeric" value="${p.cost||''}"></label><label>Customer price ₹<input data-k="price" type="number" inputmode="numeric" value="${p.price||''}"></label></div>
+ <div class="two"><label>Expected on<input data-k="eta" type="date" value="${esc(p.eta)}"></label><label class="chk"><input data-k="got" type="checkbox"${p.got?' checked':''}>Arrived</label></div>
+ <button type="button" class="link danger" data-rmpart>Remove part</button></div>`;
+const readParts=()=>[...$('#partsBox').querySelectorAll('.prow')].map(r=>{const g=k=>r.querySelector(`[data-k=${k}]`);
+ return{name:g('name').value.trim(),from:g('from').value.trim(),cost:Math.round(+g('cost').value||0),price:Math.round(+g('price').value||0),eta:RD.test(g('eta').value)?g('eta').value:'',got:g('got').checked}}).filter(p=>p.name||p.cost||p.price);
+function fTot(){const ps=readParts(),ch=Math.round(+F.charge.value||0),pr=sum(ps,p=>p.price),cs=sum(ps,p=>p.cost);
+ $('#fTot').textContent=`Total bill: ${rs(ch+pr)}`+(pr?` (service ${rs(ch)} + parts ${rs(pr)})`:'')+(cs?` · your parts cost ${rs(cs)}`:'');}
+function openForm(c,pre){
  ed=c||null;frm.reset();
  $('#whoSeg').innerHTML=radios('who',[['me',D.set.me],['friend',D.set.friend]]);
- const v=c||{date:today(),mach:'computer',who:'me',st:'new'};
+ const v=c||Object.assign({date:today(),mach:'computer',who:'me',st:'new',war:D.set.war,parts:[]},pre||{});
  ['phone','name','addr','area','model','prob','date','fu','note'].forEach(k=>F[k].value=v[k]||'');
- F.charge.value=c&&c.charge?c.charge:'';F.paid.value=c&&paid(c)?paid(c):'';
- F.mach.value=v.mach;F.who.value=v.who;F.st.value=v.st;
- $('#fT').textContent=c?`Call #${n(c.no)} · ${c.name||''}`:'New call';
+ F.charge.value=c&&c.charge?c.charge:(v.charge||'');F.paid.value=c&&paid(c)?paid(c):'';
+ F.mach.value=v.mach;F.who.value=v.who;F.st.value=v.st;F.pm.value='cash';F.war.value=String(WAR.some(w=>w[0]===v.war)?v.war:0);
+ $('#partsBox').innerHTML=v.parts.map(partRow).join('');
+ $('#fT').textContent=c?`Call #${n(c.no)} · ${c.name||''}`:(pre&&pre.amc?'AMC visit':'New call');
  $('#delBtn').hidden=!c;$('#oldCust').hidden=true;$('#fErr').hidden=true;
- $('#payHist').textContent=c&&c.pay.length?'Payments: '+c.pay.map(p=>rs(p.a)+' ('+fd(p.d)+')').join(', '):'';
- fOv.hidden=false;$('#fBody').scrollTop=0;
- if(!c)setTimeout(()=>F.phone.focus(),60);
- if(c)lookup();
+ $('#payHist').textContent=c&&c.pay.length?'Payments: '+c.pay.map(p=>rs(p.a)+' '+(p.m==='upi'?'UPI':'cash')+' ('+fd(p.d)+')').join(', '):'';
+ fTot();fOv.hidden=false;$('#fBody').scrollTop=0;
+ if(!c&&!pre)setTimeout(()=>F.phone.focus(),60);
+ lookup();
 }
 function lookup(){
- const k=p10(F.phone.value),box=$('#oldCust');
+ const k=p10(F.phone.value),box=$('#oldCust'),t=today();
  const prev=k.length===10?D.calls.filter(c=>c!==ed&&p10(c.phone)===k).sort((x,y)=>y.date.localeCompare(x.date)):[];
- if(!prev.length){box.hidden=true;return}
- const f=prev[0];
+ const am=k.length===10?D.amc.find(a=>p10(a.phone)===k&&amcState(a)!=='expired'):null;
+ if(!prev.length&&!am){box.hidden=true;return}
+ const f=prev[0]||am;
  if(!ed)['name','addr','area'].forEach(x=>{if(!F[x].value)F[x].value=f[x]||''});
- box.innerHTML=`<b>Existing customer: ${esc(f.name)}</b>, ${pl(prev.length,'earlier call')}<br>${prev.slice(0,3).map(c=>`${fd(c.date)} · ${MACH[c.mach]} ${esc(c.model)} · ${ST[c.st]}${bal(c)?' · due '+rs(bal(c)):''}`).join('<br>')}`;
+ const wa=prev.filter(c=>warTill(c)>=t);
+ box.innerHTML=`<b>Existing customer: ${esc(f.name)}</b>${prev.length?`, ${pl(prev.length,'earlier call')}`:''}`
+  +(am?`<br><b>AMC customer</b> till ${fd(am.end)}. This visit is covered by the contract.`:'')
+  +(wa.length?`<br><b>Under warranty:</b> ${wa.map(c=>`${MACH[c.mach]} ${esc(c.model)} (#${n(c.no)}) till ${fd(warTill(c))}`).join(', ')}`:'')
+  +(prev.length?'<br>'+prev.slice(0,3).map(c=>`${fd(c.date)} · ${MACH[c.mach]} ${esc(c.model)} · ${ST[c.st]}${bal(c)?' · due '+rs(bal(c)):''}${c.parts.length?' · parts: '+c.parts.map(p=>esc(p.name)).join(', '):''}`).join('<br>'):'');
  box.hidden=false;
 }
 F.phone.addEventListener('input',lookup);
+frm.addEventListener('input',e=>{if(e.target.name==='charge'||e.target.closest('.prow'))fTot()});
+$('#addPart').onclick=()=>{$('#partsBox').insertAdjacentHTML('beforeend',partRow({}));const r=$('#partsBox').lastElementChild;r.querySelector('input').focus();if(F.st.value==='new'||F.st.value==='pending')F.st.value='parts'};
+$('#partsBox').addEventListener('click',e=>{const b=e.target.closest('[data-rmpart]');if(b){b.closest('.prow').remove();fTot()}});
 $('#areaChips').addEventListener('click',e=>{const b=e.target.closest('[data-area]');if(b)F.area.value=b.dataset.area});
-$('#fClose').onclick=()=>{fOv.hidden=true};
+$('#fClose').onclick=()=>{fOv.hidden=true;amcFor=null};
 frm.addEventListener('submit',e=>{
  e.preventDefault();
  const v=k=>String(F[k].value||'').trim();
  if(!v('name')&&!v('phone')){$('#fErr').hidden=false;$('#fErr').scrollIntoView({block:'nearest'});return}
- const snap=JSON.stringify(D.calls),isNew=!ed;
+ const snap=snapAll(),isNew=!ed;
  const c=ed||{id:uid(),no:++D.seq,pay:[]};
+ const parts=readParts();
  Object.assign(c,{phone:v('phone'),name:v('name'),addr:v('addr'),area:v('area'),mach:F.mach.value||'computer',model:v('model'),prob:v('prob'),
-  date:RD.test(v('date'))?v('date'):today(),fu:RD.test(v('fu'))?v('fu'):'',who:F.who.value||'me',charge:Math.max(0,Math.round(+v('charge')||0)),note:v('note'),u:Date.now()});
- setSt(c,F.st.value||'new');
- const diff=Math.round(+v('paid')||0)-paid(c);if(diff)c.pay.push({a:diff,d:today()});
+  date:RD.test(v('date'))?v('date'):today(),fu:RD.test(v('fu'))?v('fu'):'',who:F.who.value||'me',charge:Math.max(0,Math.round(+v('charge')||0)),
+  parts,war:+F.war.value||0,note:v('note'),u:Date.now()});
+ let st=F.st.value||'new',extra='';
+ if(st==='parts'&&parts.length&&parts.every(p=>p.got)){st='pending';extra=' · part arrived, status set to Pending'}
+ setSt(c,st);
+ const diff=Math.round(+v('paid')||0)-paid(c);if(diff)c.pay.push({a:diff,d:today(),m:F.pm.value==='upi'?'upi':'cash'});
  if(isNew)D.calls.push(clean(c));
+ if(amcFor){const a=D.amc.find(x=>x.id===amcFor);if(a){a.last=c.date;a.u=Date.now()}amcFor=null}
  save();fOv.hidden=true;render();
- toast(isNew?`Call saved · #${n(c.no)}`:'Changes saved',()=>{D.calls=JSON.parse(snap).map(clean);save();render()});
+ toast((isNew?`Call saved · #${n(c.no)}`:'Changes saved')+extra,()=>restore(snap));
 });
 $('#delBtn').onclick=()=>{const c=ed;ask(`Delete call #${n(c.no)} ${esc(c.name)}?`,'Delete',()=>{fOv.hidden=true;change(null,()=>{D.calls=D.calls.filter(x=>x!==c)},'Call deleted')})};
 
@@ -624,26 +808,35 @@ $('#main').addEventListener('click',e=>{
   if(k==='pay')paySheet(c);
   if(k==='done')change(c,()=>setSt(c,'done'),`#${n(c.no)} ${c.name}: done`);
   return}
+ const aa=e.target.closest('[data-aact]');
+ if(aa){const k=aa.dataset.aact,el=aa.closest('[data-amc]'),am=el&&D.amc.find(x=>x.id===el.dataset.amc);
+  if(k==='new')amcSheet(null);
+  if(k==='edit'&&am)amcSheet(am);
+  if(k==='visit'&&am){amcFor=am.id;openForm(null,{name:am.name,phone:am.phone,area:am.area,addr:am.addr,prob:'AMC visit'+(am.note?': '+am.note:''),charge:0,amc:true})}
+  return}
  const f=e.target.closest('[data-pf]');if(f){pf=f.dataset.pf;render();return}
  const s=e.target.closest('[data-sf]');if(s){sf=s.dataset.sf;sRes();return}
  const j=e.target.closest('[data-jump]');if(j){document.getElementById(j.dataset.jump)?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});return}
- const m=e.target.closest('[data-m]');if(m){const d=pdate(rm+'-01');d.setMonth(d.getMonth()+ +m.dataset.m);const v=ymd(d).slice(0,7);if(v<=today().slice(0,7)){rm=v;render()}}
+ const m=e.target.closest('[data-m]');if(m){const v=addM(rm+'-01',+m.dataset.m).slice(0,7);if(v<=today().slice(0,7)){rm=v;render()}return}
+ if(e.target.closest('#csvM'))csv(D.calls.filter(c=>c.date.startsWith(rm)||c.doneAt.startsWith(rm)||c.pay.some(p=>p.d.startsWith(rm))),'call-diary-'+rm);
 });
 $('#main').addEventListener('input',e=>{if(e.target.id==='q'){sq=e.target.value;sRes()}});
 $('#main').addEventListener('change',e=>{if(e.target.id==='rm'&&/^\d{4}-\d\d$/.test(e.target.value)){rm=e.target.value;render()}});
 $('#sum').addEventListener('click',e=>{const a=e.target.closest('[data-pf]');if(a)pf=a.dataset.pf});
-$('#notes').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;
- if(b.dataset.n==='demo')ask('Remove the sample data? Calls you added will stay.','Remove',rmDemo);
- if(b.dataset.n==='bk')backup();
- if(b.dataset.n==='inst'&&bip){bip.prompt();bip=null;notes()}});
-$('#addBtn').onclick=()=>openForm(null);
+$('#notes').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;const k=b.dataset.n;
+ if(k==='demo')ask('Remove the sample data? Calls you added will stay.','Remove',rmDemo);
+ if(k==='bk')backup();
+ if(k==='parts'){pf='parts';go('pending')}
+ if(k==='amc'){sq='';go('search')}
+ if(k==='inst'&&bip){bip.prompt();bip=null;notes()}});
+$('#addBtn').onclick=()=>{amcFor=null;openForm(null)};
 $('#setBtn').onclick=setSheet;
 $$('[data-ic]').forEach(el=>el.insertAdjacentHTML('afterbegin',ic(el.dataset.ic)));
-$('#tabs').addEventListener('click',e=>{const a=e.target.closest('a[data-t]');if(!a)return;e.preventDefault();if(a.dataset.t===tab){scrollTo(0,0);return}location.replace('#'+a.dataset.t)});
+$('#tabs').addEventListener('click',e=>{const a=e.target.closest('a[data-t]');if(!a)return;e.preventDefault();go(a.dataset.t)});
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h&&h!==tab){tab=h;closeM();render();scrollTo(0,0)}});
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(!mOv.hidden)closeM();else if(!fOv.hidden)fOv.hidden=true}});
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;notes()});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&fOv.hidden&&tab!=='search')render()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&fOv.hidden&&mOv.hidden&&tab!=='search')render()});
 tab=location.hash.slice(1)||'today';
 render();
 try{if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}

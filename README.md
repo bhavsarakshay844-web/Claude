@@ -16,6 +16,11 @@ The app lives in [`call-diary/`](call-diary/). It is a single HTML file with no 
 | **Customer history** | Type a mobile number (or its last 4-5 digits) to see all of that customer's calls, total received and money due. Entering a known number on a new call fills in the name and address |
 | **Money** | Charges, received and due for each call. Part payments can be added with "Got paid" |
 | **Reports** | Calls received, completed and earnings for today and for each month, split by you and your friend, by machine and by day |
+| **WhatsApp bill and reminder** | "Bill" on a completed call sends a neat bill on WhatsApp (service charge, parts, total, paid, due, warranty, your UPI ID). In Money, "Remind" sends a polite payment reminder |
+| **Parts and profit** | Add parts to a call: name, supplier, your cost, customer price, expected date, arrived. Late parts are flagged. When every part has arrived, a "Waiting for part" call moves back to Pending. Reports show parts cost and profit |
+| **Warranty and AMC** | Set a warranty (30 days to 1 year) on each call. A returning customer's number shows "Under warranty till…". AMC contracts with regular visits: the app reminds you when a visit is due or a contract ends within 30 days, and "Renew" sends a WhatsApp message |
+| **Cash / UPI, Map, Excel** | Payments are recorded as cash or UPI. Every call has a Google Maps button. Download all calls, or one month, as a CSV file for Excel or Google Sheets |
+| **More reports** | This week, average days to finish a call, calls by area, pending work per person, and a "do you need more people?" check over the last 3 months |
 | **Backup** | Send a backup file to WhatsApp or Drive and restore it later. Restoring your friend's backup merges their calls into yours |
 
 The first time you open it, **sample data** shows how the app works. Remove it with "Remove sample" before adding your own calls.
