@@ -1,6 +1,6 @@
 // Call Diary: offline support. App files are served network-first (so updates show
 // up straight away) and fall back to the cached copy when there is no internet.
-const C = 'call-diary-v8';
+const C = 'call-diary-v9';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './lib/jspdf.umd.min.js', './lib/firebase.js', './firebase-config.js'];
 
 self.addEventListener('install', e => {
@@ -19,7 +19,9 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   const keep = res => { if (res && (res.ok || res.type === 'opaque')) { const copy = res.clone(); caches.open(C).then(c => c.put(req, copy)); } return res; };
   if (url.origin === location.origin) {
-    e.respondWith(fetch(req).then(keep).catch(() =>
+    if (url.pathname.endsWith('/version.txt')) return;
+    // no-cache: always ask the server, so a new version shows at once (not after the 10 minute browser cache)
+    e.respondWith(fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then(keep).catch(() =>
       caches.match(req, { ignoreSearch: true }).then(r => r || caches.match('./index.html'))));
   } else if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
     e.respondWith(caches.match(req).then(r => r || fetch(req).then(keep)));

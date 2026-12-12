@@ -872,7 +872,7 @@ function setSheet(){
  :`<h3 class="sub">Team mode</h3><p class="small" style="margin:0">Put all calls on a server (Google Firebase) so you and your engineers share them, each engineer sees only his own calls, and nothing is lost with a phone.</p>
  <div class="btns"><button type="button" class="ghost" id="link">Connect to the team server</button></div>
  <h3 class="sub">Other</h3><div class="btns">${dm?`<button type="button" class="ghost" id="demoX">Remove sample data</button>`:''}<button type="button" class="ghost danger" id="wipe">Delete all data</button></div>`;
- mini(head(CLOUD?'Settings':'Settings and backup')+`<div class="sb">${acct}${biz}${bk}
+ mini(head(CLOUD?'Settings':'Settings and backup')+`<div class="sb"><p class="small" id="appV">App version ${APPV}</p>${acct}${biz}${bk}
  <h3 class="sub">Excel</h3><div class="btns"><button type="button" class="ghost" id="csvAll">Download ${own?'all':'my'} calls (CSV for Excel)</button></div>
  ${other}</div>`,
  e=>{
@@ -1452,6 +1452,13 @@ if(NATIVE&&Capacitor.Plugins.App)Capacitor.Plugins.App.addListener('backButton',
  if(!mOv.hidden)closeM();else if(!fOv.hidden)closeForm();else if(tab!=='today')go('today');else Capacitor.Plugins.App.exitApp()});
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;notes()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&fOv.hidden&&mOv.hidden&&tab!=='search')render()});
+/* new version on the server: reload once, so the phone app never keeps an old page */
+const APPV='9';
+async function chkV(){try{if(!navigator.onLine)return;const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
+ if(!/^\d+$/.test(v)||v===APPV||sessionStorage.getItem('cdV')===v)return;if(!fOv.hidden||!mOv.hidden)return;sessionStorage.setItem('cdV',v);location.reload()}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkV()});
+if(NATIVE&&Capacitor.Plugins.App)Capacitor.Plugins.App.addListener('resume',chkV);
+setTimeout(chkV,1500);
 tab=location.hash.slice(1)||'today';
 render();
 if(CLOUD)boot();else setTimeout(phGc,4000);
