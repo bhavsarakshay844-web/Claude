@@ -1094,7 +1094,7 @@ async function whoAmI(){
   const o=await FB.getDoc(FB.doc(DB,'meta','owner'));
   if(!o.exists())return ownerGate();
   if(S(o.data().email).toLowerCase()===ME)ROLE='owner';
-  else{const t=await FB.getDoc(FB.doc(DB,'team',ME));if(!t.exists())return outGate();ROLE='eng'}
+  else{const t=await FB.getDoc(FB.doc(DB,'team',ME));if(!t.exists())return outGate();ROLE=t.data().role==='owner'?'owner':'eng'}
   start();
  }catch(e){if(e&&e.code==='permission-denied')outGate();else errGate(e)}
 }

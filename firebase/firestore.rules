@@ -1,6 +1,7 @@
 rules_version = '2';
 // Call Diary security rules.
-// - meta/owner names the owner. The first person to sign in creates it; after that it never changes.
+// - meta/owner names the first owner. The first person to sign in creates it; after that it never changes.
+//   More admins: team members with role "owner".
 // - team/{email} lists the engineers (and the owner). Only the owner adds or removes people.
 // - The owner sees and changes everything. An engineer sees and changes only calls where eng == his email,
 //   cannot delete calls, cannot change shop settings, and may only record a visit on an AMC.
@@ -9,8 +10,11 @@ service cloud.firestore {
     function signedIn() { return request.auth != null && request.auth.token.email != null; }
     function em() { return request.auth.token.email.lower(); }
     function ownerPath() { return /databases/$(database)/documents/meta/owner; }
-    function isOwner() { return signedIn() && exists(ownerPath()) && get(ownerPath()).data.email == em(); }
-    function isEng() { return signedIn() && exists(/databases/$(database)/documents/team/$(em())); }
+    function teamPath() { return /databases/$(database)/documents/team/$(em()); }
+    // Owner (admin): the first owner in meta/owner, or anyone the team lists with role "owner".
+    function isOwner() { return signedIn() && ((exists(ownerPath()) && get(ownerPath()).data.email == em())
+      || (exists(teamPath()) && get(teamPath()).data.role == 'owner')); }
+    function isEng() { return signedIn() && exists(teamPath()); }
     function member() { return isOwner() || isEng(); }
 
     match /meta/owner {
