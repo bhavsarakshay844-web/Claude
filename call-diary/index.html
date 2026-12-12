@@ -157,6 +157,7 @@ legend{font-size:14px;font-weight:600;color:var(--mute);padding:0;margin-bottom:
 .seg input:checked+span{background:var(--brand);border-color:var(--brand);color:#fff}
 .seg input:focus-visible+span{outline:3px solid var(--b2);outline-offset:2px}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.lrow{margin-top:6px}.lrow .sm{flex:1}
 .hint{background:var(--soft);border-radius:10px;padding:8px 10px;margin:8px 0 0;font-size:14px;line-height:1.5}
 .err{color:var(--rink);font-weight:700;margin:10px 0 0}
 .pri{flex:1;min-height:50px;border:0;border-radius:14px;background:var(--brand);color:#fff;font-weight:800;font-size:17px;padding:0 16px}
@@ -249,6 +250,9 @@ summary{cursor:pointer;color:var(--mute);font-weight:600;min-height:40px;display
       <p class="hint" id="oldCust" hidden></p>
       <label>Customer name<input name="name" maxlength="80"></label>
       <label>Address<textarea name="addr" rows="2" maxlength="300"></textarea></label>
+      <label>Google Maps link (optional)<input name="loc" type="url" inputmode="url" maxlength="600" placeholder="Paste the location link here"></label>
+      <div class="row2 lrow"><button type="button" class="ghost sm" id="locPaste">Paste link</button><button type="button" class="ghost sm" id="locOpen">Open Google Maps</button></div>
+      <p class="err" id="locErr" hidden>This is not a Google Maps link. In Google Maps tap the place, then Share, then Copy link.</p>
       <label>Area<input name="area" list="areas" maxlength="60" placeholder="e.g. Shivaji Nagar"></label>
       <datalist id="areas"></datalist>
       <div class="fl wrap" id="areaChips"></div>
@@ -329,7 +333,12 @@ const wa=s=>{const d=p10(s);return d.length===10?'91'+d:digits(s)};
 
 const S=v=>v==null?'':String(v);
 const okSig=v=>/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(v)?v:'';
-const clean=c=>({id:S(c.id),no:+c.no||0,phone:S(c.phone),name:S(c.name),addr:S(c.addr),area:S(c.area).trim(),
+/* Google Maps links only (maps.app.goo.gl, goo.gl/maps, google.com/maps, maps.google.com); takes the first link in pasted text */
+const okLoc=v=>{const m=String(v||'').match(/https?:\/\/[^\s"'<>]+/);if(!m)return'';try{const u=new URL(m[0]);const h=u.hostname.toLowerCase();
+ if(u.protocol!=='https:'&&u.protocol!=='http:')return'';
+ if(!(h==='maps.app.goo.gl'||(h==='goo.gl'&&u.pathname.startsWith('/maps'))||/^maps\.google\.[a-z.]+$/.test(h)||(/^(www\.)?google\.[a-z.]+$/.test(h)&&u.pathname.startsWith('/maps'))))return'';
+ u.protocol='https:';return u.href.replace(/"/g,'%22')}catch(e){return''}};
+const clean=c=>({id:S(c.id),no:+c.no||0,phone:S(c.phone),name:S(c.name),addr:S(c.addr),loc:okLoc(c.loc),area:S(c.area).trim(),
  mach:MK.includes(c.mach)?c.mach:'other',model:S(c.model),prob:S(c.prob),date:RD.test(c.date)?c.date:today(),
  fu:RD.test(c.fu)?c.fu:'',who:c.who==='friend'?'friend':'me',st:SK.includes(c.st)?c.st:'new',charge:Math.max(0,+c.charge||0),
  pay:Array.isArray(c.pay)?c.pay.filter(p=>p&&RD.test(p.d)).map(p=>({a:+p.a||0,d:p.d,m:p.m==='upi'?'upi':'cash'})):[],
@@ -443,7 +452,7 @@ const pays=()=>D.calls.flatMap(c=>c.pay.map(p=>({a:p.a,d:p.d,m:p.m,c})));
 const ageTxt=a=>a===0?'Today':a===1?'Yesterday':n(a)+' days';
 const byId=id=>D.calls.find(c=>c.id===id);
 const empty=t=>`<div class="empty">${ic('check')}<p>${t}</p></div>`;
-const mapUrl=x=>(x.addr||x.area)?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([x.addr,x.area].filter(Boolean).join(', ')):'';
+const mapUrl=x=>x.loc?x.loc:(x.addr||x.area)?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([x.addr,x.area].filter(Boolean).join(', ')):'';
 /* AMC maths */
 const nextVisit=a=>a.every?addM(a.last||a.start,a.every):'';
 const amcState=a=>{const t=today();if(a.end<t)return'expired';if(dd(t,a.end)<=30)return'ending';return'ok'};
@@ -931,7 +940,7 @@ function openForm(c,pre){
  $('#whoSeg').innerHTML=radios('who',ppl.map(([k,nm])=>[k,CLOUD?`${nm} (${openOf(k)} open)`:nm]));
  $('#whoL').textContent=CLOUD?'Engineer':'Whose call';$('#whoFs').hidden=ppl.length<2||(CLOUD&&!isOwn());
  const v=c||Object.assign({date:today(),mach:'computer',who:'me',eng:defEng()},pre||{});
- ['phone','name','addr','area','model','prob','date','fu','note'].forEach(k=>F[k].value=v[k]||'');
+ ['phone','name','addr','loc','area','model','prob','date','fu','note'].forEach(k=>F[k].value=v[k]||'');$('#locErr').hidden=true;
  F.mach.value=v.mach;F.who.value=CLOUD?(v.eng||defEng()):v.who;
  $('#dateL').hidden=!c;
  $('#fT').textContent=c?`Edit details · ${tk(c)}`:(pre&&pre.amc?'AMC visit':'New call');
@@ -940,13 +949,17 @@ function openForm(c,pre){
  if(!c&&!pre)setTimeout(()=>F.phone.focus(),60);
  lookup();
 }
+$('#locPaste').onclick=async()=>{try{const t=await navigator.clipboard.readText();const u=okLoc(t);if(u){F.loc.value=u;$('#locErr').hidden=true;toast('Location link added')}else{$('#locErr').hidden=false}}
+ catch(e){F.loc.focus();toast('Long-press the box and tap Paste')}};
+$('#locOpen').onclick=()=>{const q=[F.addr.value,F.area.value].map(x=>x.trim()).filter(Boolean).join(', ');window.open(q?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q):'https://www.google.com/maps','_blank','noopener')};
+F.loc.addEventListener('blur',()=>{const v=F.loc.value.trim();if(!v){$('#locErr').hidden=true;return}const u=okLoc(v);$('#locErr').hidden=!!u;if(u)F.loc.value=u});
 function lookup(){
  const k=p10(F.phone.value),box=$('#oldCust'),t=today();
  const prev=k.length===10?D.calls.filter(c=>c!==ed&&p10(c.phone)===k).sort((x,y)=>y.date.localeCompare(x.date)):[];
  const am=k.length===10?D.amc.find(a=>p10(a.phone)===k&&amcState(a)!=='expired'):null;
  if(!prev.length&&!am){box.hidden=true;return}
  const f=prev[0]||am;
- if(!ed)['name','addr','area'].forEach(x=>{if(!F[x].value)F[x].value=f[x]||''});
+ if(!ed)['name','addr','loc','area'].forEach(x=>{if(!F[x].value)F[x].value=f[x]||''});
  const wa=prev.filter(c=>warTill(c)>=t);
  box.innerHTML=`<b>Existing customer: ${esc(f.name)}</b>${prev.length?`, ${pl(prev.length,'earlier call')}`:''}`
   +(am?`<br><b>AMC customer</b> till ${fd(am.end)}. This visit is covered by the contract.`:'')
@@ -961,10 +974,12 @@ frm.addEventListener('submit',e=>{
  e.preventDefault();
  const v=k=>String(F[k].value||'').trim();
  if(!v('name')&&!v('phone')){$('#fErr').hidden=false;$('#fErr').scrollIntoView({block:'nearest'});return}
+ if(v('loc')&&!okLoc(v('loc'))){$('#locErr').hidden=false;F.loc.focus();return}
+ if(v('loc'))F.loc.value=okLoc(v('loc'));
  const snap=snapAll(),isNew=!ed;
  const c=ed||{id:uid(),no:CLOUD?0:++D.seq,pay:[],st:'new',war:D.set.war,log:[]};
  const oldKey=ed?key(ed):'',oldFu=ed?ed.fu:'';
- Object.assign(c,{phone:v('phone'),name:v('name'),addr:v('addr'),area:v('area'),mach:F.mach.value||'computer',model:v('model'),prob:v('prob'),
+ Object.assign(c,{phone:v('phone'),name:v('name'),addr:v('addr'),loc:okLoc(v('loc')),area:v('area'),mach:F.mach.value||'computer',model:v('model'),prob:v('prob'),
   date:isNew?today():(RD.test(v('date'))?v('date'):c.date),fu:RD.test(v('fu'))?v('fu'):'',note:v('note'),u:Date.now(),
   ...(CLOUD?{eng:ROLE==='owner'?(F.who.value||ME):(c.eng||ME)}:{who:F.who.value||'me'})});
  if(isNew)logA(c,'Call registered'+(c.fu?', visit on '+fd(c.fu):'')+(people().length>1?', given to '+who(c):''));
@@ -1037,7 +1052,7 @@ function callView(c){
  const money=(total(c)||paid(c))?`<h3 class="sub">Money</h3><div class="kp"><div><b>${rs(total(c))}</b><span>Bill</span></div><div><b>${rs(paid(c))}</b><span>Received</span></div><div${b?' class="hi"':''}><b>${rs(b)}</b><span>Due</span></div></div>${c.pay.length?`<p class="small">${c.pay.map(p=>rs(p.a)+' '+(p.m==='upi'?'UPI':'cash')+' on '+fd(p.d)).join(' · ')}</p>`:''}${warTill(c)?`<p class="small">Warranty till ${fd(warTill(c))}</p>`:''}`:'';
  const hist=(c.log||[]).slice().reverse();
  mini(head(`${tk(c)} · ${esc(c.name||'No name')}`)+`<div class="sb">${step}
-  <div class="cvi"><p><b>${esc(c.name||'No name')}</b>${c.phone?' · '+esc(c.phone):''}</p><p class="small">${esc([c.addr,c.area].filter(Boolean).join(', '))}</p>
+  <div class="cvi"><p><b>${esc(c.name||'No name')}</b>${c.phone?' · '+esc(c.phone):''}</p><p class="small">${esc([c.addr,c.area].filter(Boolean).join(', '))}</p>${c.loc?`<p class="small">${ic('map')} Exact location saved: the Map button opens it</p>`:''}
   <p class="mach">${ic(c.mach)}<span>${MACH[c.mach]}${c.model?' · '+esc(c.model):''}</span></p>${c.prob?`<p class="prob">${esc(c.prob)}</p>`:''}
   <p class="small">${people().length>1||CLOUD?'Engineer: <b>'+esc(who(c))+'</b> · ':''}Registered ${fd(c.date)}${c.fu&&o?' · visit '+fd(c.fu):''}${c.note?' · '+esc(c.note):''}</p>
   <div class="acts">${ph?`<a class="call" href="tel:${tel(c.phone)}">${ic('phone')}Call</a><a href="${waLink(c.phone,msgHi(c))}" target="_blank" rel="noopener">${ic('chat')}WhatsApp</a>`:'<span class="na">No number</span><span class="na"></span>'}${mu?`<a href="${mu}" target="_blank" rel="noopener">${ic('map')}Map</a>`:'<span class="na"></span>'}<button type="button" data-cv="edit">${ic('edit')}Edit</button></div></div>
@@ -1488,7 +1503,7 @@ if(NATIVE&&Capacitor.Plugins.App)Capacitor.Plugins.App.addListener('backButton',
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;notes()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&fOv.hidden&&mOv.hidden&&tab!=='search')render()});
 /* new version on the server: reload once, so the phone app never keeps an old page */
-const APPV='10';
+const APPV='11';
 async function chkV(){try{if(!navigator.onLine)return;const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
  if(!/^\d+$/.test(v)||v===APPV||sessionStorage.getItem('cdV')===v)return;if(!fOv.hidden||!mOv.hidden)return;sessionStorage.setItem('cdV',v);location.reload()}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkV()});
