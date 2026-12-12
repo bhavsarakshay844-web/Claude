@@ -23,6 +23,8 @@ service cloud.firestore {
       allow update, delete: if false;
     }
     match /meta/settings { allow read: if member(); allow write: if isOwner(); }
+    // shop name, phone, address and UPI for the customer page: anyone may read
+    match /meta/public { allow read: if true; allow write: if isOwner(); }
     match /meta/counter  { allow read, write: if member(); }
 
     match /team/{email} {
@@ -39,6 +41,35 @@ service cloud.firestore {
       allow read: if isOwner() || (isEng() && resource.data.eng == em());
       allow create: if isOwner() || (isEng() && request.resource.data.eng == em() && !closed(newSt()));
       allow update: if isOwner() || (isEng() && resource.data.eng == em() && request.resource.data.eng == em() && stOk());
+      allow delete: if isOwner();
+    }
+
+    // Customer requests from the customer page. A customer signs in anonymously (no email), creates a request
+    // with his own uid, sees only his own requests, may cancel one that is not yet accepted and rate a finished one.
+    // cs is the status the customer sees; it is written by the owner, or by the engineer whose call it became.
+    function cust() { return request.auth != null && request.auth.token.firebase.sign_in_provider == 'anonymous'; }
+    function str(m, k, n) { return !(k in m) || (m[k] is string && m[k].size() <= n); }
+    function photoOk(l, i) { return l.size() <= i || (l[i] is string && l[i].size() < 300000); }
+    function reqOk() {
+      let r = request.resource.data;
+      return r.keys().hasOnly(['id', 'uid', 'name', 'phone', 'addr', 'loc', 'mach', 'model', 'prob', 'tags', 'day', 'slot', 'photos', 'st', 't', 'u'])
+        && r.uid == request.auth.uid && r.st == 'new' && r.name is string && r.name.size() > 0 && r.name.size() <= 80
+        && r.phone is string && r.phone.size() >= 10 && r.phone.size() <= 16
+        && str(r, 'addr', 300) && str(r, 'loc', 600) && str(r, 'mach', 20) && str(r, 'model', 80) && str(r, 'prob', 500)
+        && str(r, 'day', 10) && str(r, 'slot', 20) && (!('tags' in r) || (r.tags is list && r.tags.size() <= 8))
+        && (!('photos' in r) || (r.photos is list && r.photos.size() <= 2 && photoOk(r.photos, 0) && photoOk(r.photos, 1)));
+    }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function rateOk() { let x = request.resource.data.rate; return x is map && x.s is int && x.s >= 1 && x.s <= 5 && str(x, 'txt', 300); }
+    function callEng() { return /databases/$(database)/documents/calls/$(resource.data.callId); }
+    match /requests/{id} {
+      allow read: if isOwner() || (cust() && resource.data.uid == request.auth.uid);
+      allow create: if cust() && reqOk();
+      allow update: if isOwner()
+        || (cust() && resource.data.uid == request.auth.uid && (
+             (resource.data.st == 'new' && request.resource.data.st == 'cancelled' && changed().hasOnly(['st', 'u']))
+          || (resource.data.get('cs', {}).get('st', '') == 'done' && !('rate' in resource.data) && changed().hasOnly(['rate', 'u']) && rateOk())))
+        || (isEng() && 'callId' in resource.data && exists(callEng()) && get(callEng()).data.eng == em() && changed().hasOnly(['cs', 'u']));
       allow delete: if isOwner();
     }
 

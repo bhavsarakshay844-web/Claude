@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Book a service</title>
+<meta name="description" content="Book a computer, laptop or printer service and follow your request.">
+<meta name="theme-color" content="#2348d4">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Book service">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;700;800&display=swap">
+<style>
+/* The customer's side of Call Diary: book a service, then follow it. Same cobalt band and warm paper as the staff app,
+   fewer choices, bigger words. One 560px column; two tabs: Book a service / My requests. */
+:root{--bg:#f1efe9;--card:#fff;--ink:#16181f;--mute:#5a5e6b;--line:#e0dcd2;--brand:#2348d4;--b2:#2348d4;--soft:#e6ebff;--chip:#f1efe9;--ok:#157a43;--okbg:#e2f5ea;--bad:#c0392b;--badbg:#ffe4e0;--ybg:#fff4c7;--ybd:#e2b714;--star:#f2a900}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1015;--card:#191c24;--ink:#eceef4;--mute:#9da3b1;--line:#2b2f3a;--b2:#8ea6ff;--soft:#222c55;--chip:#232733;--ok:#5fd394;--okbg:#14301f;--bad:#ff8a7a;--badbg:#3b1714;--ybg:#352b0b;--ybd:#a8850f}}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Mukta,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:var(--b2)}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.in{max-width:560px;margin:0 auto}
+header{background:#2348d4;color:#fff;padding:calc(env(safe-area-inset-top) + 14px) 16px 0}
+header h1{font-size:22px;font-weight:800;margin:0;line-height:1.2}
+header p{margin:2px 0 0;opacity:.9;font-size:14px}
+.hb{display:flex;gap:8px;margin:12px 0 0}
+.hb a{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:42px;border-radius:12px;background:rgba(255,255,255,.16);color:#fff;text-decoration:none;font-weight:700;font-size:15px}
+.tabs{display:flex;gap:4px;margin-top:14px}
+.tabs button{flex:1;border:0;background:transparent;color:#fff;opacity:.8;font-weight:700;padding:10px 4px 12px;border-bottom:3px solid transparent;font-size:16px}
+.tabs button[aria-selected=true]{opacity:1;border-color:#fff}
+.tabs b{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#fff;color:#2348d4;font-size:13px;margin-left:6px}
+main{padding:14px 16px calc(env(safe-area-inset-bottom) + 40px)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 12px}
+h2{font-size:19px;margin:4px 0 10px;font-weight:800}
+h3{font-size:16px;margin:16px 0 6px;font-weight:800}
+label{display:block;font-weight:600;font-size:15px;margin:12px 0 0;color:var(--mute)}
+label .opt{font-weight:400}
+input,textarea,select{display:block;width:100%;margin-top:4px;font:inherit;font-size:17px;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:11px 12px}
+textarea{resize:vertical}
+input:focus,textarea:focus{outline:2px solid var(--brand);outline-offset:1px;border-color:transparent}
+fieldset{border:0;padding:0;margin:14px 0 0}
+legend{font-weight:600;font-size:15px;color:var(--mute);padding:0}
+.ch{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.ch button{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:8px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-weight:600;font-size:15px}
+.ch button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff}
+.row{display:flex;gap:8px;margin-top:8px}
+.row>*{flex:1}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-weight:700;font-size:16px;text-decoration:none;color:var(--ink)}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.big{width:100%;min-height:54px;font-size:18px;margin-top:18px}
+.btn.red{color:var(--bad)}
+.btn:disabled{opacity:.6}
+.small{font-size:14px;color:var(--mute);margin:6px 0 0}
+.err{color:var(--bad);font-weight:600;font-size:15px;margin:8px 0 0}
+.okb{background:var(--okbg);color:var(--ok);border-radius:14px;padding:14px;font-weight:600}
+.ph{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.ph div{position:relative}
+.ph img{width:84px;height:84px;object-fit:cover;border-radius:10px;border:1px solid var(--line);display:block}
+.ph button{position:absolute;top:-8px;right:-8px;width:28px;height:28px;border-radius:14px;border:0;background:#16181f;color:#fff;display:grid;place-items:center}
+.ph button svg{width:16px;height:16px}
+.rq h3{margin:0;font-size:17px;display:flex;align-items:center;gap:8px}
+.rq .ref{margin-left:auto;font-size:13px;font-weight:700;color:var(--mute);white-space:nowrap}
+.st{display:inline-block;padding:2px 10px;border-radius:8px;font-size:14px;font-weight:700;background:var(--soft);color:var(--b2);margin-top:8px}
+.st.ok{background:var(--okbg);color:var(--ok)}.st.bad{background:var(--badbg);color:var(--bad)}.st.w{background:var(--ybg);color:inherit}
+.steps{list-style:none;margin:12px 0 0;padding:0;display:flex;gap:4px}
+.steps li{flex:1;text-align:center;font-size:12px;font-weight:700;color:var(--mute);padding-top:8px;border-top:4px solid var(--line);line-height:1.2}
+.steps li.past{border-color:var(--brand);color:var(--ink)}
+.steps li.now{border-color:var(--brand);color:var(--b2)}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:10px 0 0;font-size:15px}
+dt{color:var(--mute)}dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:6px}
+td{padding:5px 0;border-bottom:1px solid var(--line)}td.n{text-align:right;white-space:nowrap;padding-left:10px}
+tr.t td{font-weight:800;border-bottom:0}
+.due{color:var(--bad)}
+.stars{display:flex;gap:6px;margin-top:6px}
+.stars button{width:48px;height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-size:26px;line-height:1;color:var(--line)}
+.stars button.on{color:var(--star);border-color:var(--star)}
+.shown{color:var(--star);font-size:20px;letter-spacing:2px}
+.empty{text-align:center;color:var(--mute);padding:30px 10px}
+.foot{text-align:center;font-size:13px;color:var(--mute);margin-top:24px}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);background:#16181f;color:#fff;padding:12px 16px;border-radius:12px;font-weight:600;max-width:calc(100% - 32px);z-index:9;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <h1 id="shop">Book a service</h1>
+  <p id="sub">Computer, laptop and printer repair</p>
+  <div class="hb" id="hb" hidden></div>
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" id="tBook" aria-selected="true">Book a service</button>
+    <button type="button" role="tab" id="tMine" aria-selected="false">My requests<b id="cnt" hidden></b></button>
+  </div>
+</div></header>
+<main class="in">
+  <section id="book">
+    <form id="f" class="card" novalidate>
+      <h2>Tell us about the problem</h2>
+      <label>Your name<input name="name" autocomplete="name" maxlength="80" required></label>
+      <label>Mobile number<input name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="10 digit mobile number" required></label>
+      <label>Address<textarea name="addr" rows="2" maxlength="300" autocomplete="street-address" placeholder="House / shop, street, area"></textarea></label>
+      <label>Location on Google Maps <span class="opt">(helps us reach you)</span><input name="loc" type="url" inputmode="url" maxlength="600" placeholder="Tap the button below, or paste a link"></label>
+      <div class="row"><button type="button" class="btn" id="gps">Use my current location</button></div>
+      <p class="small" id="gpsMsg" hidden></p>
+      <fieldset><legend>Which machine?</legend><div class="ch" id="mach"></div></fieldset>
+      <label>Brand and model <span class="opt">(optional)</span><input name="model" maxlength="80" placeholder="e.g. HP 15s, Epson L3110"></label>
+      <fieldset><legend>What is the problem?</legend><div class="ch" id="tags"></div></fieldset>
+      <label>Describe the problem <span class="opt">(optional)</span><textarea name="prob" rows="3" maxlength="500" placeholder="What happens? Since when?"></textarea></label>
+      <fieldset><legend>Photos <span class="opt" style="font-weight:400">(optional, up to 2, e.g. the error on the screen)</span></legend>
+        <div class="ph" id="ph"></div>
+        <label class="btn" style="margin-top:8px;color:var(--ink)" id="phL">+ Add photo<input type="file" accept="image/*" id="phIn" hidden></label>
+      </fieldset>
+      <h3>When should we come?</h3>
+      <label>Day<input name="day" type="date" required></label>
+      <fieldset><legend>Time</legend><div class="ch" id="slot"></div></fieldset>
+      <p class="err" id="fErr" hidden></p>
+      <button class="btn pri big" type="submit" id="go">Send request</button>
+      <p class="small">We will call you to confirm the visit. Your details are used only for this service.</p>
+    </form>
+    <div id="done" hidden></div>
+  </section>
+  <section id="mine" hidden></section>
+  <p class="foot" id="foot"></p>
+</main>
+<div id="toast" role="status" hidden></div>
+
+<script src="../firebase-config.js"></script>
+<script>
+try{window.FBCFG=window.FIREBASE_CONFIG||JSON.parse(localStorage.getItem('callDiary.fb')||'null')}catch(e){window.FBCFG=null}
+</script>
+<script src="../lib/firebase-customer.js"></script>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P={
+ computer:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+ laptop:'<rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M2 19h20l-2-4H4z"/>',
+ aio:'<rect x="3" y="3" width="18" height="13" rx="2"/><path d="M3 12.5h18M9 21h6M12 16v5"/>',
+ monitor:'<rect x="2.5" y="4" width="19" height="12" rx="1.5"/><path d="M9 20h6M12 16v4"/>',
+ printer:'<path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>',
+ other:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>',
+ phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
+ chat:'<path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"/><path d="M9 10.5h6M9 13.5h4"/>',
+ map:'<path d="M12 21s-6.5-5.8-6.5-11a6.5 6.5 0 0 1 13 0c0 5.2-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
+ x:'<path d="M6 6l12 12M18 6L6 18"/>'
+};
+const ic=k=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[k]||P.other}</svg>`;
+const MACH={computer:'Desktop / CPU',laptop:'Laptop',aio:'All-in-One',printer:'Printer',monitor:'Monitor',other:'Other'};
+const TAGS={
+ computer:['Not starting','Very slow','Blue screen / restarts','No display','Virus','Windows / software','Internet / Wi-Fi','Data recovery','Upgrade (RAM / SSD)'],
+ laptop:['Not starting','Not charging','Battery','Screen broken / lines','Keyboard / touchpad','Very slow','Heating / fan noise','Windows / software','Wi-Fi'],
+ aio:['Not starting','No display','Very slow','Windows / software','Wi-Fi','Heating'],
+ printer:['Not printing','Paper jam','Faded / lines on print','Cartridge / refill','Ink tank / head','Not connecting','Scanner not working','Driver install'],
+ monitor:['No display','Lines / spots','Flickering','No power','Cable / port'],
+ other:['Not working','Installation','Networking / CCTV','Other']};
+const SLOTS=[['Morning','Morning (9–12)'],['Afternoon','Afternoon (12–4)'],['Evening','Evening (4–8)'],['Any time','Any time']];
+const ST_LABEL={new:'Accepted',pending:'Work in progress',parts:'Waiting for a part',ready:'Work finished',done:'Done',cancel:'Closed'};
+const pad=n=>String(n).padStart(2,'0'),ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,today=()=>ymd(new Date());
+const addD=(s,k)=>{const[y,m,d]=s.split('-').map(Number);const x=new Date(y,m-1,d);x.setDate(x.getDate()+k);return ymd(x)};
+const pdate=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d||1)};
+const DF=new Intl.DateTimeFormat('en-IN',{weekday:'short',day:'numeric',month:'short'});
+const fd=s=>s?(s===today()?'Today, ':s===addD(today(),1)?'Tomorrow, ':'')+DF.format(pdate(s)):'';
+const fdl=s=>{const t=fd(s);return t.startsWith('Today')||t.startsWith('Tomorrow')?t[0].toLowerCase()+t.slice(1):t};
+const rs=n=>'₹'+Math.round(+n||0).toLocaleString('en-IN');
+const p10=s=>{const d=String(s||'').replace(/\D/g,'');return d.length>=10?d.slice(-10):d};
+const ref=r=>r.cs&&r.cs.no?r.cs.no:'Ref '+String(r.id).slice(-5).toUpperCase();
+const RD=/^\d{4}-\d{2}-\d{2}$/;
+const okLoc=v=>{const m=String(v||'').match(/https?:\/\/[^\s"'<>]+/);if(!m)return'';try{const u=new URL(m[0]);const h=u.hostname.toLowerCase();
+ if(!(h==='maps.app.goo.gl'||(h==='goo.gl'&&u.pathname.startsWith('/maps'))||/^maps\.google\.[a-z.]+$/.test(h)||(/^(www\.)?google\.[a-z.]+$/.test(h)&&u.pathname.startsWith('/maps'))))return'';
+ u.protocol='https:';return u.href.replace(/"/g,'%22')}catch(e){return''}};
+let tt=0;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3500)}
+
+/* ---------- Firebase ---------- */
+const CFG=window.FBCFG;let APP=null,AU=null,DB=null,USER=null,unsub=null;
+let SHOP={shop:'',sphone:'',addr:'',upi:''},REQ=[],ready=false;
+function start(){
+ if(!CFG||!window.FB){$('#f').innerHTML='<p class="err">This page is not set up yet. Please call the shop.</p>';return}
+ const c=Object.assign({},CFG),emu=c._emu||'';delete c._emu;
+ APP=FB.initializeApp(c);
+ AU=FB.initializeAuth(APP,{persistence:[FB.indexedDBLocalPersistence,FB.browserLocalPersistence]});
+ DB=FB.initializeFirestore(APP,{});
+ if(emu){FB.connectAuthEmulator(AU,'http://'+emu+':9099',{disableWarnings:true});FB.connectFirestoreEmulator(DB,emu,8080)}
+ FB.onSnapshot(FB.doc(DB,'meta','public'),d=>{const x=d.data()||{};SHOP={shop:String(x.shop||''),sphone:String(x.sphone||''),addr:String(x.addr||''),upi:String(x.upi||'')};shopUi();renderMine()},()=>{});
+ FB.onAuthStateChanged(AU,u=>{USER=u;if(unsub){unsub();unsub=null}
+  if(!u){REQ=[];ready=true;renderMine();return}
+  unsub=FB.onSnapshot(FB.query(FB.collection(DB,'requests'),FB.where('uid','==',u.uid)),s=>{REQ=[];s.forEach(d=>REQ.push(Object.assign({},d.data(),{id:d.id})));REQ.sort((a,b)=>(b.t||0)-(a.t||0));ready=true;renderMine()},
+   e=>{ready=true;renderMine()})});
+}
+function shopUi(){
+ const nm=SHOP.shop||'Book a service';$('#shop').textContent=nm;document.title=SHOP.shop?'Book a service · '+SHOP.shop:'Book a service';
+ $('#sub').textContent=SHOP.shop?'Book a computer, laptop or printer service':'Computer, laptop and printer repair';
+ const ph=p10(SHOP.sphone);
+ $('#hb').innerHTML=ph.length===10?`<a href="tel:+91${ph}">${ic('phone')}Call us</a><a href="https://wa.me/91${ph}" target="_blank" rel="noopener">${ic('chat')}WhatsApp</a>`:'';
+ $('#hb').hidden=ph.length!==10;
+ $('#foot').textContent=[SHOP.shop,SHOP.addr,SHOP.sphone].filter(Boolean).join(' · ');
+}
+
+/* ---------- booking form ---------- */
+const F=$('#f').elements;let mach='',tags=new Set(),slot='',photos=[];
+const SAVE='callDiary.me';
+function chips(){
+ $('#mach').innerHTML=Object.entries(MACH).map(([k,l])=>`<button type="button" data-m="${k}" aria-pressed="${mach===k}">${ic(k)}${l}</button>`).join('');
+ $('#tags').innerHTML=(TAGS[mach]||TAGS.other).map(t=>`<button type="button" data-t="${esc(t)}" aria-pressed="${tags.has(t)}">${esc(t)}</button>`).join('');
+ $('#slot').innerHTML=SLOTS.map(([k,l])=>`<button type="button" data-s="${k}" aria-pressed="${slot===k}">${l}</button>`).join('');
+ $('#ph').innerHTML=photos.map((p,i)=>`<div><img src="${p}" alt="Photo ${i+1}"><button type="button" data-rp="${i}" aria-label="Remove photo">${ic('x')}</button></div>`).join('');
+ $('#phL').hidden=photos.length>=2;
+}
+$('#f').addEventListener('input',()=>{$('#fErr').hidden=true});
+$('#f').addEventListener('click',e=>{
+ $('#fErr').hidden=true;
+ const m=e.target.closest('[data-m]');if(m){if(mach!==m.dataset.m){mach=m.dataset.m;tags.clear()}chips();return}
+ const t=e.target.closest('[data-t]');if(t){const v=t.dataset.t;tags.has(v)?tags.delete(v):tags.add(v);chips();return}
+ const s=e.target.closest('[data-s]');if(s){slot=s.dataset.s;chips();return}
+ const r=e.target.closest('[data-rp]');if(r){photos.splice(+r.dataset.rp,1);chips()}
+});
+function resetForm(){
+ $('#f').reset();mach='';tags=new Set();slot='';photos=[];
+ try{const m=JSON.parse(localStorage.getItem(SAVE)||'{}');['name','phone','addr','loc'].forEach(k=>{if(m[k])F[k].value=m[k]})}catch(e){}
+ F.day.min=today();F.day.max=addD(today(),30);F.day.value=today();$('#fErr').hidden=true;chips();
+}
+async function shrink(file,max,q){
+ const bm=await createImageBitmap(file),sc=Math.min(1,max/Math.max(bm.width,bm.height)),cv=document.createElement('canvas');
+ cv.width=Math.round(bm.width*sc);cv.height=Math.round(bm.height*sc);cv.getContext('2d').drawImage(bm,0,0,cv.width,cv.height);
+ return cv.toDataURL('image/jpeg',q);
+}
+$('#phIn').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f||photos.length>=2)return;
+ try{let d=await shrink(f,1024,.6);if(d.length>280000)d=await shrink(f,720,.5);if(d.length>280000)return toast('That photo is too big');photos.push(d);chips()}catch(err){toast('Could not add that photo')}});
+$('#gps').addEventListener('click',()=>{
+ const m=$('#gpsMsg');if(!navigator.geolocation){m.textContent='Location is not available on this phone. Paste a Google Maps link instead.';m.hidden=false;return}
+ m.textContent='Finding your location…';m.hidden=false;
+ navigator.geolocation.getCurrentPosition(p=>{const la=p.coords.latitude.toFixed(6),lo=p.coords.longitude.toFixed(6);F.loc.value=`https://maps.google.com/?q=${la},${lo}`;m.textContent='Location added. Please send the request from where the machine is.'},
+  er=>{m.textContent=er&&er.code===1?'Location permission was not given. Allow location for this site, or paste a Google Maps link.':'Could not find your location. Try again, or paste a Google Maps link.'},
+  {enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+});
+function fail(msg){const e=$('#fErr');e.textContent=msg;e.hidden=false;e.scrollIntoView({block:'center',behavior:'smooth'})}
+$('#f').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const v=k=>String(F[k].value||'').trim();
+ const ph=p10(v('phone')),loc=v('loc')?okLoc(v('loc')):'';
+ if(!v('name'))return fail('Please write your name.');
+ if(ph.length!==10)return fail('Please write a 10 digit mobile number.');
+ if(!v('addr')&&!loc)return fail('Please write your address, or add your location.');
+ if(v('loc')&&!loc)return fail('The location link is not a Google Maps link. Use the button "Use my current location" instead.');
+ if(!mach)return fail('Please choose the machine.');
+ if(!tags.size&&!v('prob'))return fail('Please choose or describe the problem.');
+ if(!RD.test(v('day'))||v('day')<today())return fail('Please choose a day from today.');
+ if(!slot)return fail('Please choose a time.');
+ if(!navigator.onLine)return fail('No internet. Please connect and try again.');
+ const go=$('#go');go.disabled=true;go.textContent='Sending…';$('#fErr').hidden=true;
+ try{
+  if(!AU.currentUser)await FB.signInAnonymously(AU);
+  const uid=AU.currentUser.uid,id=Date.now().toString(36)+Math.random().toString(36).slice(2,8),now=Date.now();
+  const r={id,uid,name:v('name'),phone:ph,addr:v('addr'),loc,mach,model:v('model'),prob:v('prob'),tags:[...tags],day:v('day'),slot,photos,st:'new',t:now,u:now};
+  await Promise.race([FB.setDoc(FB.doc(DB,'requests',id),r),new Promise((_,rej)=>setTimeout(()=>rej(new Error('slow')),20000))]);
+  try{localStorage.setItem(SAVE,JSON.stringify({name:r.name,phone:v('phone'),addr:r.addr,loc:r.loc}))}catch(err){}
+  const p=p10(SHOP.sphone),wa=p.length===10?`https://wa.me/91${p}?text=${encodeURIComponent(`Hello, I have booked a service for my ${MACH[mach].toLowerCase()}${r.model?' ('+r.model+')':''} (${ref(r)}). Name: ${r.name}.`)}`:'';
+  $('#f').hidden=true;
+  $('#done').innerHTML=`<div class="okb"><b style="font-size:18px">Request sent</b><br>${esc(ref(r))} · ${esc(MACH[mach])} · ${esc(fd(r.day))}, ${esc(slot.toLowerCase())}.<br>${esc(SHOP.shop||'We')} will call you to confirm the visit. You can follow it under "My requests".</div>
+   <div class="row" style="margin-top:12px"><button type="button" class="btn pri" id="seeMine">See my requests</button>${wa?`<a class="btn" href="${wa}" target="_blank" rel="noopener">${ic('chat')}WhatsApp us</a>`:''}</div>
+   <button type="button" class="btn big" id="again">Book another service</button>`;
+  $('#done').hidden=false;window.scrollTo(0,0);
+ }catch(err){fail(err&&err.message==='slow'?'The internet is slow. Please check under "My requests" before sending again.':'Could not send the request. Please try again, or call us.')}
+ finally{go.disabled=false;go.textContent='Send request'}
+});
+$('#done').addEventListener('click',e=>{if(e.target.closest('#seeMine'))tab('mine');if(e.target.closest('#again')){$('#done').hidden=true;$('#f').hidden=false;resetForm()}});
+
+/* ---------- my requests ---------- */
+function stepsOf(r){
+ const L=['Sent','Accepted','Visit / repair','Work finished','Done'];let cur=0;
+ if(r.st==='accepted'){const s=(r.cs||{}).st||'new';cur={new:1,pending:2,parts:2,ready:3,done:4}[s];if(cur==null)cur=1}
+ return `<ol class="steps">${L.map((l,i)=>`<li class="${i<cur?'past':i===cur?'now':''}">${l}</li>`).join('')}</ol>`;
+}
+function statusOf(r){
+ const c=r.cs||{};
+ if(r.st==='new')return['w','Waiting for the shop to accept'];
+ if(r.st==='cancelled')return['bad','You cancelled this request'];
+ if(r.st==='rejected')return['bad','Not accepted'+(r.rr?': '+r.rr:'')];
+ if(c.st==='cancel')return['bad','Closed'+(c.cr?': '+c.cr:'')];
+ if(c.st==='done')return['ok','Done'+(c.done?' on '+fdl(c.done):'')];
+ if(c.st==='ready')return['ok','Work finished'];
+ if(c.pick&&!c.drop)return['','Your machine is at our shop (since '+fdl(c.pick)+')'];
+ if(c.st==='parts')return['','Waiting for a part'];
+ if(c.st==='pending')return['','Work in progress'];
+ return['','Accepted'+(c.fu?', visit on '+fdl(c.fu):'')];
+}
+function card(r){
+ const c=r.cs||{},[k,txt]=statusOf(r),closed=['cancelled','rejected'].includes(r.st)||c.st==='cancel';
+ const info=[];
+ if(r.st==='accepted'&&c.eng)info.push(['Engineer',c.eng]);
+ if(r.st==='accepted'&&c.fu&&!['ready','done','cancel'].includes(c.st))info.push(['Visit',fd(c.fu)]);
+ if(r.st==='new')info.push(['You asked for',fd(r.day)+(r.slot?', '+r.slot.toLowerCase():'')]);
+ if(c.pick)info.push(['Machine taken',fd(c.pick)+(c.drop?' · returned '+fd(c.drop):'')]);
+ if(c.war&&c.st==='done')info.push(['Warranty till',fd(c.war)]);
+ info.push(['Problem',[...(r.tags||[]),r.prob].filter(Boolean).join(', ')]);
+ let bill='';
+ if(r.st==='accepted'&&(c.total||0)>0){
+  const due=Math.max(0,c.due||0),p=p10(SHOP.sphone);
+  bill=`<h3>Bill</h3><table>${(c.lines||[]).map(l=>`<tr><td>${esc(l.l)}</td><td class="n">${rs(l.a)}</td></tr>`).join('')}
+   <tr class="t"><td>Total</td><td class="n">${rs(c.total)}</td></tr>${c.paid?`<tr><td>Paid</td><td class="n">${rs(c.paid)}</td></tr>`:''}${due?`<tr class="t due"><td>Balance due</td><td class="n">${rs(due)}</td></tr>`:''}</table>
+   ${due&&SHOP.upi?`<a class="btn pri big" style="margin-top:10px" href="upi://pay?pa=${encodeURIComponent(SHOP.upi)}&pn=${encodeURIComponent(SHOP.shop||'Shop')}&am=${due}&cu=INR&tn=${encodeURIComponent(ref(r))}">Pay ${rs(due)} by UPI</a><p class="small">UPI ID: ${esc(SHOP.upi)}</p>`:''}`;
+ }
+ let rate='';
+ if(r.st==='accepted'&&c.st==='done'){
+  rate=r.rate?`<h3>Your rating</h3><div class="shown" aria-label="${r.rate.s} out of 5">${'★'.repeat(r.rate.s)}${'☆'.repeat(5-r.rate.s)}</div>${r.rate.txt?`<p class="small">"${esc(r.rate.txt)}"</p>`:''}`
+   :`<h3>How was our service?</h3><div class="stars" data-rid="${esc(r.id)}">${[1,2,3,4,5].map(i=>`<button type="button" data-star="${i}" aria-label="${i} star${i>1?'s':''}">★</button>`).join('')}</div>
+    <label>Anything to tell us? <span class="opt">(optional)</span><textarea rows="2" maxlength="300" data-rtxt="${esc(r.id)}"></textarea></label>
+    <button type="button" class="btn pri big" data-rate="${esc(r.id)}" style="margin-top:10px">Send rating</button>`;
+ }
+ return `<article class="card rq"><h3>${ic(r.mach)}${esc(MACH[r.mach]||'Machine')}${r.model?' · '+esc(r.model):''}<span class="ref">${esc(ref(r))}</span></h3>
+  <span class="st ${k}">${esc(txt)}</span>${closed?'':stepsOf(r)}
+  <dl>${info.map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>${bill}${rate}
+  ${r.st==='new'?`<button type="button" class="btn red big" data-cancel="${esc(r.id)}">Cancel this request</button>`:''}
+  <p class="small">Booked ${esc(new Date(r.t||0).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}))}</p></article>`;
+}
+function renderMine(){
+ const n=REQ.filter(r=>r.st==='new'||(r.st==='accepted'&&!['done','cancel'].includes((r.cs||{}).st))).length;
+ $('#cnt').textContent=n;$('#cnt').hidden=!n;
+ $('#mine').innerHTML=!ready?'<p class="empty">Loading…</p>':REQ.length?REQ.map(card).join('')
+  :`<div class="empty"><p>No requests on this phone yet.</p><button type="button" class="btn pri" id="toBook">Book a service</button></div>`;
+}
+const pick={};
+$('#mine').addEventListener('click',async e=>{
+ if(e.target.closest('#toBook'))return tab('book');
+ const st=e.target.closest('[data-star]');if(st){const box=st.parentElement,id=box.dataset.rid,s=+st.dataset.star;pick[id]=s;box.querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.star<=s));return}
+ const ca=e.target.closest('[data-cancel]');
+ if(ca){if(!confirm('Cancel this service request?'))return;try{await FB.updateDoc(FB.doc(DB,'requests',ca.dataset.cancel),{st:'cancelled',u:Date.now()});toast('Request cancelled')}catch(err){toast('Could not cancel. Please call us.')}return}
+ const ra=e.target.closest('[data-rate]');
+ if(ra){const id=ra.dataset.rate,s=pick[id];if(!s)return toast('Tap the stars first');
+  const txt=String((document.querySelector(`[data-rtxt="${CSS.escape(id)}"]`)||{}).value||'').trim().slice(0,300);
+  try{await FB.updateDoc(FB.doc(DB,'requests',id),{rate:{s,txt,t:Date.now()},u:Date.now()});toast('Thank you for the rating!')}catch(err){toast('Could not send the rating')}}
+});
+
+/* ---------- tabs ---------- */
+function tab(t){
+ $('#book').hidden=t!=='book';$('#mine').hidden=t!=='mine';
+ $('#tBook').setAttribute('aria-selected',t==='book');$('#tMine').setAttribute('aria-selected',t==='mine');
+ if(t==='mine')renderMine();window.scrollTo(0,0);
+}
+$('#tBook').onclick=()=>tab('book');$('#tMine').onclick=()=>tab('mine');
+
+resetForm();start();
+if(location.hash==='#mine')tab('mine');
+try{if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+</script>
+</body>
+</html>
