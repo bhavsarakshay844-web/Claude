@@ -1,0 +1,10 @@
+{
+  "appId": "in.calldiary.app",
+  "appName": "Call Diary",
+  "webDir": "www",
+  "server": {
+    "url": "https://bhavsarakshay844-web.github.io/Claude/call-diary/",
+    "errorPath": "offline.html"
+  },
+  "android": { "allowMixedContent": false }
+}

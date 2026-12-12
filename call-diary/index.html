@@ -755,6 +755,7 @@ async function billPdf(c){
 async function sendPdf(c,share){
  try{
   const blob=await billPdf(c),name=`Bill-${tkr(c)}-${(c.name||'customer').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'')||'customer'}.pdf`;
+  if(NATIVE){if(await nativeShare(blob,name,`Bill ${tk(c)}${D.set.shop?' from '+D.set.shop:''}`))toast('Bill ready to send');return}
   const f=new File([blob],name,{type:'application/pdf'});
   if(share&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:`Bill ${tk(c)}${D.set.shop?' from '+D.set.shop:''}`});toast('Bill shared');return}
   if(download(blob,name,'application/pdf'))toast(share?'Sharing is not available here, so the PDF was downloaded':'PDF bill downloaded');else toast('Could not save the PDF');
@@ -801,11 +802,23 @@ function rmDemo(){change(null,()=>{D.calls=D.calls.filter(c=>!c.demo);D.amc=D.am
 /* ---------- files: backup and Excel ---------- */
 function bkText(){return JSON.stringify({app:'call-diary',v:2,at:today(),seq:D.seq,calls:D.calls,amc:D.amc})}
 function marked(){D.bk=today();save();notes()}
+/* inside the Android app (APK) there is no browser download or web share: save the file and open the phone's share menu */
+const NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()&&Capacitor.Plugins&&Capacitor.Plugins.Share);
+async function nativeShare(blob,name,text){
+ try{
+  const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(blob)});
+  const w=await Capacitor.Plugins.Filesystem.writeFile({path:name,data:b64,directory:'CACHE'});
+  await Capacitor.Plugins.Share.share({title:name,text:text||undefined,files:[w.uri],dialogTitle:'Send or save'});
+  return true;
+ }catch(e){if(!/cancel/i.test(String(e&&e.message||e)))toast('Could not open the share menu');return false}
+}
 function download(text,name,type){
+ if(NATIVE){nativeShare(text instanceof Blob?text:new Blob([text],{type}),name);return true}
  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.append(a);a.click();a.remove();return true}catch(e){return false}
 }
 async function backup(){
  const name='call-diary-backup-'+today();
+ if(NATIVE){if(await nativeShare(new Blob([bkText()],{type:'application/json'}),name+'.json')){marked();toast('Backup ready to send')}return}
  try{const f=new File([bkText()],name+'.txt',{type:'text/plain'});
   if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Call Diary backup'});marked();toast('Backup sent');return}}
  catch(e){if(e&&e.name==='AbortError')return}
@@ -1263,6 +1276,9 @@ $$('[data-ic]').forEach(el=>el.insertAdjacentHTML('afterbegin',ic(el.dataset.ic)
 $('#tabs').addEventListener('click',e=>{const a=e.target.closest('a[data-t]');if(!a)return;e.preventDefault();go(a.dataset.t)});
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h&&h!==tab){tab=h;closeM();render();scrollTo(0,0)}});
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(!mOv.hidden)closeM();else if(!fOv.hidden)closeForm()}});
+/* Android app: the phone's Back button closes sheets first, then goes back to Today, then leaves */
+if(NATIVE&&Capacitor.Plugins.App)Capacitor.Plugins.App.addListener('backButton',()=>{
+ if(!mOv.hidden)closeM();else if(!fOv.hidden)closeForm();else if(tab!=='today')go('today');else Capacitor.Plugins.App.exitApp()});
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;notes()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&fOv.hidden&&mOv.hidden&&tab!=='search')render()});
 tab=location.hash.slice(1)||'today';
