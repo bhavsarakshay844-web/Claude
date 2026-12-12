@@ -1,0 +1,42 @@
+rules_version = '2';
+// Call Diary security rules.
+// - meta/owner names the owner. The first person to sign in creates it; after that it never changes.
+// - team/{email} lists the engineers (and the owner). Only the owner adds or removes people.
+// - The owner sees and changes everything. An engineer sees and changes only calls where eng == his email,
+//   cannot delete calls, cannot change shop settings, and may only record a visit on an AMC.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null && request.auth.token.email != null; }
+    function em() { return request.auth.token.email.lower(); }
+    function ownerPath() { return /databases/$(database)/documents/meta/owner; }
+    function isOwner() { return signedIn() && exists(ownerPath()) && get(ownerPath()).data.email == em(); }
+    function isEng() { return signedIn() && exists(/databases/$(database)/documents/team/$(em())); }
+    function member() { return isOwner() || isEng(); }
+
+    match /meta/owner {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.email == em();
+      allow update, delete: if false;
+    }
+    match /meta/settings { allow read: if member(); allow write: if isOwner(); }
+    match /meta/counter  { allow read, write: if member(); }
+
+    match /team/{email} {
+      allow read: if member() || (signedIn() && email == em());
+      allow write: if isOwner();
+    }
+
+    match /calls/{id} {
+      allow read: if isOwner() || (isEng() && resource.data.eng == em());
+      allow create: if isOwner() || (isEng() && request.resource.data.eng == em());
+      allow update: if isOwner() || (isEng() && resource.data.eng == em() && request.resource.data.eng == em());
+      allow delete: if isOwner();
+    }
+
+    match /amc/{id} {
+      allow read: if member();
+      allow create, delete: if isOwner();
+      allow update: if isOwner() || (isEng() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['last', 'u']));
+    }
+  }
+}

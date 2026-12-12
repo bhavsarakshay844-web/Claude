@@ -3,7 +3,7 @@
 A mobile web-app (PWA) for logging computer, laptop and printer service calls.
 It works offline and can be added to your phone's home screen like a normal app.
 
-The app lives in [`call-diary/`](call-diary/). It is a single HTML file with no outside libraries.
+The app lives in [`call-diary/`](call-diary/). It is a single HTML file. Two libraries are bundled in `call-diary/lib/`: jsPDF (PDF bills) and Firebase (team mode, loaded only when team mode is switched on).
 
 ## Features
 
@@ -24,6 +24,8 @@ The app lives in [`call-diary/`](call-diary/). It is a single HTML file with no 
 | **Cash / UPI, Map, Excel** | Payments are recorded as cash or UPI. Every call has a Google Maps button. Download all calls, or one month, as a CSV file for Excel or Google Sheets |
 | **More reports** | This week, average days to finish a call, calls by area, pending work per person, and a "do you need more people?" check over the last 3 months |
 | **Backup** | Send a backup file to WhatsApp or Drive and restore it later. Restoring your friend's backup merges their calls into yours |
+| **Customer signature** | "Done" opens a signature box: the customer signs with a finger as proof the work is done (or tap Skip). The signature is shown on the call and printed on the PDF bill |
+| **Team mode (Firebase)** | Optional. All calls live on a server, so a lost phone loses nothing. The owner signs in and adds engineers (name, email, password). Each engineer signs in on his own phone and sees **only his own calls**; the owner sees everything, gives each call to an engineer (new calls go by default to the engineer with the fewest open calls) and sees each person's work in Reports. Call numbers come from the server (SR-1001, SR-1002, …). Works offline and syncs when the internet is back. Calls saved on the phone before team mode can be uploaded in one tap |
 
 The first time you open it, **sample data** shows how the app works. Remove it with "Remove sample" before adding your own calls.
 
@@ -42,6 +44,10 @@ The app needs a web address (URL). That is free:
 > If the phone is lost or changed, or Chrome's data is cleared, your calls can be lost.
 > So **once a week** open ⚙ Settings → "Send / save backup" and send the file to yourself on WhatsApp or save it to Drive.
 > If you have 3 or more calls and have not backed up for 7 days, the app reminds you.
+
+## Team mode setup (Firebase)
+
+See [`firebase/README.md`](firebase/README.md): create a free Firebase project, switch on Email/Password sign-in and Firestore, paste the security rules, and put the web config into `call-diary/firebase-config.js` (or paste it in the app under ⚙ Settings → Team mode).
 
 ## Putting it on the Play Store
 

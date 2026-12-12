@@ -1,0 +1,7 @@
+{
+  "name": "call-diary-firebase-bundle",
+  "private": true,
+  "description": "Builds call-diary/lib/firebase.js, the one Firebase file the app loads (so it also works offline).",
+  "scripts": { "build": "esbuild entry.js --bundle --minify --format=iife --target=es2019 --outfile=../../call-diary/lib/firebase.js" },
+  "devDependencies": { "esbuild": "0.28.2", "firebase": "13.4.0" }
+}

@@ -1,0 +1,7 @@
+lib/firebase.js is a bundle of parts of the Firebase JavaScript SDK (firebase@13.4.0,
+packages @firebase/app, @firebase/auth, @firebase/firestore and their dependencies),
+built with esbuild from tools/firebase-bundle.
+
+Copyright Google LLC. Licensed under the Apache License, Version 2.0.
+You may obtain a copy of the License at http://www.apache.org/licenses/LICENSE-2.0
+Source: https://github.com/firebase/firebase-js-sdk

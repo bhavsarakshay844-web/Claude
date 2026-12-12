@@ -145,7 +145,7 @@ nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;display:grid;grid-tem
 .sf{display:flex;gap:10px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card)}
 .sf.in{padding:14px 0 0;border:0;background:none}
 label,.lbl{display:block;font-size:14px;font-weight:600;color:var(--mute);margin:14px 0 0}
-input,textarea{display:block;width:100%;margin-top:4px;font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:48px}
+input,textarea,select{display:block;width:100%;margin-top:4px;font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:48px}
 textarea{resize:vertical;min-height:72px;line-height:1.45}
 input:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--b2);outline-offset:2px}
 fieldset{border:0;padding:0;margin:14px 0 0}
@@ -191,6 +191,16 @@ summary{cursor:pointer;color:var(--mute);font-weight:600;min-height:40px;display
 .pht em{display:grid;place-items:center;height:100%;font-style:normal;color:var(--mute);padding:4px;text-align:center}
 .phb{display:flex;align-items:center;justify-content:center;flex:1;margin:0;color:var(--ink)}
 .big{width:100%;border-radius:12px;margin-top:12px;display:block}
+.sigc{display:block;width:100%;height:190px;background:#fff;border:2px dashed var(--line);border-radius:12px;touch-action:none;margin-top:10px;cursor:crosshair}
+.sigi{display:block;max-width:100%;height:90px;background:#fff;border:1px solid var(--line);border-radius:10px;margin-top:10px;padding:4px}
+.gate{position:fixed;inset:0;z-index:35;background:var(--bg);overflow:auto}
+.gin{max-width:440px;margin:0 auto;padding:max(40px,env(safe-area-inset-top)) 20px 40px}
+.gin .logo{width:64px;height:64px;border-radius:16px;background:var(--band);display:grid;place-items:center;color:#fff;margin-bottom:14px}
+.gin .logo .i{width:36px;height:36px}
+.gin h2{font-size:26px;line-height:1.2;margin:0 0 6px}
+.gin .btns{margin-top:16px}
+.mem{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px 12px;margin-top:8px}
+.mem div{flex:1}.mem b{display:block}.mem span{font-size:14px;color:var(--mute);overflow-wrap:anywhere}
 .billtxt{white-space:pre-wrap;font:14px/1.45 Mukta,system-ui,sans-serif;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:12px 0 0;max-height:34vh;overflow:auto}
 </style>
 </head>
@@ -234,7 +244,7 @@ summary{cursor:pointer;color:var(--mute);font-weight:600;min-height:40px;display
         <label>Call date<input name="date" type="date"></label>
         <label>Next visit<input name="fu" type="date"></label>
       </div>
-      <fieldset><legend>Whose call</legend><div class="seg" id="whoSeg"></div></fieldset>
+      <fieldset id="whoFs"><legend id="whoL">Whose call</legend><div class="seg" id="whoSeg"></div></fieldset>
       <fieldset><legend>Status</legend><div class="seg" id="stSeg"></div></fieldset>
       <fieldset class="box"><legend>Parts</legend>
         <div id="partsBox"></div>
@@ -244,6 +254,10 @@ summary{cursor:pointer;color:var(--mute);font-weight:600;min-height:40px;display
         <div class="phs" id="phBox"></div>
         <div class="row2" style="margin-top:10px"><label class="ghost sm phb">+ Before photo<input type="file" accept="image/*" capture="environment" data-ph="before" hidden></label><label class="ghost sm phb">+ After photo<input type="file" accept="image/*" capture="environment" data-ph="after" hidden></label></div>
         <p class="small" style="margin:8px 0 0">Photos stay on this phone. They are not part of the backup file.</p>
+      </fieldset>
+      <fieldset class="box"><legend>Customer signature</legend>
+        <div id="sigBox"></div>
+        <button type="button" class="ghost sm" id="sigBtn" style="margin-top:10px">Customer signs now</button>
       </fieldset>
       <div class="two">
         <label>Service charge ₹<input name="charge" type="number" inputmode="numeric" min="0" step="1"></label>
@@ -262,7 +276,14 @@ summary{cursor:pointer;color:var(--mute);font-weight:600;min-height:40px;display
 
 <div class="ov" id="mOv" hidden><div class="sheet" id="mS" role="dialog" aria-modal="true"></div></div>
 <div id="toast" role="status" hidden></div>
+<div class="gate" id="gate" hidden><div class="gin" id="gin"></div></div>
 
+<script src="firebase-config.js"></script>
+<script>
+/* Team mode: when a Firebase config is set (in firebase-config.js or pasted in Settings), load Firebase before the app. */
+try{window.FBCFG=window.FIREBASE_CONFIG||JSON.parse(localStorage.getItem('callDiary.fb')||'null')}catch(e){window.FBCFG=null}
+if(window.FBCFG)document.write('<script src="lib/firebase.js"><\/script>');
+</script>
 <script>
 {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -318,23 +339,32 @@ const clean=c=>({id:S(c.id),no:+c.no||0,phone:S(c.phone),name:S(c.name),addr:S(c
  pay:Array.isArray(c.pay)?c.pay.filter(p=>p&&RD.test(p.d)).map(p=>({a:+p.a||0,d:p.d,m:p.m==='upi'?'upi':'cash'})):[],
  parts:Array.isArray(c.parts)?c.parts.filter(p=>p).map(p=>({name:S(p.name),from:S(p.from),cost:Math.max(0,+p.cost||0),price:Math.max(0,+p.price||0),eta:RD.test(p.eta)?p.eta:'',got:!!p.got})):[],
  photos:Array.isArray(c.photos)?c.photos.filter(p=>p&&p.id).map(p=>({id:S(p.id),k:p.k==='after'?'after':'before',d:RD.test(p.d)?p.d:today()})):[],
- war:Math.max(0,Math.round(+c.war||0)),doneAt:RD.test(c.doneAt)?c.doneAt:'',note:S(c.note),u:+c.u||0,demo:!!c.demo});
+ war:Math.max(0,Math.round(+c.war||0)),doneAt:RD.test(c.doneAt)?c.doneAt:'',note:S(c.note),u:+c.u||0,demo:!!c.demo,
+ eng:S(c.eng).trim().toLowerCase(),sig:/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(c.sig)?c.sig:''});
 const cleanA=a=>({id:S(a.id),name:S(a.name),phone:S(a.phone),area:S(a.area).trim(),addr:S(a.addr),start:RD.test(a.start)?a.start:today(),
  end:RD.test(a.end)?a.end:addM(today(),12),every:Math.max(0,Math.round(+a.every||0)),last:RD.test(a.last)?a.last:'',amount:Math.max(0,+a.amount||0),note:S(a.note),u:+a.u||0,demo:!!a.demo});
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
-/* storage */
+/* storage: phone-only mode keeps everything in localStorage; team mode (Firebase) keeps it on the server */
+const CFG=window.FBCFG||null,CLOUD=!!CFG,KF='callDiary.fb',KC='callDiary.cloud';
 let ok=true;
 function load(){try{const s=localStorage.getItem(K);return s?JSON.parse(s):null}catch(e){ok=false;return null}}
-function save(){try{localStorage.setItem(K,JSON.stringify(D));ok=true}catch(e){ok=false}}
-let D=load();
-const first=!D||!Array.isArray(D.calls);
-if(first)D={v:2,seq:0,calls:[],amc:[],set:{},bk:''};
+function save(){
+ if(CLOUD){try{localStorage.setItem(KC,JSON.stringify({bk:D.bk}))}catch(e){}return sync()}
+ try{localStorage.setItem(K,JSON.stringify(D));ok=true}catch(e){ok=false}
+}
+let D=CLOUD?null:load();
+const first=!CLOUD&&(!D||!Array.isArray(D.calls));
+if(CLOUD){D={v:2,seq:0,calls:[],amc:[],set:{},bk:''};try{D.bk=JSON.parse(localStorage.getItem(KC)||'{}').bk||''}catch(e){}}
+else if(first)D={v:2,seq:0,calls:[],amc:[],set:{},bk:''};
 D.set=Object.assign({me:'Me',friend:'Friend',shop:'',sphone:'',upi:'',war:0,addr:'',gst:''},D.set||{});
 if(D.set.me==='मी')D.set.me='Me';if(D.set.friend==='मित्र')D.set.friend='Friend';
 D.calls=D.calls.filter(c=>c&&c.id).map(clean);
 D.amc=(Array.isArray(D.amc)?D.amc:[]).filter(a=>a&&a.id).map(cleanA);
 if(first){demo();save()}
+/* team mode state */
+let ME='',ROLE='',TEAM={},READY=!CLOUD;
+const isOwn=()=>!CLOUD||ROLE==='owner';
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 
 function demo(){
@@ -382,7 +412,18 @@ const paidBy=(c,m)=>sum(c.pay.filter(p=>p.m===m),p=>p.a);
 const bal=c=>c.st==='cancel'?0:Math.max(0,total(c)-paid(c));
 const isOpen=c=>OPEN.includes(c.st);
 const age=c=>Math.max(0,dd(c.date,today()));
-const who=c=>c.who==='friend'?D.set.friend:D.set.me;
+/* who does the call: "me"/"friend" on a single phone, an engineer's email in team mode */
+const key=c=>CLOUD?c.eng:c.who;
+const nameOf=k=>CLOUD?(TEAM[k]?TEAM[k].name:(k?k.split('@')[0]+' (removed)':'Not assigned')):(k==='friend'?D.set.friend:D.set.me);
+const who=c=>nameOf(key(c));
+function people(){
+ if(!CLOUD)return[['me',D.set.me],['friend',D.set.friend]];
+ if(ROLE!=='owner')return[[ME,nameOf(ME)]];
+ const ks=Object.keys(TEAM).sort((a,b)=>(TEAM[b].role==='owner')-(TEAM[a].role==='owner')||TEAM[a].name.localeCompare(TEAM[b].name));
+ D.calls.forEach(c=>{if(c.eng&&!ks.includes(c.eng))ks.push(c.eng)});
+ return ks.map(k=>[k,nameOf(k)]);
+}
+const tk=c=>c.no?(CLOUD?'SR-'+c.no:'#'+n(c.no)):'New',tkr=c=>c.no?(CLOUD?'SR-':'')+c.no:'new';
 const warTill=c=>c.st==='done'&&c.war&&c.doneAt?addD(c.doneAt,c.war):'';
 const waitPart=c=>isOpen(c)?c.parts.filter(p=>!p.got):[];
 const todayList=()=>D.calls.filter(c=>isOpen(c)&&(!c.fu||c.fu<=today()));
@@ -403,7 +444,7 @@ const machTxt=c=>MACH[c.mach].toLowerCase()+(c.model?' ('+c.model+')':'');
 function bill(c){
  const L=[];
  if(D.set.shop)L.push(`*${D.set.shop}*`+(D.set.sphone?` · ${D.set.sphone}`:''));
- L.push(`*Bill #${c.no}* · ${fd(c.doneAt||c.date)}`,`Customer: ${c.name}`,`Machine: ${MACH[c.mach]}${c.model?' – '+c.model:''}`);
+ L.push(`*Bill ${tk(c)}* · ${fd(c.doneAt||c.date)}`,`Customer: ${c.name}`,`Machine: ${MACH[c.mach]}${c.model?' – '+c.model:''}`);
  if(c.prob)L.push(`Work: ${c.prob}`);
  L.push('',`Service charge: ${rs(c.charge)}`);
  c.parts.filter(p=>p.price).forEach(p=>L.push(`${p.name||'Part'}: ${rs(p.price)}`));
@@ -415,7 +456,7 @@ function bill(c){
  return L.join('\n');
 }
 const msgHi=c=>`Hello ${c.name}, this is about the service call for your ${machTxt(c)}.${sig()}`;
-const msgDue=c=>`Hello ${c.name}, a gentle reminder that ${rs(bal(c))} is pending for the ${machTxt(c)} service (call #${c.no}, ${fd(c.date)}).${D.set.upi?`\nUPI: ${D.set.upi}`:''}\nThank you${sig()}`;
+const msgDue=c=>`Hello ${c.name}, a gentle reminder that ${rs(bal(c))} is pending for the ${machTxt(c)} service (call ${tk(c)}, ${fd(c.date)}).${D.set.upi?`\nUPI: ${D.set.upi}`:''}\nThank you${sig()}`;
 const waLink=(ph,txt)=>`https://wa.me/${p10(ph)?wa(ph):''}?text=${encodeURIComponent(txt)}`;
 
 /* ---------- views ---------- */
@@ -433,10 +474,10 @@ function card(c,mode){
  const wtxt=(mode==='money'||(c.st==='done'&&b))?msgDue(c):msgHi(c);
  const ptag=wp.map(p=>{const late=p.eta&&p.eta<=t;return `<span class="tag${late?' due':''}">${esc(p.name||'Part')}${p.eta?(late?' · was due '+fd(p.eta):' · due '+fd(p.eta)):''}</span>`}).join('');
  return `<article class="card${cls}" data-id="${esc(c.id)}">
- <div class="top"><button type="button" class="who" data-act="edit"><b class="nm">${esc(c.name||'No name')}</b><span class="meta">${[c.area,c.phone].filter(Boolean).map(esc).join(' · ')}${c.area||c.phone?' · ':''}#${n(c.no)}</span></button>${o?`<span class="age">${ageTxt(a)}</span>`:`<span class="meta">${fd(c.doneAt||c.date)}</span>`}</div>
+ <div class="top"><button type="button" class="who" data-act="edit"><b class="nm">${esc(c.name||'No name')}</b><span class="meta">${[c.area,c.phone].filter(Boolean).map(esc).join(' · ')}${c.area||c.phone?' · ':''}${tk(c)}</span></button>${o?`<span class="age">${ageTxt(a)}</span>`:`<span class="meta">${fd(c.doneAt||c.date)}</span>`}</div>
  <p class="mach">${ic(c.mach)}<span>${MACH[c.mach]}${c.model?' · '+esc(c.model):''}</span></p>
  ${c.prob?`<p class="prob">${esc(c.prob)}</p>`:''}
- <div class="tags"><button type="button" class="st ${c.st}" data-act="st" aria-label="Change status, now ${ST[c.st]}">${ST[c.st]}</button><span class="tag">${esc(who(c))}</span>${o&&c.fu?`<span class="tag">Next: ${fd(c.fu)}</span>`:''}${ptag}${total(c)?`<span class="tag${b?' due':''}">${b?'Due '+rs(b):'Paid '+rs(pp)}</span>`:''}${c.photos.length?`<span class="tag">${pl(c.photos.length,'photo')}</span>`:''}${w?`<span class="tag${w>=t?' ok':''}">${w>=t?'Warranty till ':'Warranty ended '}${fd(w)}</span>`:''}</div>
+ <div class="tags"><button type="button" class="st ${c.st}" data-act="st" aria-label="Change status, now ${ST[c.st]}">${ST[c.st]}</button><span class="tag">${esc(who(c))}</span>${o&&c.fu?`<span class="tag">Next: ${fd(c.fu)}</span>`:''}${ptag}${total(c)?`<span class="tag${b?' due':''}">${b?'Due '+rs(b):'Paid '+rs(pp)}</span>`:''}${c.photos.length?`<span class="tag">${pl(c.photos.length,'photo')}</span>`:''}${c.sig?'<span class="tag ok">Signed</span>':''}${w?`<span class="tag${w>=t?' ok':''}">${w>=t?'Warranty till ':'Warranty ended '}${fd(w)}</span>`:''}</div>
  <div class="acts">${ph?`<a class="call" href="tel:${tel(c.phone)}">${ic('phone')}Call</a><a href="${waLink(c.phone,wtxt)}" target="_blank" rel="noopener">${ic('chat')}${mode==='money'?'Remind':'WhatsApp'}</a>`:'<span class="na">No number</span><span class="na"></span>'}${mu?`<a href="${mu}" target="_blank" rel="noopener">${ic('map')}Map</a>`:'<span class="na"></span>'}${fourth}</div>
  </article>`;
 }
@@ -454,12 +495,13 @@ function vToday(){
 
 function vPending(){
  const O=D.calls.filter(isOpen),t=today();
- const f={all:()=>1,'7':c=>age(c)>7,'30':c=>age(c)>30,parts:c=>c.st==='parts'||waitPart(c).length>0,me:c=>c.who==='me',friend:c=>c.who==='friend',later:c=>c.fu>t};
- const lab={all:'All','7':'7+ days','30':'30+ days',parts:'Waiting for part',me:D.set.me,friend:D.set.friend,later:'Scheduled later'};
+ const f={all:()=>1,'7':c=>age(c)>7,'30':c=>age(c)>30,parts:c=>c.st==='parts'||waitPart(c).length>0,later:c=>c.fu>t};
+ const lab={all:'All','7':'7+ days','30':'30+ days',parts:'Waiting for part',later:'Scheduled later'},ks=['all','7','30','parts'];
+ const ppl=people();if(ppl.length>1)ppl.forEach(([k,nm],i)=>{const id='p'+i;f[id]=c=>key(c)===k;lab[id]=nm;ks.push(id)});ks.push('later');
  if(!f[pf])pf='all';
  const L=O.filter(f[pf]).sort((x,y)=>age(y)-age(x));
  return `<h2 class="vh">Pending calls</h2><p class="lede">Oldest first. Calls older than 7 days turn yellow, older than 30 days turn red.</p>
- <div class="fl">${['all','7','30','parts','me','friend','later'].map(k=>`<button type="button" data-pf="${k}" class="${pf===k?'on':''}">${esc(lab[k])} <small>${n(O.filter(f[k]).length)}</small></button>`).join('')}</div>
+ <div class="fl">${ks.map(k=>`<button type="button" data-pf="${k}" class="${pf===k?'on':''}">${esc(lab[k])} <small>${n(O.filter(f[k]).length)}</small></button>`).join('')}</div>
  ${L.map(c=>card(c)).join('')||empty('No calls in this list.')}`;
 }
 
@@ -485,7 +527,7 @@ function sRes(){
  const q=sq.trim().toLowerCase(),qd=digits(q);
  const am=D.amc.filter(a=>!q||(qd.length>=3&&digits(a.phone).includes(qd))||[a.name,a.area,a.note].join(' ').toLowerCase().includes(q))
   .sort((x,y)=>(nextVisit(x)||'9')<(nextVisit(y)||'9')?-1:1);
- const amcH=`<div class="subrow"><h3 class="sub">AMC contracts</h3><button type="button" class="ghost sm" data-aact="new">+ Add AMC</button></div>${am.map(amcCard).join('')||(q?'':'<p class="lede">No AMC customers yet. An AMC (yearly contract) gives you fixed income every year.</p>')}`;
+ const amcH=`<div class="subrow"><h3 class="sub">AMC contracts</h3>${isOwn()?'<button type="button" class="ghost sm" data-aact="new">+ Add AMC</button>':''}</div>${am.map(amcCard).join('')||(q?'':'<p class="lede">No AMC customers yet. An AMC (yearly contract) gives you fixed income every year.</p>')}`;
  if(!q){
   const L=D.calls.filter(c=>sf==='all'||c.st===sf).sort((x,y)=>y.date.localeCompare(x.date)||y.no-x.no);
   box.innerHTML=amcH+`<h3 class="sub">All calls</h3><div class="fl">${[['all','All'],...Object.entries(ST)].map(([k,v])=>`<button type="button" data-sf="${k}" class="${sf===k?'on':''}">${v}</button>`).join('')}</div>
@@ -526,7 +568,7 @@ function vReport(){
  const ws=addD(t,-((new Date().getDay()+6)%7)),inW=s=>!!s&&s>=ws&&s<=t;
  const T=day[t]||{g:0,d:0,e:0};
  const W={g:D.calls.filter(c=>inW(c.date)).length,d:D.calls.filter(c=>inW(c.doneAt)).length,e:sum(pays().filter(p=>inW(p.d)),p=>p.a)};
- const per=['me','friend'].map(w=>{const f=c=>c.who===w;return[w==='me'?D.set.me:D.set.friend,G.filter(f).length,Dn.filter(f).length,D.calls.filter(c=>f(c)&&isOpen(c)).length,sum(Pm.filter(p=>f(p.c)),p=>p.a)]});
+ const per=people().map(([k,nm])=>{const f=c=>key(c)===k;return[nm,G.filter(f).length,Dn.filter(f).length,D.calls.filter(c=>f(c)&&isOpen(c)).length,sum(Pm.filter(p=>f(p.c)),p=>p.a)]});
  const ac={};G.forEach(c=>{const k=c.area||'No area';ac[k]=(ac[k]||0)+1});
  const areas=Object.entries(ac).sort((x,y)=>y[1]-x[1]).slice(0,8);
  const M=[-2,-1,0].map(k=>{const m=addM(rm+'-01',k).slice(0,7);return[m,D.calls.filter(c=>c.date.startsWith(m)).length,D.calls.filter(c=>c.doneAt.startsWith(m)).length]});
@@ -540,10 +582,10 @@ function vReport(){
  <div class="subrow"><h3 class="sub">${DM.format(pdate(rm+'-01'))}</h3><button type="button" class="ghost sm" id="csvM">Excel (CSV)</button></div>
  <div class="kp"><div><b>${n(G.length)}</b><span>Calls in</span></div><div><b>${n(Dn.length)}</b><span>Completed</span></div><div class="hi"><b>${rs(earn)}</b><span>Earnings (received)</span></div></div>
  <div class="kp"><div><b>${rs(cost)}</b><span>Parts cost</span></div><div><b>${rs(earn-cost)}</b><span>Profit (earnings − parts)</span></div><div><b>${avg===null?'–':(Math.round(avg*10)/10)+' d'}</b><span>Average days to finish a call</span></div></div>
- <h3 class="sub">Each person</h3>
- <div class="tb"><table><thead><tr><th>Person</th><th class="num">In</th><th class="num">Done</th><th class="num">Pending now</th><th class="num">Earnings</th></tr></thead><tbody>${per.map(r=>`<tr><td>${esc(r[0])}</td><td class="num">${n(r[1])}</td><td class="num">${n(r[2])}</td><td class="num">${n(r[3])}</td><td class="num">${rs(r[4])}</td></tr>`).join('')}</tbody></table></div>
- <h3 class="sub">Do you need more people?</h3>
- <div class="tb"><table><thead><tr><th>Month</th><th class="num">Calls in</th><th class="num">Completed</th></tr></thead><tbody>${M.map(([m,a,b])=>`<tr><td>${DM.format(pdate(m+'-01'))}</td><td class="num">${n(a)}</td><td class="num">${n(b)}</td></tr>`).join('')}</tbody></table></div>${verdict}
+ ${per.length>1?`<h3 class="sub">Each person</h3>
+ <div class="tb"><table><thead><tr><th>Person</th><th class="num">In</th><th class="num">Done</th><th class="num">Pending now</th><th class="num">Earnings</th></tr></thead><tbody>${per.map(r=>`<tr><td>${esc(r[0])}</td><td class="num">${n(r[1])}</td><td class="num">${n(r[2])}</td><td class="num">${n(r[3])}</td><td class="num">${rs(r[4])}</td></tr>`).join('')}</tbody></table></div>`:''}
+ ${isOwn()?`<h3 class="sub">Do you need more people?</h3>
+ <div class="tb"><table><thead><tr><th>Month</th><th class="num">Calls in</th><th class="num">Completed</th></tr></thead><tbody>${M.map(([m,a,b])=>`<tr><td>${DM.format(pdate(m+'-01'))}</td><td class="num">${n(a)}</td><td class="num">${n(b)}</td></tr>`).join('')}</tbody></table></div>${verdict}`:''}
  <h3 class="sub">Calls by machine</h3>${bars(MK.map(k=>[MACH[k],G.filter(c=>c.mach===k).length]))}
  <h3 class="sub">Calls by area</h3>${areas.length?bars(areas):empty('No calls this month.')}
  <h3 class="sub">Day by day</h3>${days.length?`<div class="tb"><table><thead><tr><th>Date</th><th class="num">In</th><th class="num">Done</th><th class="num">Earnings</th></tr></thead><tbody>${days.map(d=>`<tr><td>${fd(d)}</td><td class="num">${n(day[d].g)}</td><td class="num">${n(day[d].d)}</td><td class="num">${rs(day[d].e)}<i class="ub" style="width:${day[d].e/mx*100}%"></i></td></tr>`).join('')}</tbody></table></div>`:empty('Nothing recorded this month.')}`;
@@ -568,7 +610,9 @@ function notes(){
  if(dm)h+=`<div class="note"><span>This is <b>sample data</b> to show how the app works. Remove it before adding your own calls.</span><button type="button" data-n="demo">Remove sample</button></div>`;
  if(lateParts)h+=`<div class="note bad"><span>Parts for ${pl(lateParts,'call')} were expected by today. Check with your supplier.</span><button type="button" data-n="parts">View</button></div>`;
  if(ad||ae)h+=`<div class="note w"><span>${[ad?pl(ad,'AMC visit')+' due':'',ae?pl(ae,'AMC contract')+' ending within 30 days':''].filter(Boolean).join(' · ')}.</span><button type="button" data-n="amc">View</button></div>`;
- if(real>=3&&(since===null||since>=7))h+=`<div class="note w"><span>${since===null?'You have never taken a backup.':`Last backup was ${pl(since,'day')} ago.`}</span><button type="button" data-n="bk">Back up now</button></div>`;
+ if(CLOUD&&!navigator.onLine)h+=`<div class="note w"><span>No internet. You can keep working; changes will be sent when the internet is back.</span></div>`;
+ if(CLOUD&&ROLE==='owner'&&localLeft())h+=`<div class="note"><span>${pl(localLeft(),'call')} saved on this phone before team mode ${localLeft()===1?'is':'are'} not on the server yet.</span><button type="button" data-n="mig">Upload</button></div>`;
+ if(!CLOUD&&real>=3&&(since===null||since>=7))h+=`<div class="note w"><span>${since===null?'You have never taken a backup.':`Last backup was ${pl(since,'day')} ago.`}</span><button type="button" data-n="bk">Back up now</button></div>`;
  if(bip)h+=`<div class="note"><span>Add this app to your home screen so it opens directly.</span><button type="button" data-n="inst">Install</button></div>`;
  $('#notes').innerHTML=h;
 }
@@ -578,14 +622,16 @@ function render(){
  if(!V[tab])tab='today';
  $('#dt').textContent=DL.format(new Date());
  summary();notes();
- $('#main').innerHTML=V[tab]();
- if(tab==='search')sRes();
+ $('#main').innerHTML=READY?V[tab]():`<div class="empty"><p>Loading calls…</p></div>`;
+ if(tab==='search'&&READY)sRes();
  $$('.tabs a').forEach(a=>a.dataset.t===tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  const cnt={};D.calls.forEach(c=>{if(c.area)cnt[c.area]=(cnt[c.area]||0)+1});
  const areas=Object.keys(cnt).sort((x,y)=>cnt[y]-cnt[x]);
  $('#areas').innerHTML=areas.map(a=>`<option value="${esc(a)}">`).join('');
  $('#areaChips').innerHTML=areas.slice(0,8).map(a=>`<button type="button" data-area="${esc(a)}">${esc(a)}</button>`).join('');
 }
+/* redraw after data changes without losing the search box focus */
+function refresh(){if(tab==='search'&&$('#q')&&READY){summary();notes();sRes()}else render()}
 function go(t){if(t===tab){render();scrollTo(0,0)}else location.replace('#'+t)}
 
 /* ---------- toast, small sheets ---------- */
@@ -601,7 +647,7 @@ function closeM(){mOv.hidden=true;mS.innerHTML='';mH=null}
 mOv.addEventListener('click',e=>{if(e.target===mOv||e.target.closest('[data-close]'))return closeM();mH&&mH(e)});
 mOv.addEventListener('change',e=>mH&&mH(e));
 const head=t=>`<div class="sh"><h2>${t}</h2><button type="button" class="ib" data-close aria-label="Close">${ic('x')}</button></div>`;
-const radios=(name,list)=>list.map(([v,l,i])=>`<label><input type="radio" name="${name}" value="${v}"><span>${i?ic(i):''}${esc(l)}</span></label>`).join('');
+const radios=(name,list)=>list.map(([v,l,i])=>`<label><input type="radio" name="${name}" value="${esc(v)}"><span>${i?ic(i):''}${esc(l)}</span></label>`).join('');
 
 function snapAll(){return JSON.stringify({c:D.calls,a:D.amc})}
 function restore(s){const x=JSON.parse(s);D.calls=x.c.map(clean);D.amc=x.a.map(cleanA);save();render()}
@@ -612,13 +658,13 @@ function change(c,fn,msg){
 function setSt(c,s){c.st=s;c.doneAt=s==='done'?(c.doneAt||today()):''}
 
 function stSheet(c){
- mini(head(`#${n(c.no)} · ${esc(c.name||'No name')}`)+`<div class="sb"><p class="lbl">Change status</p>
+ mini(head(`${tk(c)} · ${esc(c.name||'No name')}`)+`<div class="sb"><p class="lbl">Change status</p>
  <div class="stl">${SK.map(k=>`<button type="button" data-st="${k}" class="st ${k}${k===c.st?' on':''}">${k===c.st?'✓ ':''}${ST[k]}</button>`).join('')}</div>
  <p class="lbl">Next visit</p><div class="fl wrap">${[[1,'Tomorrow'],[2,'In 2 days'],[7,'Next week']].map(([d,l])=>`<button type="button" data-fu="${d}">${l}</button>`).join('')}${c.fu?'<button type="button" data-fu="x">Clear date</button>':''}</div>
  <label>Or pick a date<input type="date" id="fuIn" value="${esc(c.fu)}"></label></div>`,
  e=>{
   const s=e.target.closest('[data-st]'),f=e.target.closest('[data-fu]');
-  if(e.type==='click'&&s){const v=s.dataset.st;change(c,()=>setSt(c,v),'Status: '+ST[v])}
+  if(e.type==='click'&&s){const v=s.dataset.st;if(v==='done'&&c.st!=='done')markDone(c);else change(c,()=>setSt(c,v),'Status: '+ST[v])}
   else if(e.type==='click'&&f){const v=f.dataset.fu,d=v==='x'?'':addD(today(),+v);change(c,()=>{c.fu=d},d?'Next visit: '+fd(d):'Date cleared')}
   else if(e.type==='change'&&e.target.id==='fuIn'&&RD.test(e.target.value)){const d=e.target.value;change(c,()=>{c.fu=d},'Next visit: '+fd(d))}
  });
@@ -635,6 +681,27 @@ function paySheet(c){
   change(c,()=>{c.pay.push({a,d:today(),m})},rs(a)+' received from '+c.name+(m==='upi'?' (UPI)':' (cash)'))});
  mS.querySelector('input[name=pm2][value=cash]').checked=true;
 }
+
+/* customer signature: proof that the work was done, drawn with a finger on the engineer's phone */
+function sigPad(c,cb,formMode){
+ mini(head('Customer signature')+`<div class="sb"><p class="lede" style="margin-top:12px">Ask ${esc(c.name||'the customer')} to sign in the box to confirm the work is done.</p>
+ <canvas id="sigC" class="sigc" aria-label="Signature box"></canvas>
+ <div class="row2"><button type="button" class="ghost" data-sg="clr">Clear</button>${formMode?'':'<button type="button" class="ghost" data-sg="skip">Skip</button>'}<button type="button" class="pri" data-sg="ok">${formMode?'Save signature':'Save and mark done'}</button></div>
+ ${formMode?'':'<p class="small">"Skip" marks the call done without a signature.</p>'}</div>`,
+ e=>{if(e.type!=='click')return;const b=e.target.closest('[data-sg]');if(!b)return;const k=b.dataset.sg;
+  if(k==='clr'){x.clearRect(0,0,cv.width,cv.height);inked=false}
+  if(k==='skip')cb('');
+  if(k==='ok'){if(!inked)return toast('Please sign in the box first');cb(cv.toDataURL('image/png'))}});
+ const cv=$('#sigC'),r=cv.getBoundingClientRect(),dp=Math.min(2,devicePixelRatio||1);
+ cv.width=Math.round(r.width*dp);cv.height=Math.round(r.height*dp);
+ const x=cv.getContext('2d');x.scale(dp,dp);x.lineWidth=2.6;x.lineCap=x.lineJoin='round';x.strokeStyle=x.fillStyle='#111';
+ let down=false,inked=false,lx=0,ly=0;
+ const pt=e=>{const b=cv.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
+ cv.addEventListener('pointerdown',e=>{down=true;try{cv.setPointerCapture(e.pointerId)}catch(_){}[lx,ly]=pt(e);x.beginPath();x.arc(lx,ly,1.3,0,7);x.fill();inked=true;e.preventDefault()});
+ cv.addEventListener('pointermove',e=>{if(!down)return;const[nx,ny]=pt(e);x.beginPath();x.moveTo(lx,ly);x.lineTo(nx,ny);x.stroke();lx=nx;ly=ny;e.preventDefault()});
+ const up=()=>{down=false};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+}
+function markDone(c){sigPad(c,sg=>change(c,()=>{setSt(c,'done');if(sg)c.sig=sg},`${tk(c)} ${c.name}: done`+(sg?', signed':'')))}
 
 function ask(msg,okL,fn){
  mini(`<div class="sb"><p class="ask">${msg}</p><div class="row2"><button type="button" class="ghost" style="flex:1" data-close>Cancel</button><button type="button" class="pri red" data-ok>${okL}</button></div></div>`,
@@ -666,7 +733,7 @@ async function billPdf(c){
  font('normal',9);const sub=[D.set.addr,D.set.sphone&&'Phone: '+D.set.sphone,D.set.gst&&'GSTIN: '+D.set.gst].filter(Boolean).join('   ');
  if(sub)T(doc.splitTextToSize(sub,W-2*M).slice(0,2),M,19.5);
  doc.setTextColor(22,24,31);y=41;
- font('bold',14);T('BILL',M,y);font('normal',10);T('Bill no. '+c.no,RX,y-5,{align:'right'});T('Date: '+fdl(c.doneAt||c.date),RX,y,{align:'right'});
+ font('bold',14);T('BILL',M,y);font('normal',10);T('Bill no. '+tkr(c),RX,y-5,{align:'right'});T('Date: '+fdl(c.doneAt||c.date),RX,y,{align:'right'});
  y+=9;
  const row=(l,v)=>{if(!v)return;const L=doc.splitTextToSize(String(v),W-2*M-26);page(L.length*5+1);font('bold',10);T(l,M,y);font('normal',10);T(L,M+26,y);y+=L.length*5+1};
  row('Customer',c.name);row('Phone',c.phone);row('Address',[c.addr,c.area].filter(Boolean).join(', '));row('Machine',MACH[c.mach]+(c.model?' - '+c.model:''));row('Work',c.prob);
@@ -680,20 +747,22 @@ async function billPdf(c){
  y+=4;font('normal',10);const w=warTill(c);
  const notes=[w&&'Warranty: '+c.war+' days, till '+fdl(w),bal(c)&&D.set.upi&&'Pay by UPI: '+D.set.upi].filter(Boolean);
  notes.forEach(t=>{page(6);T(t,M,y);y+=6});
+ if(c.sig){try{const ip=doc.getImageProperties(c.sig),h=Math.min(24,50*ip.height/ip.width),w=h*ip.width/ip.height;page(h+12);y+=2;font('bold',10);T('Customer signature (work done)',M,y);
+  doc.addImage(c.sig,'PNG',M,y+2,w,h);y+=h+4;doc.setDrawColor(160,160,160);doc.line(M,y,M+w,y);y+=2}catch(e){}}
  page(14);y+=4;font('bold',12);T('Thank you!',M,y);font('normal',8);doc.setTextColor(110,110,110);T('This is a computer generated bill.',M,y+6);
  return doc.output('blob');
 }
 async function sendPdf(c,share){
  try{
-  const blob=await billPdf(c),name=`Bill-${c.no}-${(c.name||'customer').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'')||'customer'}.pdf`;
+  const blob=await billPdf(c),name=`Bill-${tkr(c)}-${(c.name||'customer').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'')||'customer'}.pdf`;
   const f=new File([blob],name,{type:'application/pdf'});
-  if(share&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:`Bill #${c.no}${D.set.shop?' from '+D.set.shop:''}`});toast('Bill shared');return}
+  if(share&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:`Bill ${tk(c)}${D.set.shop?' from '+D.set.shop:''}`});toast('Bill shared');return}
   if(download(blob,name,'application/pdf'))toast(share?'Sharing is not available here, so the PDF was downloaded':'PDF bill downloaded');else toast('Could not save the PDF');
  }catch(e){if(e&&e.name==='AbortError')return;toast('Could not make the PDF bill')}
 }
 function billSheet(c){
  loadPdf().catch(()=>{});
- mini(head(`Bill #${n(c.no)} · ${esc(c.name||'No name')}`)+`<div class="sb"><pre class="billtxt">${esc(bill(c).replace(/\*/g,''))}</pre>
+ mini(head(`Bill ${tk(c)} · ${esc(c.name||'No name')}`)+`<div class="sb"><pre class="billtxt">${esc(bill(c).replace(/\*/g,''))}</pre>
  <div class="btns"><button type="button" class="pri" data-b="share">Send PDF bill</button><button type="button" class="ghost" data-b="dl">Download PDF</button>
  <a class="ghost" href="${waLink(c.phone,bill(c))}" target="_blank" rel="noopener">Send as WhatsApp text instead</a></div>
  <p class="small">"Send PDF bill" opens the share menu: pick WhatsApp, then the customer.${D.set.shop?'':' Add your shop name, address and UPI ID in ⚙ Settings so they show on the bill.'}</p></div>`,
@@ -760,26 +829,34 @@ function csv(calls,name){
 }
 
 function setSheet(){
- const dm=D.calls.filter(c=>c.demo).length+D.amc.filter(a=>a.demo).length,since=D.bk?dd(D.bk,today()):null;
- mini(head('Settings and backup')+`<div class="sb">
- <h3 class="sub" style="margin-top:12px">Your business (shown on bills)</h3>
+ const dm=D.calls.filter(c=>c.demo).length+D.amc.filter(a=>a.demo).length,since=D.bk?dd(D.bk,today()):null,own=isOwn();
+ const acct=CLOUD?`<h3 class="sub" style="margin-top:12px">Your account</h3>
+ <div class="mem"><div><b>${esc(nameOf(ME))}</b><span>${esc(ME)} · ${ROLE==='owner'?'Owner':'Engineer'}</span></div><button type="button" class="ghost sm" id="out">Sign out</button></div>
+ ${own?`<div class="btns"><button type="button" class="pri" id="teamB">Team: ${pl(Object.keys(TEAM).length,'person')}</button>${localLeft()?`<button type="button" class="ghost" id="migB">Upload ${pl(localLeft(),'call')} saved on this phone</button>`:''}</div>`
+ :'<p class="small">You see only the calls given to you. The owner manages the shop details and the team.</p>'}`:'';
+ const biz=own?`<h3 class="sub"${CLOUD?'':' style="margin-top:12px"'}>Your business (shown on bills)</h3>
  <label>Shop / business name<input id="sShop" value="${esc(D.set.shop)}" maxlength="60" placeholder="e.g. Sai Computer Services"></label>
  <div class="two"><label>Shop phone<input id="sSph" type="tel" value="${esc(D.set.sphone)}" maxlength="16"></label><label>UPI ID<input id="sUpi" value="${esc(D.set.upi)}" maxlength="60" placeholder="name@okaxis"></label></div>
  <label>Shop address<input id="sAdr" value="${esc(D.set.addr)}" maxlength="120"></label>
  <label>GSTIN (optional)<input id="sGst" value="${esc(D.set.gst)}" maxlength="20"></label>
- <label>Your name<input id="sMe" value="${esc(D.set.me)}" maxlength="30"></label>
- <label>Friend's name<input id="sFr" value="${esc(D.set.friend)}" maxlength="30"></label>
- <fieldset><legend>Default warranty for new calls</legend><div class="seg">${radios('sWar',WAR)}</div></fieldset>
- <h3 class="sub">Backup</h3>
- <p class="small" style="margin:0">All data is saved only on this phone. If you change phones or clear the browser's data, your calls can be lost, so send a backup file to WhatsApp or Google Drive once a week. Restoring a backup file from your friend's phone merges their calls into yours.</p>
- <p class="small"><b>Last backup:</b> ${since===null?'never':since===0?'today':pl(since,'day')+' ago'}</p>
- <div class="btns"><button type="button" class="pri" id="bkShare">Send / save backup</button>
+ ${CLOUD?'':`<label>Your name<input id="sMe" value="${esc(D.set.me)}" maxlength="30"></label>
+ <label>Friend's name<input id="sFr" value="${esc(D.set.friend)}" maxlength="30"></label>`}
+ <fieldset><legend>Default warranty for new calls</legend><div class="seg">${radios('sWar',WAR)}</div></fieldset>`:'';
+ const bk=own?`<h3 class="sub">Backup</h3>
+ ${CLOUD?`<p class="small" style="margin:0">Every call is saved on the team server, so a lost or broken phone loses nothing. The server also keeps a daily backup (switched on in the Firebase console). You can still keep your own copy as a file.</p>`
+ :`<p class="small" style="margin:0">All data is saved only on this phone. If you change phones or clear the browser's data, your calls can be lost, so send a backup file to WhatsApp or Google Drive once a week. Restoring a backup file from your friend's phone merges their calls into yours.</p>
+ <p class="small"><b>Last backup:</b> ${since===null?'never':since===0?'today':pl(since,'day')+' ago'}</p>`}
+ <div class="btns"><button type="button" class="pri" id="bkShare">${CLOUD?'Download full backup':'Send / save backup'}</button>
  <button type="button" class="ghost" id="bkCopy">Copy backup</button>
  <label class="ghost">Restore from backup file<input type="file" id="bkIn" accept=".json,.txt,application/json,text/plain" hidden></label></div>
- <details><summary>Paste a copied backup</summary><textarea id="bkTxt" rows="3" placeholder="Paste here"></textarea><div class="btns"><button type="button" class="ghost" id="bkPaste">Import this backup</button></div></details>
- <h3 class="sub">Excel</h3><div class="btns"><button type="button" class="ghost" id="csvAll">Download all calls (CSV for Excel)</button></div>
- <h3 class="sub">Other</h3><div class="btns">${dm?`<button type="button" class="ghost" id="demoX">Remove sample data</button>`:''}<button type="button" class="ghost danger" id="wipe">Delete all data</button></div>
- </div>`,
+ <details><summary>Paste a copied backup</summary><textarea id="bkTxt" rows="3" placeholder="Paste here"></textarea><div class="btns"><button type="button" class="ghost" id="bkPaste">Import this backup</button></div></details>`:'';
+ const other=CLOUD?(own&&localStorage.getItem(KF)?`<h3 class="sub">Other</h3><div class="btns"><button type="button" class="ghost danger" id="unlink">Stop team mode on this phone</button></div>`:'')
+ :`<h3 class="sub">Team mode</h3><p class="small" style="margin:0">Put all calls on a server (Google Firebase) so you and your engineers share them, each engineer sees only his own calls, and nothing is lost with a phone.</p>
+ <div class="btns"><button type="button" class="ghost" id="link">Connect to the team server</button></div>
+ <h3 class="sub">Other</h3><div class="btns">${dm?`<button type="button" class="ghost" id="demoX">Remove sample data</button>`:''}<button type="button" class="ghost danger" id="wipe">Delete all data</button></div>`;
+ mini(head(CLOUD?'Settings':'Settings and backup')+`<div class="sb">${acct}${biz}${bk}
+ <h3 class="sub">Excel</h3><div class="btns"><button type="button" class="ghost" id="csvAll">Download ${own?'all':'my'} calls (CSV for Excel)</button></div>
+ ${other}</div>`,
  e=>{
   const id=e.target.id;
   if(e.type==='change'){
@@ -802,6 +879,11 @@ function setSheet(){
   if(b.id==='csvAll')csv(D.calls,'call-diary-all-'+today());
   if(b.id==='demoX')rmDemo();
   if(b.id==='wipe')ask('Delete all calls and AMC contracts for good? Have you taken a backup first?','Delete',()=>change(null,()=>{D.calls=[];D.amc=[];D.seq=0;setTimeout(phGc,7000)},'All data deleted'));
+  if(b.id==='out')ask('Sign out from this phone?','Sign out',()=>FB.signOut(AU));
+  if(b.id==='teamB')teamSheet();
+  if(b.id==='migB')migSheet();
+  if(b.id==='link')linkSheet();
+  if(b.id==='unlink')ask('Stop team mode on this phone? Calls stay on the server. This phone goes back to its own calls.','Stop',()=>{localStorage.removeItem(KF);location.reload()});
  });
  const r=mS.querySelector(`input[name=sWar][value="${D.set.war}"]`);if(r)r.checked=true;
 }
@@ -828,6 +910,12 @@ $('#phBox').addEventListener('click',async e=>{
   ev=>{if(ev.type==='click'&&ev.target.closest('[data-rmph]')){fPh=fPh.filter(x=>x!==p);rmPh.push(p.id);if(u)URL.revokeObjectURL(u);closeM();renderPh()}});
 });
 function closeForm(){fOv.hidden=true;amcFor=null;newPh.forEach(phDel);newPh=[];rmPh=[]}
+let fSig='';
+function renderSig(){$('#sigBox').innerHTML=fSig?`<img class="sigi" src="${fSig}" alt="Customer signature">`:'<p class="small" style="margin:8px 0 0">Not signed yet. When the work is done, ask the customer to sign here.</p>';$('#sigBtn').textContent=fSig?'Sign again':'Customer signs now'}
+$('#sigBtn').onclick=()=>sigPad({name:F.name.value.trim()},sg=>{fSig=sg;closeM();renderSig()},true);
+/* owner's new calls go by default to the engineer with the fewest open calls */
+const openOf=k=>D.calls.filter(c=>isOpen(c)&&key(c)===k).length;
+function defEng(){if(!CLOUD)return'me';if(ROLE!=='owner')return ME;const ks=Object.keys(TEAM);return ks.length?ks.reduce((a,b)=>openOf(b)<openOf(a)?b:a):ME}
 $('#machSeg').innerHTML=radios('mach',MK.map(k=>[k,MACH[k],k]));
 $('#stSeg').innerHTML=radios('st',SK.map(k=>[k,ST[k]]));
 $('#pmSeg').innerHTML=radios('pm',[['cash','Cash'],['upi','UPI']]);
@@ -843,14 +931,17 @@ function fTot(){const ps=readParts(),ch=Math.round(+F.charge.value||0),pr=sum(ps
  $('#fTot').textContent=`Total bill: ${rs(ch+pr)}`+(pr?` (service ${rs(ch)} + parts ${rs(pr)})`:'')+(cs?` · your parts cost ${rs(cs)}`:'');}
 function openForm(c,pre){
  ed=c||null;frm.reset();fid=c?c.id:uid();fPh=c?c.photos.slice():[];newPh=[];rmPh=[];renderPh();
- $('#whoSeg').innerHTML=radios('who',[['me',D.set.me],['friend',D.set.friend]]);
- const v=c||Object.assign({date:today(),mach:'computer',who:'me',st:'new',war:D.set.war,parts:[]},pre||{});
+ const ppl=people();
+ $('#whoSeg').innerHTML=radios('who',ppl.map(([k,nm])=>[k,CLOUD?`${nm} (${openOf(k)} open)`:nm]));
+ $('#whoL').textContent=CLOUD?'Engineer':'Whose call';$('#whoFs').hidden=ppl.length<2;
+ fSig=c?c.sig:'';renderSig();
+ const v=c||Object.assign({date:today(),mach:'computer',who:'me',eng:defEng(),st:'new',war:D.set.war,parts:[]},pre||{});
  ['phone','name','addr','area','model','prob','date','fu','note'].forEach(k=>F[k].value=v[k]||'');
  F.charge.value=c&&c.charge?c.charge:(v.charge||'');F.paid.value=c&&paid(c)?paid(c):'';
- F.mach.value=v.mach;F.who.value=v.who;F.st.value=v.st;F.pm.value='cash';F.war.value=String(WAR.some(w=>w[0]===v.war)?v.war:0);
+ F.mach.value=v.mach;F.who.value=CLOUD?(v.eng||defEng()):v.who;F.st.value=v.st;F.pm.value='cash';F.war.value=String(WAR.some(w=>w[0]===v.war)?v.war:0);
  $('#partsBox').innerHTML=v.parts.map(partRow).join('');
- $('#fT').textContent=c?`Call #${n(c.no)} · ${c.name||''}`:(pre&&pre.amc?'AMC visit':'New call');
- $('#delBtn').hidden=!c;$('#oldCust').hidden=true;$('#fErr').hidden=true;
+ $('#fT').textContent=c?`Call ${tk(c)} · ${c.name||''}`:(pre&&pre.amc?'AMC visit':'New call');
+ $('#delBtn').hidden=!c||!isOwn();$('#oldCust').hidden=true;$('#fErr').hidden=true;
  $('#payHist').textContent=c&&c.pay.length?'Payments: '+c.pay.map(p=>rs(p.a)+' '+(p.m==='upi'?'UPI':'cash')+' ('+fd(p.d)+')').join(', '):'';
  fTot();fOv.hidden=false;$('#fBody').scrollTop=0;
  if(!c&&!pre)setTimeout(()=>F.phone.focus(),60);
@@ -866,7 +957,7 @@ function lookup(){
  const wa=prev.filter(c=>warTill(c)>=t);
  box.innerHTML=`<b>Existing customer: ${esc(f.name)}</b>${prev.length?`, ${pl(prev.length,'earlier call')}`:''}`
   +(am?`<br><b>AMC customer</b> till ${fd(am.end)}. This visit is covered by the contract.`:'')
-  +(wa.length?`<br><b>Under warranty:</b> ${wa.map(c=>`${MACH[c.mach]} ${esc(c.model)} (#${n(c.no)}) till ${fd(warTill(c))}`).join(', ')}`:'')
+  +(wa.length?`<br><b>Under warranty:</b> ${wa.map(c=>`${MACH[c.mach]} ${esc(c.model)} (${tk(c)}) till ${fd(warTill(c))}`).join(', ')}`:'')
   +(prev.length?'<br>'+prev.slice(0,3).map(c=>`${fd(c.date)} · ${MACH[c.mach]} ${esc(c.model)} · ${ST[c.st]}${bal(c)?' · due '+rs(bal(c)):''}${c.parts.length?' · parts: '+c.parts.map(p=>esc(p.name)).join(', '):''}`).join('<br>'):'');
  box.hidden=false;
 }
@@ -881,10 +972,10 @@ frm.addEventListener('submit',e=>{
  const v=k=>String(F[k].value||'').trim();
  if(!v('name')&&!v('phone')){$('#fErr').hidden=false;$('#fErr').scrollIntoView({block:'nearest'});return}
  const snap=snapAll(),isNew=!ed;
- const c=ed||{id:fid,no:++D.seq,pay:[]};
+ const c=ed||{id:fid,no:CLOUD?0:++D.seq,pay:[]};
  const parts=readParts();
  Object.assign(c,{phone:v('phone'),name:v('name'),addr:v('addr'),area:v('area'),mach:F.mach.value||'computer',model:v('model'),prob:v('prob'),
-  date:RD.test(v('date'))?v('date'):today(),fu:RD.test(v('fu'))?v('fu'):'',who:F.who.value||'me',charge:Math.max(0,Math.round(+v('charge')||0)),
+  date:RD.test(v('date'))?v('date'):today(),fu:RD.test(v('fu'))?v('fu'):'',...(CLOUD?{eng:ROLE==='owner'?(F.who.value||ME):ME}:{who:F.who.value||'me'}),sig:fSig,charge:Math.max(0,Math.round(+v('charge')||0)),
   parts,photos:fPh.slice(),war:+F.war.value||0,note:v('note'),u:Date.now()});
  rmPh.forEach(phDel);newPh=[];rmPh=[];
  let st=F.st.value||'new',extra='';
@@ -894,9 +985,245 @@ frm.addEventListener('submit',e=>{
  if(isNew)D.calls.push(clean(c));
  if(amcFor){const a=D.amc.find(x=>x.id===amcFor);if(a){a.last=c.date;a.u=Date.now()}amcFor=null}
  save();fOv.hidden=true;render();
- toast((isNew?`Call saved · #${n(c.no)}`:'Changes saved')+extra,()=>restore(snap));
+ toast((isNew?(CLOUD?'Call saved':`Call saved · ${tk(c)}`):'Changes saved')+extra,CLOUD&&isNew&&ROLE!=='owner'?null:()=>restore(snap));
+ if(CLOUD&&isNew)assignNos();
 });
-$('#delBtn').onclick=()=>{const c=ed;ask(`Delete call #${n(c.no)} ${esc(c.name)}?`,'Delete',()=>{fOv.hidden=true;change(null,()=>{D.calls=D.calls.filter(x=>x!==c)},'Call deleted')})};
+$('#delBtn').onclick=()=>{const c=ed;ask(`Delete call ${tk(c)} ${esc(c.name)}?`,'Delete',()=>{fOv.hidden=true;change(null,()=>{D.calls=D.calls.filter(x=>x!==c)},'Call deleted')})};
+
+/* ---------- team mode: Firebase sign-in, sync, ticket numbers, team, upload ---------- */
+let APP=null,AU=null,DB=null,UNS=[],numbering=false,setReady=false,LL=null,emu='';
+const syncC=new Map(),syncA=new Map(),SETK=['shop','sphone','upi','addr','gst','war'];
+let syncS='';
+const setO=()=>Object.fromEntries(SETK.map(k=>[k,k==='war'?+D.set.war||0:S(D.set[k])])),setJ=()=>JSON.stringify(setO());
+const cfgClean=()=>{const o=Object.assign({},CFG);delete o._emu;return o};
+const gate=$('#gate'),gin=$('#gin');
+function showGate(html){gin.innerHTML=`<div class="logo">${ic('bill')}</div>`+html;gate.hidden=false;closeM();fOv.hidden=true}
+const gErr=(id,m)=>{const e=$(id);if(e){e.textContent=m;e.hidden=!m}};
+function authMsg(e){const c=(e&&e.code)||'';
+ if(/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c))return'Wrong email or password.';
+ if(/too-many-requests/.test(c))return'Too many tries. Wait a few minutes, or use "Forgot password?".';
+ if(/network-request-failed/.test(c))return'No internet. Connect and try again.';
+ if(/invalid-email/.test(c))return'This email address is not valid.';
+ if(/email-already-in-use/.test(c))return'This email already has an account. Sign in instead.';
+ if(/weak-password/.test(c))return'The password must be at least 6 letters.';
+ if(/operation-not-allowed/.test(c))return'Email/Password sign-in is not switched on in the Firebase console.';
+ if(/permission-denied/.test(c))return'Not allowed.';
+ return'Something went wrong ('+(c||(e&&e.message)||'unknown')+').';
+}
+function busy(b,t){if(b){b.dataset.t=b.dataset.t||b.textContent;b.disabled=true;b.textContent=t}}
+function unbusy(b){if(b&&b.dataset.t){b.disabled=false;b.textContent=b.dataset.t}}
+
+function loginGate(){
+ showGate(`<h2>${esc(D.set.shop||'Call Diary')}</h2><p class="lede">Sign in with the email and password the owner gave you.</p>
+ <form id="lg" novalidate><label>Email<input id="lE" type="email" inputmode="email" autocomplete="username"></label>
+ <label>Password<input id="lP" type="password" autocomplete="current-password"></label>
+ <p class="err" id="lErr" hidden></p>
+ <div class="btns"><button class="pri" type="submit" id="lGo">Sign in</button><button type="button" class="ghost" data-g="forgot">Forgot password?</button></div></form>
+ <details><summary>Setting up for the first time?</summary><p class="small">The shop owner creates his own account here once, using the email and password typed above. Engineers do not do this: the owner adds them from Settings → Team.</p>
+ <div class="btns"><button type="button" class="ghost" data-g="create">Create the owner account</button></div></details>`);
+}
+function ownerGate(){
+ showGate(`<h2>Set up your team</h2><p class="lede">You are signed in as <b>${esc(ME)}</b>. Nobody owns this Call Diary yet. If this is your shop, make yourself the owner. Then add your engineers from Settings → Team.</p>
+ <label>Your name<input id="oN" maxlength="40" autocomplete="name"></label><p class="err" id="oErr" hidden></p>
+ <div class="btns"><button type="button" class="pri" data-g="own">I am the owner</button><button type="button" class="ghost" data-g="out">Sign out</button></div>`);
+}
+function outGate(){
+ showGate(`<h2>Not in the team yet</h2><p class="lede">You are signed in as <b>${esc(ME)}</b>, but this email is not in the team. Ask the owner to add you in Settings → Team, then tap "Try again".</p>
+ <div class="btns"><button type="button" class="pri" data-g="retry">Try again</button><button type="button" class="ghost" data-g="out">Sign out</button></div>`);
+}
+function errGate(e){
+ showGate(`<h2>Could not connect</h2><p class="lede">${navigator.onLine?'The server did not answer.':'This phone is not connected to the internet.'} The first sign-in on a phone needs internet; after that the app also works offline.</p>
+ <p class="small">${esc(authMsg(e))}</p><div class="btns"><button type="button" class="pri" data-g="retry">Try again</button><button type="button" class="ghost" data-g="out">Sign out</button></div>`);
+}
+gin.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='lg')doLogin()});
+gin.addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;const k=b.dataset.g;
+ if(k==='reload')location.reload();
+ if(k==='out')FB.signOut(AU);
+ if(k==='retry')whoAmI();
+ if(k==='own')becomeOwner(b);
+ if(k==='forgot')forgot(b);
+ if(k==='create')createOwner(b);
+});
+async function doLogin(){
+ const em=$('#lE').value.trim(),pw=$('#lP').value,b=$('#lGo');
+ if(!em||!pw)return gErr('#lErr','Enter your email and password.');
+ busy(b,'Signing in…');gErr('#lErr','');
+ try{await FB.signInWithEmailAndPassword(AU,em,pw)}catch(e){unbusy(b);gErr('#lErr',authMsg(e))}
+}
+async function forgot(b){
+ const em=$('#lE').value.trim();if(!em)return gErr('#lErr','Type your email above first, then tap "Forgot password?".');
+ busy(b,'Sending…');
+ try{await FB.sendPasswordResetEmail(AU,em);gErr('#lErr','');toast('If this email has an account, a link to set a new password was sent. Check the inbox and spam folder.')}
+ catch(e){gErr('#lErr',authMsg(e))}finally{unbusy(b)}
+}
+async function createOwner(b){
+ const em=$('#lE').value.trim(),pw=$('#lP').value;
+ if(!em||pw.length<6)return gErr('#lErr','Type your email and a password of at least 6 letters above, then tap "Create the owner account".');
+ busy(b,'Creating…');
+ try{await FB.createUserWithEmailAndPassword(AU,em,pw)}catch(e){unbusy(b);gErr('#lErr',authMsg(e))}
+}
+
+function boot(){
+ if(!window.FB){showGate(`<h2>Could not load</h2><p class="lede">The team-mode files did not load. Check the internet and try again.</p><div class="btns"><button type="button" class="pri" data-g="reload">Try again</button></div>`);return}
+ try{
+  emu=CFG._emu||'';APP=FB.initializeApp(cfgClean());AU=FB.getAuth(APP);
+  try{DB=FB.initializeFirestore(APP,{localCache:FB.persistentLocalCache({tabManager:FB.persistentMultipleTabManager()})})}catch(e){DB=FB.initializeFirestore(APP,{})}
+  if(emu){FB.connectAuthEmulator(AU,'http://'+emu+':9099',{disableWarnings:true});FB.connectFirestoreEmulator(DB,emu,8080)}
+ }catch(e){showGate(`<h2>Team server settings are wrong</h2><p class="lede">${esc(authMsg(e))}</p>`);return}
+ showGate('<h2>Connecting…</h2>');
+ FB.onAuthStateChanged(AU,u=>{stop();if(!u){ME='';return loginGate()}ME=(u.email||'').toLowerCase();whoAmI()});
+ addEventListener('online',()=>{notes();assignNos()});addEventListener('offline',notes);
+}
+async function whoAmI(){
+ if(!ME)return loginGate();
+ showGate('<h2>Connecting…</h2><p class="lede">Checking your account.</p>');
+ try{
+  const o=await FB.getDoc(FB.doc(DB,'meta','owner'));
+  if(!o.exists())return ownerGate();
+  if(S(o.data().email).toLowerCase()===ME)ROLE='owner';
+  else{const t=await FB.getDoc(FB.doc(DB,'team',ME));if(!t.exists())return outGate();ROLE='eng'}
+  start();
+ }catch(e){if(e&&e.code==='permission-denied')outGate();else errGate(e)}
+}
+async function becomeOwner(b){
+ const nm=$('#oN').value.trim();if(!nm)return gErr('#oErr','Type your name.');
+ busy(b,'Setting up…');
+ try{
+  await FB.setDoc(FB.doc(DB,'meta','owner'),{email:ME});
+  await FB.setDoc(FB.doc(DB,'team',ME),{name:nm,role:'owner'});
+  const L=localData();
+  if(L&&L.set&&SETK.some(k=>k!=='war'&&L.set[k])){const x=Object.fromEntries(SETK.map(k=>[k,k==='war'?+L.set.war||0:S(L.set[k])]));await FB.setDoc(FB.doc(DB,'meta','settings'),x)}
+  ROLE='owner';start();
+ }catch(e){unbusy(b);gErr('#oErr',e&&e.code==='permission-denied'?'Someone else already set up this Call Diary as owner.':authMsg(e))}
+}
+function stop(){
+ UNS.forEach(f=>{try{f()}catch(e){}});UNS=[];READY=false;setReady=false;ROLE='';TEAM={};
+ D.calls=[];D.amc=[];syncC.clear();syncA.clear();syncS='';
+}
+/* keep the same objects (open sheets hold them), take the server's values */
+function mergeIn(list,snap,cl,map){
+ const old=new Map(list.map(x=>[x.id,x])),out=[];map.clear();
+ snap.forEach(d=>{const x=cl(Object.assign({},d.data(),{id:d.id})),o=old.get(d.id);if(o){Object.assign(o,x);out.push(o)}else out.push(x);map.set(d.id,x.u)});
+ return out;
+}
+function start(){
+ gate.hidden=true;READY=false;render();
+ const fail=err=>{if(err&&err.code==='permission-denied'){stop();whoAmI()}else toast('Sync problem: '+((err&&err.code)||'unknown'))};
+ const on=(q,fn)=>UNS.push(FB.onSnapshot(q,fn,fail));
+ on(FB.collection(DB,'team'),s=>{TEAM={};s.forEach(d=>{const x=d.data();TEAM[d.id]={name:S(x.name)||d.id.split('@')[0],role:x.role==='owner'?'owner':'eng'}});refresh()});
+ on(FB.doc(DB,'meta','settings'),d=>{const x=d.data()||{};SETK.forEach(k=>{if(x[k]!=null)D.set[k]=k==='war'?+x[k]||0:S(x[k])});syncS=setJ();setReady=true;refresh()});
+ on(ROLE==='owner'?FB.collection(DB,'calls'):FB.query(FB.collection(DB,'calls'),FB.where('eng','==',ME)),s=>{
+  const firstLoad=!READY;D.calls=mergeIn(D.calls,s,clean,syncC);READY=true;refresh();if(firstLoad)assignNos()});
+ on(FB.collection(DB,'amc'),s=>{D.amc=mergeIn(D.amc,s,cleanA,syncA);refresh()});
+}
+/* send what changed (by the "u" time stamp) to the server; Firestore queues it while offline */
+function sync(){
+ if(!DB||!READY)return;
+ const w=p=>p.catch(e=>{toast(e&&e.code==='permission-denied'?'Not allowed: only the owner can do that.':'Could not save to the server ('+((e&&e.code)||'error')+')')});
+ const seen=new Set();
+ D.calls.forEach(c=>{seen.add(c.id);if(!c.eng)c.eng=ME;if(syncC.get(c.id)!==c.u){syncC.set(c.id,c.u);w(FB.setDoc(FB.doc(DB,'calls',c.id),clean(c)))}});
+ [...syncC.keys()].forEach(id=>{if(!seen.has(id)){syncC.delete(id);w(FB.deleteDoc(FB.doc(DB,'calls',id)))}});
+ const sa=new Set();
+ D.amc.forEach(a=>{sa.add(a.id);if(syncA.get(a.id)!==a.u){syncA.set(a.id,a.u);w(FB.setDoc(FB.doc(DB,'amc',a.id),cleanA(a)))}});
+ [...syncA.keys()].forEach(id=>{if(!sa.has(id)){syncA.delete(id);w(FB.deleteDoc(FB.doc(DB,'amc',id)))}});
+ if(ROLE==='owner'&&setReady&&setJ()!==syncS){syncS=setJ();w(FB.setDoc(FB.doc(DB,'meta','settings'),setO()))}
+}
+/* SR numbers come from one counter on the server, so two phones never give the same number.
+   A call saved offline shows "New" until the phone is online again. */
+async function assignNos(){
+ if(numbering||!DB||!READY||!navigator.onLine)return;numbering=true;
+ try{
+  for(const c0 of D.calls.filter(c=>!c.no&&(ROLE==='owner'||c.eng===ME))){
+   const no=await FB.runTransaction(DB,async tx=>{const r=FB.doc(DB,'meta','counter'),d=await tx.get(r),s=Math.max(1000,d.exists()?+d.data().seq||0:0)+1;tx.set(r,{seq:s});return s});
+   const c=byId(c0.id);if(c&&!c.no){c.no=no;c.u=Date.now();save()}
+  }
+ }catch(e){}finally{numbering=false;refresh()}
+}
+
+/* team: the owner adds engineers (a login is made for them) and removes them */
+function teamSheet(){
+ const ks=Object.keys(TEAM).sort((a,b)=>(TEAM[b].role==='owner')-(TEAM[a].role==='owner')||TEAM[a].name.localeCompare(TEAM[b].name));
+ mini(head('Team')+`<div class="sb"><p class="lede" style="margin-top:12px">Each engineer signs in on his own phone with the email and password you set here, and sees only the calls you give him.</p>
+ ${ks.map(k=>`<div class="mem"><div><b>${esc(TEAM[k].name)}</b><span>${esc(k)} · ${TEAM[k].role==='owner'?'Owner':'Engineer'} · ${pl(openOf(k),'open call')}</span></div>${TEAM[k].role==='owner'?'':`<button type="button" class="ghost sm danger" data-rm="${esc(k)}">Remove</button>`}</div>`).join('')}
+ <h3 class="sub">Add an engineer</h3>
+ <label>Name<input id="tN" maxlength="40" autocomplete="off"></label>
+ <label>Email (he signs in with this)<input id="tE" type="email" inputmode="email" autocomplete="off"></label>
+ <label>Password for him (at least 6 letters)<input id="tP" autocomplete="off"></label>
+ <p class="err" id="tErr" hidden></p>
+ <div class="btns"><button type="button" class="pri" data-add>Add engineer</button></div>
+ <p class="small">Then send him the app link, his email and password on WhatsApp. He can set his own password with "Forgot password?" on the sign-in screen.</p></div>`,
+ e=>{if(e.type!=='click')return;
+  const r=e.target.closest('[data-rm]');
+  if(r){const k=r.dataset.rm,nm=nameOf(k),o=openOf(k);return ask(`Remove ${esc(nm)} from the team? He will not see any calls after this.${o?` His ${pl(o,'open call')} stay; open each one and choose another engineer.`:''}`,'Remove',()=>FB.deleteDoc(FB.doc(DB,'team',k)).then(()=>toast(nm+' removed')).catch(er=>toast(authMsg(er))))}
+  const a=e.target.closest('[data-add]');if(a)addEng(a);
+ });
+}
+async function addEng(b){
+ const nm=$('#tN').value.trim(),em=$('#tE').value.trim().toLowerCase(),pw=$('#tP').value;
+ if(!nm||!em)return gErr('#tErr','Type his name and email.');
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return gErr('#tErr','This email address is not valid.');
+ if(TEAM[em])return gErr('#tErr','This email is already in the team.');
+ if(pw.length<6)return gErr('#tErr','The password must be at least 6 letters.');
+ if(!navigator.onLine)return gErr('#tErr','Adding a person needs internet.');
+ busy(b,'Adding…');gErr('#tErr','');
+ let made=true;const a2=FB.initializeApp(cfgClean(),'add'+Date.now());
+ try{
+  const au2=FB.initializeAuth(a2,{persistence:FB.inMemoryPersistence});
+  if(emu)FB.connectAuthEmulator(au2,'http://'+emu+':9099',{disableWarnings:true});
+  try{await FB.createUserWithEmailAndPassword(au2,em,pw)}catch(e){if(e&&e.code==='auth/email-already-in-use')made=false;else throw e}
+  await FB.setDoc(FB.doc(DB,'team',em),{name:nm,role:'eng'});
+  toast(made?`${nm} added. Send him the link, email and password.`:`${nm} added. This email already had a login, so he uses his old password or "Forgot password?".`);
+  teamSheet();
+ }catch(e){unbusy(b);gErr('#tErr',authMsg(e))}
+ finally{FB.deleteApp(a2).catch(()=>{})}
+}
+
+/* upload the calls this phone saved before team mode */
+function localData(){const L=load();return L&&Array.isArray(L.calls)?L:null}
+function localLeft(){if(LL===null){const L=localData();LL=L&&!L.mig?L.calls.filter(c=>c&&c.id&&!c.demo).length:0}return LL}
+function migSheet(){
+ const L=localData();if(!L)return;
+ const cs=L.calls.filter(c=>c&&c.id&&!c.demo).map(clean),as=(Array.isArray(L.amc)?L.amc:[]).filter(a=>a&&a.id&&!a.demo).map(cleanA);
+ const st=L.set||{},nMe=cs.filter(c=>c.who!=='friend').length,nFr=cs.length-nMe,eng=Object.keys(TEAM).find(k=>TEAM[k].role!=='owner')||ME;
+ const opts=sel=>Object.keys(TEAM).map(k=>`<option value="${esc(k)}"${k===sel?' selected':''}>${esc(TEAM[k].name)}</option>`).join('');
+ mini(head('Upload calls from this phone')+`<div class="sb"><p class="lede" style="margin-top:12px">${pl(cs.length,'call')}${as.length?' and '+pl(as.length,'AMC contract'):''} were saved on this phone before team mode. Upload them so they are safe on the server and in the team's reports.</p>
+ ${nMe?`<label>Calls marked "${esc(st.me||'Me')}" (${n(nMe)}) belong to<select id="mMe">${opts(ME)}</select></label>`:''}
+ ${nFr?`<label>Calls marked "${esc(st.friend||'Friend')}" (${n(nFr)}) belong to<select id="mFr">${opts(eng)}</select></label>`:''}
+ <p class="err" id="mErr" hidden></p>
+ <div class="btns"><button type="button" class="pri" data-mig>Upload now</button></div>
+ <p class="small">Call numbers stay the same; new calls continue from SR-1001 or above. Photos stay on this phone. A call that is already on the server is not doubled.</p></div>`,
+ e=>{if(e.type==='click'&&e.target.closest('[data-mig]'))migrate(e.target.closest('[data-mig]'),cs,as)});
+}
+async function migrate(b,cs,as){
+ if(!navigator.onLine)return gErr('#mErr','Uploading needs internet.');
+ const map={me:($('#mMe')||{}).value||ME,friend:($('#mFr')||{}).value||ME};
+ const C=cs.filter(c=>{const s=byId(c.id);return!s||c.u>s.u}),A=as.filter(a=>{const s=D.amc.find(x=>x.id===a.id);return!s||a.u>s.u});
+ const ops=[...C.map(c=>['calls',c.id,Object.assign(clean(c),{eng:map[c.who]||ME})]),...A.map(a=>['amc',a.id,cleanA(a)])];
+ busy(b,'Uploading…');
+ try{
+  for(let i=0;i<ops.length;i+=400){const B=FB.writeBatch(DB);ops.slice(i,i+400).forEach(([col,id,d])=>B.set(FB.doc(DB,col,id),d));await B.commit()}
+  const mx=Math.max(0,...cs.map(c=>c.no));
+  await FB.runTransaction(DB,async tx=>{const r=FB.doc(DB,'meta','counter'),d=await tx.get(r),cur=d.exists()?+d.data().seq||0:0;tx.set(r,{seq:Math.max(cur,mx,1000)})});
+  const L=localData();L.mig=today();localStorage.setItem(K,JSON.stringify(L));LL=0;
+  closeM();toast(`Uploaded ${pl(C.length,'call')}${A.length?' and '+pl(A.length,'AMC contract'):''}`);refresh();
+ }catch(e){unbusy(b);gErr('#mErr',authMsg(e))}
+}
+
+/* phone-only mode: connect this phone to a Firebase project */
+function linkSheet(){
+ mini(head('Connect to the team server')+`<div class="sb"><p class="lede" style="margin-top:12px">Paste the <b>firebaseConfig</b> from the Firebase console (Project settings → Your apps → Web app). This is needed only on this phone; when the config is put into the app link, the engineers just open the link.</p>
+ <textarea id="cfgT" rows="7" placeholder="const firebaseConfig = { apiKey: &quot;…&quot;, authDomain: …"></textarea>
+ <p class="err" id="cfgE" hidden>That does not look like a Firebase config. It needs apiKey, authDomain, projectId and appId.</p>
+ <div class="btns"><button type="button" class="pri" data-cfg>Connect</button></div>
+ <p class="small">The calls on this phone are kept. After you sign in as owner you can upload them to the server.</p></div>`,
+ e=>{if(e.type!=='click'||!e.target.closest('[data-cfg]'))return;
+  const t=$('#cfgT').value,o={};
+  ['apiKey','authDomain','projectId','storageBucket','messagingSenderId','appId','measurementId'].forEach(k=>{const m=t.match(new RegExp('["\']?'+k+'["\']?\\s*:\\s*["\']([^"\']+)["\']'));if(m)o[k]=m[1]});
+  if(!o.apiKey||!o.authDomain||!o.projectId||!o.appId){$('#cfgE').hidden=false;return}
+  try{localStorage.setItem(KF,JSON.stringify(o))}catch(er){return toast('Could not save')}
+  location.reload();
+ });
+}
 
 /* ---------- events ---------- */
 $('#main').addEventListener('click',e=>{
@@ -906,12 +1233,12 @@ $('#main').addEventListener('click',e=>{
   if(k==='st')stSheet(c);
   if(k==='pay')paySheet(c);
   if(k==='bill')billSheet(c);
-  if(k==='done')change(c,()=>setSt(c,'done'),`#${n(c.no)} ${c.name}: done`);
+  if(k==='done')markDone(c);
   return}
  const aa=e.target.closest('[data-aact]');
  if(aa){const k=aa.dataset.aact,el=aa.closest('[data-amc]'),am=el&&D.amc.find(x=>x.id===el.dataset.amc);
   if(k==='new')amcSheet(null);
-  if(k==='edit'&&am)amcSheet(am);
+  if(k==='edit'&&am){if(isOwn())amcSheet(am);else toast('Only the owner can change AMC contracts')}
   if(k==='visit'&&am){amcFor=am.id;openForm(null,{name:am.name,phone:am.phone,area:am.area,addr:am.addr,prob:'AMC visit'+(am.note?': '+am.note:''),charge:0,amc:true})}
   return}
  const f=e.target.closest('[data-pf]');if(f){pf=f.dataset.pf;render();return}
@@ -928,6 +1255,7 @@ $('#notes').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if
  if(k==='bk')backup();
  if(k==='parts'){pf='parts';go('pending')}
  if(k==='amc'){sq='';go('search')}
+ if(k==='mig')migSheet();
  if(k==='inst'&&bip){bip.prompt();bip=null;notes()}});
 $('#addBtn').onclick=()=>{amcFor=null;openForm(null)};
 $('#setBtn').onclick=setSheet;
@@ -939,7 +1267,7 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;notes()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&fOv.hidden&&mOv.hidden&&tab!=='search')render()});
 tab=location.hash.slice(1)||'today';
 render();
-setTimeout(phGc,4000);
+if(CLOUD)boot();else setTimeout(phGc,4000);
 try{if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 }
 </script>

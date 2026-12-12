@@ -1,7 +1,7 @@
 // Call Diary: offline support. App files are served network-first (so updates show
 // up straight away) and fall back to the cached copy when there is no internet.
-const C = 'call-diary-v4';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './lib/jspdf.umd.min.js'];
+const C = 'call-diary-v5';
+const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './lib/jspdf.umd.min.js', './lib/firebase.js', './firebase-config.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
