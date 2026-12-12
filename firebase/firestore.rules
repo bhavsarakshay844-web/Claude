@@ -30,10 +30,15 @@ service cloud.firestore {
       allow write: if isOwner();
     }
 
+    // Only an owner (admin) marks a call Done, cancels it or reopens it.
+    function closed(st) { return st == 'done' || st == 'cancel'; }
+    function newSt() { return request.resource.data.get('st', 'new'); }
+    function oldSt() { return resource.data.get('st', 'new'); }
+    function stOk() { return newSt() == oldSt() || !(closed(newSt()) || closed(oldSt())); }
     match /calls/{id} {
       allow read: if isOwner() || (isEng() && resource.data.eng == em());
-      allow create: if isOwner() || (isEng() && request.resource.data.eng == em());
-      allow update: if isOwner() || (isEng() && resource.data.eng == em() && request.resource.data.eng == em());
+      allow create: if isOwner() || (isEng() && request.resource.data.eng == em() && !closed(newSt()));
+      allow update: if isOwner() || (isEng() && resource.data.eng == em() && request.resource.data.eng == em() && stOk());
       allow delete: if isOwner();
     }
 

@@ -9,8 +9,10 @@ The app lives in [`call-diary/`](call-diary/). It is a single HTML file. Two lib
 
 | Part | What it does |
 |---|---|
-| **Call entry** | Name, mobile, address, area, machine (computer/laptop/printer/other), brand and model, problem, date, and whether the call is yours or your friend's |
-| **Status** | New, Pending, Waiting for part, Done, Cancelled. Tap the status on a card to change it, or tap "Done" |
+| **Call entry** | "New call" only registers the call: name, mobile, address, area, machine (desktop/laptop/All-in-One/printer/monitor/other), brand and model, problem, visit date, and who it is given to. Everything else happens on the call page, step by step |
+| **Call page and steps** | Tap a call to open it. A step bar shows where it is (Registered → Visit → Waiting for part → Work finished → Done) and the "Next step" buttons show only what can happen now: start the visit (repair at the customer's place or take the machine to the shop), part needed, part arrived, finish the work, cancel with a reason. "Edit" changes only the details. Every call keeps a **history** of who did what and when |
+| **Machine pickup** | Taking a machine to the shop records the date, a checklist for that machine type (e.g. desktop: SMPS, motherboard, RAM, SSD/HDD, graphics card…; laptop: RAM, SSD, battery, charger, screen…; printer: cartridges, drum, cables…), its condition, and the **customer's signature at pickup**. A pickup receipt PDF can be sent on WhatsApp as proof if there is a dispute later |
+| **Finishing and Done** | "Finish work" records the charge, money received, warranty, after photos and the **customer's signature** (at drop-off the customer also confirms the machine came back with everything listed). Only the admin can mark a call Done, cancel it or reopen it; an engineer's finished call waits as "Work finished" until the admin marks it Done |
 | **Today's work** | Today's calls grouped **by area**. Every call has **Call** and **WhatsApp** buttons |
 | **Old pending calls** | Calls older than 7 days turn yellow, older than 30 days turn red. A big count is always at the top, e.g. "8 calls pending, 2 older than a month". You can set a "next visit" date |
 | **Customer history** | Type a mobile number (or its last 4-5 digits) to see all of that customer's calls, total received and money due. Entering a known number on a new call fills in the name and address |
@@ -24,7 +26,7 @@ The app lives in [`call-diary/`](call-diary/). It is a single HTML file. Two lib
 | **Cash / UPI, Map, Excel** | Payments are recorded as cash or UPI. Every call has a Google Maps button. Download all calls, or one month, as a CSV file for Excel or Google Sheets |
 | **More reports** | This week, average days to finish a call, calls by area, pending work per person, and a "do you need more people?" check over the last 3 months |
 | **Backup** | Send a backup file to WhatsApp or Drive and restore it later. Restoring your friend's backup merges their calls into yours |
-| **Customer signature** | "Done" opens a signature box: the customer signs with a finger as proof the work is done (or tap Skip). The signature is shown on the call and printed on the PDF bill |
+| **Customer signature** | Signatures at pickup and at finish (or drop-off) are shown on the call and printed on the pickup receipt and the PDF bill |
 | **Team mode (Firebase)** | Optional. All calls live on a server, so a lost phone loses nothing. The owner signs in and adds engineers (name, email, password). Each engineer signs in on his own phone and sees **only his own calls**; the owner sees everything, gives each call to an engineer (new calls go by default to the engineer with the fewest open calls) and sees each person's work in Reports. Call numbers come from the server (SR-1001, SR-1002, …). Works offline and syncs when the internet is back. Calls saved on the phone before team mode can be uploaded in one tap |
 
 The first time you open it, **sample data** shows how the app works. Remove it with "Remove sample" before adding your own calls.
