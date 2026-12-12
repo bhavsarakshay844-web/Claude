@@ -19,6 +19,8 @@ The app lives in [`call-diary/`](call-diary/). It is a single HTML file with no 
 | **WhatsApp bill and reminder** | "Bill" on a completed call sends a neat bill on WhatsApp (service charge, parts, total, paid, due, warranty, your UPI ID). In Money, "Remind" sends a polite payment reminder |
 | **Parts and profit** | Add parts to a call: name, supplier, your cost, customer price, expected date, arrived. Late parts are flagged. When every part has arrived, a "Waiting for part" call moves back to Pending. Reports show parts cost and profit |
 | **Warranty and AMC** | Set a warranty (30 days to 1 year) on each call. A returning customer's number shows "Under warranty till…". AMC contracts with regular visits: the app reminds you when a visit is due or a contract ends within 30 days, and "Renew" sends a WhatsApp message |
+| **PDF bill** | "Bill" on a completed call makes a PDF bill on the phone (shop name, address, GSTIN, items, total, paid, due, warranty, UPI ID) and opens the share menu to send it on WhatsApp. A plain WhatsApp text bill is still there as a fallback |
+| **Work photos** | Before and after photos on every call, as proof of the work. Photos are shrunk to save space and stay on the phone (they are not in the backup file) |
 | **Cash / UPI, Map, Excel** | Payments are recorded as cash or UPI. Every call has a Google Maps button. Download all calls, or one month, as a CSV file for Excel or Google Sheets |
 | **More reports** | This week, average days to finish a call, calls by area, pending work per person, and a "do you need more people?" check over the last 3 months |
 | **Backup** | Send a backup file to WhatsApp or Drive and restore it later. Restoring your friend's backup merges their calls into yours |
