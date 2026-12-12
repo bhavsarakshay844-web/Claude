@@ -342,6 +342,9 @@ const clean=c=>({id:S(c.id),no:+c.no||0,phone:S(c.phone),name:S(c.name),addr:S(c
  log:(Array.isArray(c.log)?c.log:[]).filter(x=>x&&x.a).slice(-200).map(x=>({t:+x.t||0,by:S(x.by),a:S(x.a)}))});
 const cleanA=a=>({id:S(a.id),name:S(a.name),phone:S(a.phone),area:S(a.area).trim(),addr:S(a.addr),start:RD.test(a.start)?a.start:today(),
  end:RD.test(a.end)?a.end:addM(today(),12),every:Math.max(0,Math.round(+a.every||0)),last:RD.test(a.last)?a.last:'',amount:Math.max(0,+a.amount||0),note:S(a.note),u:+a.u||0,demo:!!a.demo});
+const cleanG=g=>({id:S(g.id),no:+g.no||0,name:S(g.name),phone:S(g.phone),area:S(g.area),mach:MK.includes(g.mach)?g.mach:'other',model:S(g.model),prob:S(g.prob),
+ date:RD.test(g.date)?g.date:'',st:SK.includes(g.st)?g.st:'new',eng:S(g.eng),who:g.who==='friend'?'friend':'me',bill:Math.max(0,+g.bill||0),got:Math.max(0,+g.got||0),
+ r:S(g.r),at:RD.test(g.at)?g.at:today(),by:S(g.by),t:+g.t||0,u:+g.u||0});
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
 /* storage: phone-only mode keeps everything in localStorage; team mode (Firebase) keeps it on the server */
@@ -354,12 +357,13 @@ function save(){
 }
 let D=CLOUD?null:load();
 const first=!CLOUD&&(!D||!Array.isArray(D.calls));
-if(CLOUD){D={v:2,seq:0,calls:[],amc:[],set:{},bk:''};try{D.bk=JSON.parse(localStorage.getItem(KC)||'{}').bk||''}catch(e){}}
-else if(first)D={v:2,seq:0,calls:[],amc:[],set:{},bk:''};
+if(CLOUD){D={v:2,seq:0,calls:[],amc:[],gone:[],set:{},bk:''};try{D.bk=JSON.parse(localStorage.getItem(KC)||'{}').bk||''}catch(e){}}
+else if(first)D={v:2,seq:0,calls:[],amc:[],gone:[],set:{},bk:''};
 D.set=Object.assign({me:'Me',friend:'Friend',shop:'',sphone:'',upi:'',war:0,addr:'',gst:''},D.set||{});
 if(D.set.me==='मी')D.set.me='Me';if(D.set.friend==='मित्र')D.set.friend='Friend';
 D.calls=D.calls.filter(c=>c&&c.id).map(clean);
 D.amc=(Array.isArray(D.amc)?D.amc:[]).filter(a=>a&&a.id).map(cleanA);
+D.gone=(Array.isArray(D.gone)?D.gone:[]).filter(g=>g&&g.id).map(cleanG);
 if(first){demo();save()}
 /* team mode state */
 let ME='',ROLE='',TEAM={},READY=!CLOUD;
@@ -463,7 +467,12 @@ function bill(c){
  L.push('','Thank you!');
  return L.join('\n');
 }
-const msgHi=c=>`Hello ${c.name}, this is about the service call for your ${machTxt(c)}.${sig()}`;
+const DW=new Intl.DateTimeFormat('en-IN',{weekday:'short',day:'numeric',month:'short'});
+const msgHi=c=>{const L=[`Hello ${c.name},`,`This is about the service call for your ${machTxt(c)}${c.no?`, call no. ${tk(c)}`:''}.`];
+ if(['new','pending','parts'].includes(c.st)&&!(c.pick&&!c.drop)){
+  if(c.fu)L.push(`Visit date: ${c.fu===today()?'today, ':c.fu===addD(today(),1)?'tomorrow, ':''}${DW.format(pdate(c.fu))}.`);
+  L.push(c.fu?'Please tell us the time when you are available on that day.':'Please tell us the day and time when you are available.')}
+ if(D.set.shop)L.push(`– ${D.set.shop}`);return L.join('\n')};
 const msgDue=c=>`Hello ${c.name}, a gentle reminder that ${rs(bal(c))} is pending for the ${machTxt(c)} service (call ${tk(c)}, ${fd(c.date)}).${D.set.upi?`\nUPI: ${D.set.upi}`:''}\nThank you${sig()}`;
 const waLink=(ph,txt)=>`https://wa.me/${p10(ph)?wa(ph):''}?text=${encodeURIComponent(txt)}`;
 
@@ -597,6 +606,7 @@ function vReport(){
  <div class="tb"><table><thead><tr><th>Person</th><th class="num">In</th><th class="num">Done</th><th class="num">Pending now</th><th class="num">Earnings</th></tr></thead><tbody>${per.map(r=>`<tr><td>${esc(r[0])}</td><td class="num">${n(r[1])}</td><td class="num">${n(r[2])}</td><td class="num">${n(r[3])}</td><td class="num">${rs(r[4])}</td></tr>`).join('')}</tbody></table></div>`:''}
  ${isOwn()?`<h3 class="sub">Do you need more people?</h3>
  <div class="tb"><table><thead><tr><th>Month</th><th class="num">Calls in</th><th class="num">Completed</th></tr></thead><tbody>${M.map(([m,a,b])=>`<tr><td>${DM.format(pdate(m+'-01'))}</td><td class="num">${n(a)}</td><td class="num">${n(b)}</td></tr>`).join('')}</tbody></table></div>${verdict}`:''}
+ ${isOwn()?(()=>{const X=D.gone.filter(g=>inM(g.at)).sort((x,y)=>y.t-x.t);return `<h3 class="sub">Deleted calls: ${n(X.length)}</h3>${X.length?`<p class="small">Deleted this month, not counted above.</p><div class="tb"><table><thead><tr><th>Deleted</th><th>Call</th><th>Customer</th><th>Reason</th><th>By</th></tr></thead><tbody>${X.map(g=>`<tr><td>${fd(g.at)}</td><td>${tk(g)}<br><span class="small">${MACH[g.mach]}${g.date?' · '+fd(g.date):''}</span></td><td>${esc(g.name||'No name')}${g.phone?`<br><span class="small">${esc(g.phone)}</span>`:''}</td><td>${esc(g.r)}</td><td>${esc(g.by)}</td></tr>`).join('')}</tbody></table></div>`:empty('No call deleted this month.')}`})():''}
  <h3 class="sub">Calls by machine</h3>${bars(MK.map(k=>[MACH[k],G.filter(c=>c.mach===k).length]))}
  <h3 class="sub">Calls by area</h3>${areas.length?bars(areas):empty('No calls this month.')}
  <h3 class="sub">Day by day</h3>${days.length?`<div class="tb"><table><thead><tr><th>Date</th><th class="num">In</th><th class="num">Done</th><th class="num">Earnings</th></tr></thead><tbody>${days.map(d=>`<tr><td>${fd(d)}</td><td class="num">${n(day[d].g)}</td><td class="num">${n(day[d].d)}</td><td class="num">${rs(day[d].e)}<i class="ub" style="width:${day[d].e/mx*100}%"></i></td></tr>`).join('')}</tbody></table></div>`:empty('Nothing recorded this month.')}`;
@@ -663,8 +673,8 @@ mOv.addEventListener('input',e=>mH&&mH(e));
 const head=t=>`<div class="sh"><h2>${t}</h2><button type="button" class="ib" data-close aria-label="Close">${ic('x')}</button></div>`;
 const radios=(name,list)=>list.map(([v,l,i])=>`<label><input type="radio" name="${name}" value="${esc(v)}"><span>${i?ic(i):''}${esc(l)}</span></label>`).join('');
 
-function snapAll(){return JSON.stringify({c:D.calls,a:D.amc})}
-function restore(s){const x=JSON.parse(s);D.calls=x.c.map(clean);D.amc=x.a.map(cleanA);save();render()}
+function snapAll(){return JSON.stringify({c:D.calls,a:D.amc,g:D.gone})}
+function restore(s){const x=JSON.parse(s);D.calls=x.c.map(clean);D.amc=x.a.map(cleanA);D.gone=(x.g||[]).map(cleanG);save();render()}
 function change(c,fn,msg){
  const snap=snapAll();fn();if(c)c.u=Date.now();save();closeM();render();
  toast(msg,()=>restore(snap));
@@ -805,7 +815,7 @@ function amcSheet(a){
 function rmDemo(){change(null,()=>{D.calls=D.calls.filter(c=>!c.demo);D.amc=D.amc.filter(a=>!a.demo);if(!D.calls.length)D.seq=0},'Sample data removed')}
 
 /* ---------- files: backup and Excel ---------- */
-function bkText(){return JSON.stringify({app:'call-diary',v:2,at:today(),seq:D.seq,calls:D.calls,amc:D.amc})}
+function bkText(){return JSON.stringify({app:'call-diary',v:2,at:today(),seq:D.seq,calls:D.calls,amc:D.amc,gone:D.gone})}
 function marked(){D.bk=today();save();notes()}
 /* inside the Android app (APK) there is no browser download or web share: save the file and open the phone's share menu */
 const NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()&&Capacitor.Plugins&&Capacitor.Plugins.Share);
@@ -836,7 +846,9 @@ function importText(txt){
  const m=new Map(D.calls.map(c=>[c.id,c])),ma=new Map(D.amc.map(a=>[a.id,a]));let add=0,upd=0;
  x.calls.forEach(r=>{if(!r||!r.id)return;const c=clean(r),o=m.get(c.id);if(!o){m.set(c.id,c);add++}else if(c.u>o.u){m.set(c.id,c);upd++}});
  (Array.isArray(x.amc)?x.amc:[]).forEach(r=>{if(!r||!r.id)return;const a=cleanA(r),o=ma.get(a.id);if(!o||a.u>o.u)ma.set(a.id,a)});
- change(null,()=>{D.calls=[...m.values()];D.amc=[...ma.values()];D.seq=Math.max(D.seq||0,+x.seq||0,...D.calls.map(c=>c.no))},`Imported ${n(add)} new and ${n(upd)} updated calls`);
+ const mg=new Map(D.gone.map(g=>[g.id,g]));(Array.isArray(x.gone)?x.gone:[]).forEach(r=>{if(r&&r.id&&!mg.has(r.id))mg.set(r.id,cleanG(r))});
+ [...mg.keys()].forEach(id=>m.delete(id));
+ change(null,()=>{D.gone=[...mg.values()];D.calls=[...m.values()];D.amc=[...ma.values()];D.seq=Math.max(D.seq||0,+x.seq||0,...D.calls.map(c=>c.no))},`Imported ${n(add)} new and ${n(upd)} updated calls`);
 }
 function csv(calls,name){
  const H=['No','Call date','Customer','Mobile','Area','Address','Machine','Model','Problem','Status','Whose call','Next visit','Done date','Service charge','Parts price','Total bill','Parts cost','Received','Cash','UPI','Due','Warranty till','Parts','Picked up','Returned','Customer signed','Notes'];
@@ -896,7 +908,7 @@ function setSheet(){
   if(b.id==='bkPaste')importText($('#bkTxt').value);
   if(b.id==='csvAll')csv(D.calls,'call-diary-all-'+today());
   if(b.id==='demoX')rmDemo();
-  if(b.id==='wipe')ask('Delete all calls and AMC contracts for good? Have you taken a backup first?','Delete',()=>change(null,()=>{D.calls=[];D.amc=[];D.seq=0;setTimeout(phGc,7000)},'All data deleted'));
+  if(b.id==='wipe')ask('Delete all calls and AMC contracts for good? Have you taken a backup first?','Delete',()=>change(null,()=>{D.calls=[];D.amc=[];D.gone=[];D.seq=0;setTimeout(phGc,7000)},'All data deleted'));
   if(b.id==='out')ask('Sign out from this phone?','Sign out',()=>FB.signOut(AU));
   if(b.id==='teamB')teamSheet();
   if(b.id==='migB')migSheet();
@@ -964,7 +976,7 @@ frm.addEventListener('submit',e=>{
  if(CLOUD&&isNew)assignNos();
  if(!isNew&&byId(c.id))callView(byId(c.id));
 });
-$('#delBtn').onclick=()=>{const c=ed;ask(`Delete call ${tk(c)} ${esc(c.name)}?`,'Delete',()=>{fOv.hidden=true;change(null,()=>{D.calls=D.calls.filter(x=>x!==c)},'Call deleted')})};
+$('#delBtn').onclick=()=>{const c=ed;fOv.hidden=true;delSheet(c)};
 
 /* ---------- one call: its stage, the next steps, pickup and delivery proof, history ---------- */
 const meName=()=>CLOUD?nameOf(ME):D.set.me;
@@ -1015,6 +1027,7 @@ function callView(c){
  if(b>0&&c.st!=='cancel'&&c.st!=='done')next+=btn('pay','Got paid ('+rs(b)+' due)');
  if(b>0&&c.st==='done')next+=btn('pay','Got paid ('+rs(b)+' due)');
  if(o&&A)next+=btn('cancel','Cancel call','ghost danger');
+ if(A)next+=btn('del','Delete call','ghost danger');
  const parts=c.parts.length?`<h3 class="sub">Parts</h3>${c.parts.map((p,i)=>`<div class="mem"><div><b>${esc(p.name||'Part')}</b><span>${[p.from,p.price?'price '+rs(p.price):'',p.cost?'cost '+rs(p.cost):'',p.got?'arrived':p.eta?'expected '+fd(p.eta):''].filter(Boolean).map(esc).join(' · ')}</span></div>${p.got?'<span class="tag ok">Arrived</span>':o?`<button type="button" class="ghost sm" data-cv="got" data-i="${i}">Part arrived</button>`:''}</div>`).join('')}`:'';
  const pk=c.pick?`<h3 class="sub">Taken to shop · ${fd(c.pick.d)}</h3><div class="box"><dl class="chk2">${c.pick.items.map(x=>`<dt>${esc(x.l)}</dt><dd>${esc(x.v)}</dd>`).join('')}</dl>${c.pick.cond?`<p class="small"><b>Condition:</b> ${esc(c.pick.cond)}</p>`:''}
   <p class="small">Picked up by ${esc(c.pick.by)}. ${c.pick.sig?'Customer signature at pickup:':'No customer signature.'}</p>${sigImg(c.pick.sig,'Pickup signature')}
@@ -1050,6 +1063,7 @@ function callView(c){
   if(k==='back')act(c,()=>{c.st='pending';logA(c,'Sent back: work not finished')},'Sent back to Pending');
   if(k==='reopen')act(c,()=>{setSt(c,'pending');c.cr='';logA(c,'Reopened')},'Call reopened');
   if(k==='cancel')cancelSheet(c);
+  if(k==='del')delSheet(c);
   if(k==='bill')billSheet(c);
   if(k==='pay')paySheet(c,true);
   if(k==='rcpt')sharePdf(()=>pickupPdf(c),`Pickup-${tkr(c)}-${fileName(c)}.pdf`,`Pickup receipt ${tk(c)}`,true);
@@ -1172,9 +1186,26 @@ function cancelSheet(c){
   act(c,()=>{setSt(c,'cancel');c.cr=v;logA(c,'Cancelled: '+v)},'Call cancelled')});
 }
 
+/* deleting needs a reason; a short record stays for the Reports page */
+function delSheet(c){
+ if(!isOwn())return toast('Only the admin can delete a call');
+ const R=['Duplicate entry','Wrong entry','Test call','Customer asked to remove'];
+ mini(head('Delete call · '+esc(c.name||''))+`<div class="sb"><p class="lede" style="margin-top:12px">${tk(c)} · ${esc(c.name||'No name')}${c.phone?' · '+esc(c.phone):''}<br>The call is removed from all lists. It is shown under "Deleted calls" in Reports with the reason. To keep it in the counts, use "Cancel call" instead.</p>
+ <p class="lede">Why is it being deleted?</p>
+ <div class="fl wrap">${R.map(r=>`<button type="button" data-r="${esc(r)}">${esc(r)}</button>`).join('')}</div>
+ <label>Reason<input id="dlR" maxlength="200"></label><p class="err" id="dlE" hidden>Write why the call is being deleted.</p>
+ <div class="row2"><button type="button" class="ghost" style="flex:1" data-back>Back</button><button type="button" class="pri red" data-save>Delete call</button></div></div>`,
+ e=>{if(e.type!=='click')return;const r=e.target.closest('[data-r]');if(r){$('#dlR').value=r.dataset.r;return}
+  if(e.target.closest('[data-back]'))return callView(c);if(!e.target.closest('[data-save]'))return;
+  const v=$('#dlR').value.trim();if(v.length<3){$('#dlE').hidden=false;return}
+  const g=cleanG({id:c.id,no:c.no,name:c.name,phone:c.phone,area:c.area,mach:c.mach,model:c.model,prob:c.prob,date:c.date,st:c.st,eng:c.eng,who:c.who,
+   bill:total(c),got:paid(c),r:v,at:today(),by:meName(),t:Date.now(),u:Date.now()});
+  change(null,()=>{D.calls=D.calls.filter(x=>x!==c);D.gone=D.gone.filter(x=>x.id!==g.id).concat(g)},`Call ${tk(c)} deleted`)});
+}
+
 /* ---------- team mode: Firebase sign-in, sync, ticket numbers, team, upload ---------- */
 let APP=null,AU=null,DB=null,UNS=[],numbering=false,setReady=false,LL=null,emu='';
-const syncC=new Map(),syncA=new Map(),SETK=['shop','sphone','upi','addr','gst','war'];
+const syncC=new Map(),syncA=new Map(),syncG=new Map(),SETK=['shop','sphone','upi','addr','gst','war'];
 let syncS='';
 const setO=()=>Object.fromEntries(SETK.map(k=>[k,k==='war'?+D.set.war||0:S(D.set[k])])),setJ=()=>JSON.stringify(setO());
 const cfgClean=()=>{const o=Object.assign({},CFG);delete o._emu;return o};
@@ -1280,7 +1311,7 @@ async function becomeOwner(b){
 }
 function stop(){
  UNS.forEach(f=>{try{f()}catch(e){}});UNS=[];READY=false;setReady=false;ROLE='';TEAM={};
- D.calls=[];D.amc=[];syncC.clear();syncA.clear();syncS='';
+ D.calls=[];D.amc=[];D.gone=[];syncC.clear();syncA.clear();syncG.clear();syncS='';
 }
 /* keep the same objects (open sheets hold them), take the server's values */
 function mergeIn(list,snap,cl,map){
@@ -1297,6 +1328,7 @@ function start(){
  on(ROLE==='owner'?FB.collection(DB,'calls'):FB.query(FB.collection(DB,'calls'),FB.where('eng','==',ME)),s=>{
   const firstLoad=!READY;D.calls=mergeIn(D.calls,s,clean,syncC);READY=true;refresh();if(firstLoad)assignNos()});
  on(FB.collection(DB,'amc'),s=>{D.amc=mergeIn(D.amc,s,cleanA,syncA);refresh()});
+ if(ROLE==='owner')on(FB.collection(DB,'deleted'),s=>{D.gone=mergeIn(D.gone,s,cleanG,syncG);refresh()});
 }
 /* send what changed (by the "u" time stamp) to the server; Firestore queues it while offline */
 function sync(){
@@ -1308,6 +1340,9 @@ function sync(){
  const sa=new Set();
  D.amc.forEach(a=>{sa.add(a.id);if(syncA.get(a.id)!==a.u){syncA.set(a.id,a.u);w(FB.setDoc(FB.doc(DB,'amc',a.id),cleanA(a)))}});
  [...syncA.keys()].forEach(id=>{if(!sa.has(id)){syncA.delete(id);w(FB.deleteDoc(FB.doc(DB,'amc',id)))}});
+ if(ROLE==='owner'){const sg=new Set();
+  D.gone.forEach(g=>{sg.add(g.id);if(syncG.get(g.id)!==g.u){syncG.set(g.id,g.u);w(FB.setDoc(FB.doc(DB,'deleted',g.id),cleanG(g)))}});
+  [...syncG.keys()].forEach(id=>{if(!sg.has(id)){syncG.delete(id);w(FB.deleteDoc(FB.doc(DB,'deleted',id)))}})}
  if(ROLE==='owner'&&setReady&&setJ()!==syncS){syncS=setJ();w(FB.setDoc(FB.doc(DB,'meta','settings'),setO()))}
 }
 /* SR numbers come from one counter on the server, so two phones never give the same number.
@@ -1453,7 +1488,7 @@ if(NATIVE&&Capacitor.Plugins.App)Capacitor.Plugins.App.addListener('backButton',
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;notes()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&fOv.hidden&&mOv.hidden&&tab!=='search')render()});
 /* new version on the server: reload once, so the phone app never keeps an old page */
-const APPV='9';
+const APPV='10';
 async function chkV(){try{if(!navigator.onLine)return;const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
  if(!/^\d+$/.test(v)||v===APPV||sessionStorage.getItem('cdV')===v)return;if(!fOv.hidden||!mOv.hidden)return;sessionStorage.setItem('cdV',v);location.reload()}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkV()});
