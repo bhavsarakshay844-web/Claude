@@ -1004,7 +1004,8 @@ function setSheet(){
  ${own?`<h3 class="sub">Customer app: GS TechCare</h3><p class="small" style="margin:0">Customers book a service in GS TechCare and see its progress, the engineer's name and the bill. Share the link, or print the QR poster for the shop and bills. Android customers can also install it as an app.</p>
  <p class="small" style="overflow-wrap:anywhere">${esc(custUrl())}</p>
  <div class="btns"><button type="button" class="pri" id="cuReq">Customer requests${D.req.filter(r=>r.st==='new').length?' ('+D.req.filter(r=>r.st==='new').length+' new)':''}</button><button type="button" class="ghost" id="cuWa">Send link on WhatsApp</button><button type="button" class="ghost" id="cuCopy">Copy link</button><button type="button" class="ghost" id="cuQr">QR poster (PDF)</button></div>
- <p class="small">Customers see the shop name, phone, address, map link, email and GSTIN from "Your business" below in their app.</p>`:''}`:'';
+ ${(()=>{const miss=[['shop','shop name'],['sphone','phone'],['addr','address'],['sloc','Google Maps link'],['email','email']].filter(([k])=>!String(D.set[k]||'').trim()).map(x=>x[1]);
+ return miss.length?`<p class="hint">Customers cannot see your <b>${miss.join(', ')}</b> yet. Fill ${miss.length>1?'them':'it'} in under "Your business" below; GS TechCare shows ${miss.length>1?'them':'it'} at once.</p>`:'<p class="small">GS TechCare shows your shop name, phone, address with directions, email and GSTIN from "Your business" below.</p>'})()}`:''}`:'';
  const biz=own?`<h3 class="sub"${CLOUD?'':' style="margin-top:12px"'}>Your business (shown on bills${CLOUD?' and in GS TechCare':''})</h3>
  <label>Shop / business name<input id="sShop" value="${esc(D.set.shop)}" maxlength="60" placeholder="e.g. Sai Computer Services"></label>
  <div class="two"><label>Shop phone<input id="sSph" type="tel" value="${esc(D.set.sphone)}" maxlength="16"></label><label>UPI ID<input id="sUpi" value="${esc(D.set.upi)}" maxlength="60" placeholder="name@okaxis"></label></div>
@@ -1846,7 +1847,7 @@ if(NATIVE&&Capacitor.Plugins.App)Capacitor.Plugins.App.addListener('backButton',
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;notes()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&fOv.hidden&&mOv.hidden&&tab!=='search')render()});
 /* new version on the server: reload once, so the phone app never keeps an old page */
-const APPV='16';
+const APPV='17';
 /* asks the server for its version; if it is newer, reloads from a fresh address (no cache can serve the old page).
    Tries again a minute later if the reload still got the old copy, up to 4 times per app session. */
 async function chkV(force){try{
@@ -1861,7 +1862,7 @@ async function chkV(force){try{
  if(force)toast('Updating to version '+v+'…');
  try{const g=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(g)await g.update()}catch(e){}
  location.replace(location.pathname+'?v='+v+location.hash)}catch(e){}}
-if(/[?&]v=\d+/.test(location.search))history.replaceState(null,'',location.pathname+location.hash);
+if(/[?&]v=\d+/.test(location.search)){history.replaceState(null,'',location.pathname+location.hash);setTimeout(()=>toast('App updated to version '+APPV),1200)}
 setInterval(()=>{if(!document.hidden)chkV()},300000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkV()});
 if(NATIVE&&Capacitor.Plugins.App)Capacitor.Plugins.App.addListener('resume',chkV);
