@@ -25,7 +25,13 @@ service cloud.firestore {
     match /meta/settings { allow read: if member(); allow write: if isOwner(); }
     // shop name, phone, address and UPI for the customer page: anyone may read
     match /meta/public { allow read: if true; allow write: if isOwner(); }
-    match /meta/counter  { allow read, write: if member(); }
+    // one running case number for Call Diary and GS TechCare; a customer may only take the next one
+    match /meta/counter  {
+      allow read, write: if member();
+      allow get: if cust();
+      allow create: if cust() && request.resource.data.keys().hasOnly(['seq']) && request.resource.data.seq == 1;
+      allow update: if cust() && request.resource.data.keys().hasOnly(['seq']) && request.resource.data.seq == resource.data.seq + 1;
+    }
 
     match /team/{email} {
       allow read: if member() || (signedIn() && email == em());
@@ -52,14 +58,17 @@ service cloud.firestore {
     function photoOk(l, i) { return l.size() <= i || (l[i] is string && l[i].size() < 240000); }
     function reqOk() {
       let r = request.resource.data;
-      return r.keys().hasOnly(['id', 'uid', 'name', 'phone', 'addr', 'loc', 'mach', 'model', 'prob', 'tags', 'day', 'slot', 'photos', 'its', 'st', 't', 'u'])
+      return r.keys().hasOnly(['id', 'uid', 'name', 'phone', 'addr', 'loc', 'mach', 'model', 'prob', 'tags', 'day', 'slot', 'photos', 'its', 'no', 'nd', 'st', 't', 'u'])
         && r.uid == request.auth.uid && r.st == 'new' && r.name is string && r.name.size() > 0 && r.name.size() <= 80
         && r.phone is string && r.phone.size() >= 10 && r.phone.size() <= 16
         && str(r, 'addr', 300) && str(r, 'loc', 600) && str(r, 'mach', 20) && str(r, 'model', 80) && str(r, 'prob', 500)
         && str(r, 'day', 10) && str(r, 'slot', 20) && (!('tags' in r) || (r.tags is list && r.tags.size() <= 8))
         && (!('photos' in r) || (r.photos is list && r.photos.size() <= 4 && photoOk(r.photos, 0) && photoOk(r.photos, 1)
              && photoOk(r.photos, 2) && photoOk(r.photos, 3)))
-        && (!('its' in r) || (r.its is list && r.its.size() <= 20));
+        && (!('its' in r) || (r.its is list && r.its.size() <= 20))
+        && (!('no' in r) || (r.no is int && str(r, 'nd', 10)
+             && getAfter(/databases/$(database)/documents/meta/counter).data.seq == r.no
+             && (!exists(/databases/$(database)/documents/meta/counter) || get(/databases/$(database)/documents/meta/counter).data.seq == r.no - 1)));
     }
     function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
     function rateOk() { let x = request.resource.data.rate; return x is map && x.s is int && x.s >= 1 && x.s <= 5 && str(x, 'txt', 300); }

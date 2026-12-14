@@ -224,7 +224,9 @@ const fd=s=>s?(s===today()?'Today, ':s===addD(today(),1)?'Tomorrow, ':'')+DF.for
 const fdl=s=>{const t=fd(s);return t.startsWith('Today')||t.startsWith('Tomorrow')?t[0].toLowerCase()+t.slice(1):t};
 const rs=n=>'₹'+Math.round(+n||0).toLocaleString('en-IN');
 const p10=s=>{const d=String(s||'').replace(/\D/g,'');return d.length>=10?d.slice(-10):d};
-const ref=r=>r.cs&&r.cs.no?r.cs.no:'Ref '+String(r.id).slice(-5).toUpperCase();
+/* case number: GS + date the case was raised (DDMMYYYY) + _ + one running serial shared by Call Diary and GS TechCare, e.g. GS14122026_13 */
+const cid=(no,d)=>'GS'+(/^\d{4}-\d\d-\d\d$/.test(d||'')?d.slice(8,10)+d.slice(5,7)+d.slice(0,4):'')+'_'+no;
+const ref=r=>r.cs&&r.cs.no?r.cs.no:r.no?cid(r.no,r.nd):'Ref '+String(r.id).slice(-5).toUpperCase();
 const RD=/^\d{4}-\d{2}-\d{2}$/;
 const okLoc=v=>{const m=String(v||'').match(/https?:\/\/[^\s"'<>]+/);if(!m)return'';try{const u=new URL(m[0]);const h=u.hostname.toLowerCase();
  if(!(h==='maps.app.goo.gl'||(h==='goo.gl'&&u.pathname.startsWith('/maps'))||/^maps\.google\.[a-z.]+$/.test(h)||(/^(www\.)?google\.[a-z.]+$/.test(h)&&u.pathname.startsWith('/maps'))))return'';
@@ -232,7 +234,7 @@ const okLoc=v=>{const m=String(v||'').match(/https?:\/\/[^\s"'<>]+/);if(!m)retur
 let tt=0;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3500)}
 
 /* ---------- Firebase ---------- */
-const APPV='7';
+const APPV='8';
 const CFG=window.FBCFG;let APP=null,AU=null,DB=null,USER=null,unsub=null;
 let SHOP={shop:'',sphone:'',addr:'',upi:'',sloc:'',email:'',gst:''},REQ=[],ready=false;
 function start(){
@@ -379,7 +381,11 @@ $('#f').addEventListener('submit',async e=>{
   const r={id,uid,name:v('name'),phone:ph,addr:v('addr'),loc,mach,model:v('model'),prob:v('prob'),tags:[...tags],day:v('day'),slot,photos,st:'new',t:now,u:now};
   if(ext.length)r.its=[{m:mach,model:r.model,tags:r.tags,prob:r.prob},...ext.map(x=>({m:x.m,model:x.model.trim(),tags:[...x.tags],prob:x.prob.trim()}))];
   const what=r.its?r.its.length+' machines':MACH[mach].toLowerCase()+(r.model?' ('+r.model+')':'');
-  await Promise.race([FB.setDoc(FB.doc(DB,'requests',id),r),new Promise((_,rej)=>setTimeout(()=>rej(new Error('slow')),20000))]);
+  /* take the next case number from the shop's counter and save the request in one step */
+  const send=async()=>{try{await FB.runTransaction(DB,async tx=>{const cr=FB.doc(DB,'meta','counter'),d=await tx.get(cr),no=(d.exists()?+d.data().seq||0:0)+1;
+    tx.set(cr,{seq:no});r.no=no;r.nd=today();tx.set(FB.doc(DB,'requests',id),r)})}
+   catch(err){if(err&&err.message==='slow')throw err;delete r.no;delete r.nd;await FB.setDoc(FB.doc(DB,'requests',id),r)}};
+  await Promise.race([send(),new Promise((_,rej)=>setTimeout(()=>rej(new Error('slow')),20000))]);
   try{localStorage.setItem(SAVE,JSON.stringify({name:r.name,phone:v('phone'),addr:r.addr,loc:r.loc}))}catch(err){}
   const p=p10(SHOP.sphone),wa=p.length===10?`https://wa.me/91${p}?text=${encodeURIComponent(`Hello, I have booked a service for my ${what} (${ref(r)}). Name: ${r.name}.`)}`:'';
   $('#f').hidden=true;

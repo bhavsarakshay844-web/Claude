@@ -404,7 +404,7 @@ const cleanIt=(x,i)=>{const m=MK.includes(x.mach)?x.mach:'other',cf={};(CFGF[m]|
   st:['ok','nr'].includes(x.st)?x.st:'',chg:Math.max(0,Math.round(+x.chg||0)),pk:!!x.pk,acc:S(x.acc).slice(0,200),cond:S(x.cond).slice(0,200),back:RD.test(x.back)?x.back:''}};
 const cleanIts=c=>{const L=(Array.isArray(c.its)?c.its:[]).filter(x=>x&&typeof x==='object').slice(0,60).map(cleanIt);
  return L.length?L:[cleanIt({id:'m1',mach:c.mach,model:c.model,prob:c.prob},0)]};
-const clean0=c=>({id:S(c.id),no:+c.no||0,phone:S(c.phone),name:S(c.name),addr:S(c.addr),loc:okLoc(c.loc),area:S(c.area).trim(),
+const clean0=c=>({id:S(c.id),no:+c.no||0,nd:RD.test(c.nd)?c.nd:'',phone:S(c.phone),name:S(c.name),addr:S(c.addr),loc:okLoc(c.loc),area:S(c.area).trim(),
  mach:MK.includes(c.mach)?c.mach:'other',model:S(c.model),prob:S(c.prob),date:RD.test(c.date)?c.date:today(),
  fu:RD.test(c.fu)?c.fu:'',who:c.who==='friend'?'friend':'me',st:SK.includes(c.st)?c.st:'new',charge:Math.max(0,+c.charge||0),
  pay:Array.isArray(c.pay)?c.pay.filter(p=>p&&RD.test(p.d)).map(p=>({a:+p.a||0,d:p.d,m:p.m==='upi'?'upi':'cash'})):[],
@@ -426,7 +426,7 @@ const cleanK=k=>{const ph=p10(k.phone);return{id:ph,name:S(k.name).trim(),phone:
 const cleanR=r=>({id:S(r.id),name:S(r.name),phone:S(r.phone),addr:S(r.addr),loc:okLoc(r.loc),mach:MK.includes(r.mach)?r.mach:'other',model:S(r.model),prob:S(r.prob),
  tags:(Array.isArray(r.tags)?r.tags:[]).map(S).slice(0,8),day:RD.test(r.day)?r.day:'',slot:S(r.slot),photos:(Array.isArray(r.photos)?r.photos:[]).filter(x=>typeof x==='string'&&x.startsWith('data:image/')).slice(0,4),
  its:(Array.isArray(r.its)?r.its:[]).filter(x=>x&&typeof x==='object').slice(0,20).map(x=>({m:MK.includes(x.m)?x.m:'other',model:S(x.model).slice(0,80),prob:[...(Array.isArray(x.tags)?x.tags:[]).map(S),S(x.prob)].filter(Boolean).join(', ').slice(0,500)})),
- st:['new','accepted','rejected','cancelled'].includes(r.st)?r.st:'new',rr:S(r.rr),callId:S(r.callId),t:+r.t||0,u:+r.u||0,
+ no:+r.no||0,nd:RD.test(r.nd)?r.nd:'',st:['new','accepted','rejected','cancelled'].includes(r.st)?r.st:'new',rr:S(r.rr),callId:S(r.callId),t:+r.t||0,u:+r.u||0,
  rate:r.rate&&+r.rate.s>=1?{s:Math.min(5,Math.round(+r.rate.s)),txt:S(r.rate.txt),t:+r.rate.t||0}:null});
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
@@ -524,7 +524,9 @@ function people(){
  D.calls.forEach(c=>{if(c.eng&&!ks.includes(c.eng))ks.push(c.eng)});
  return ks.map(k=>[k,nameOf(k)]);
 }
-const tk=c=>c.no?(CLOUD?'SR-'+c.no:'#'+n(c.no)):'New',tkr=c=>c.no?(CLOUD?'SR-':'')+c.no:'new';
+/* case number: GS + date the case was raised (DDMMYYYY) + _ + one running serial shared by Call Diary and GS TechCare, e.g. GS14122026_13 */
+const cid=(no,d)=>'GS'+(/^\d{4}-\d\d-\d\d$/.test(d||'')?d.slice(8,10)+d.slice(5,7)+d.slice(0,4):'')+'_'+no;
+const tk=c=>c.no?cid(c.no,c.nd||c.date):'New',tkr=c=>c.no?cid(c.no,c.nd||c.date):'new';
 const warTill=c=>c.st==='done'&&c.war&&c.doneAt?addD(c.doneAt,c.war):'';
 const waitPart=c=>isOpen(c)?c.parts.filter(p=>!p.got):[];
 const todayList=()=>D.calls.filter(c=>isOpen(c)&&c.st!=='ready'&&(!c.fu||c.fu<=today()));
@@ -661,7 +663,7 @@ function sRes(){
  if(ck&&!dir.some(d=>d.key===ck))ck='';
  $('#q').closest('.sbar').classList.toggle('dv',cv==='cust'&&!!ck);
  if(cv==='hist'){
-  const L=D.calls.filter(c=>(sf==='all'||c.st===sf)&&(!q||(qd.length>=3&&digits(c.phone).includes(qd))||[c.name,c.area,c.prob,c.addr,c.phone,...c.its.map(i=>i.model+' '+i.sn),...c.parts.map(p=>p.name)].join(' ').toLowerCase().includes(q)))
+  const L=D.calls.filter(c=>(sf==='all'||c.st===sf)&&(!q||(qd.length>=3&&digits(c.phone).includes(qd))||[c.name,c.area,c.prob,c.addr,c.phone,tk(c),...c.its.map(i=>i.model+' '+i.sn),...c.parts.map(p=>p.name)].join(' ').toLowerCase().includes(q)))
    .sort((x,y)=>y.date.localeCompare(x.date)||y.no-x.no);
   box.innerHTML=`<div class="fl">${[['all','All'],...Object.entries(ST)].map(([k,v])=>`<button type="button" data-sf="${k}" class="${sf===k?'on':''}">${v}</button>`).join('')}</div>
   <p class="lede">${pl(L.length,'call')}${q?' found':''}, newest first.${L.length>60?' Search by name or number to find older calls.':''}</p>${L.slice(0,60).map(c=>card(c)).join('')||empty(q?'No call found. Try the last 4-5 digits of the number.':'No calls yet.')}`;
@@ -1267,6 +1269,7 @@ frm.addEventListener('submit',e=>{
  else{const ch=[];if(key(c)!==oldKey)ch.push('given to '+who(c));if(c.fu!==oldFu)ch.push(c.fu?'visit date '+fd(c.fu):'visit date cleared');logA(c,'Details edited'+(ch.length?': '+ch.join(', '):''))}
  const fromReq=isNew&&reqFor?reqFor:null;reqFor=null;
  let rPh=[];if(fromReq){c.req=fromReq;logA(c,'Booked online by the customer');const rq=D.req.find(x=>x.id===fromReq);
+  if(rq&&isNew&&rq.no&&!c.no){c.no=rq.no;c.nd=rq.nd||c.date}
   if(rq&&isNew)rPh=rq.photos.map(d=>({id:uid(),k:'cust',d:today(),by:ME,data:d}));c.photos=(c.photos||[]).concat(rPh.map(({data,...x})=>x))}
  if(!isNew){const cc=clean(c);Object.assign(c,{its:cc.its,mach:cc.mach,model:cc.model,prob:cc.prob})}
  if(isNew)D.calls.push(clean(c));
@@ -1716,7 +1719,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-rph]');if(
 function reqSheet(){
  const N=D.req.filter(r=>r.st==='new'),H=D.req.filter(r=>r.st!=='new').sort((a,b)=>b.u-a.u).slice(0,8);
  const card=r=>{const prev=D.calls.filter(c=>p10(c.phone)===p10(r.phone)).length;const ph=p10(r.phone);
-  return `<div class="rqc"><div class="rqh"><b>${esc(r.name)}</b><span class="small">${esc(r.phone)} · ${(a=>a>1?ageTxt(a)+' ago':ageTxt(a))(dd(ymd(new Date(r.t)),today()))}</span></div>
+  return `<div class="rqc"><div class="rqh"><b>${esc(r.name)}${r.no?` · ${cid(r.no,r.nd)}`:''}</b><span class="small">${esc(r.phone)} · ${(a=>a>1?ageTxt(a)+' ago':ageTxt(a))(dd(ymd(new Date(r.t)),today()))}</span></div>
   ${r.its.length>1?`<p><b>${pl(r.its.length,'machine')}</b></p><ol class="rqm">${r.its.map(x=>`<li>${ic(x.m)}<span><b>${MACH[x.m]}${x.model?' · '+esc(x.model):''}</b>${x.prob?`<small>${esc(x.prob)}</small>`:''}</span></li>`).join('')}</ol>`
    :`<p><b>${ic(r.mach)} ${MACH[r.mach]}${r.model?' · '+esc(r.model):''}</b></p><p>${esc([...r.tags,r.prob].filter(Boolean).join(', '))}</p>`}
   ${r.addr?`<p class="small">${esc(r.addr)}</p>`:''}${r.loc?`<p class="small"><a href="${esc(r.loc)}" target="_blank" rel="noopener">${ic('map')} Location on Google Maps</a></p>`:''}
@@ -1921,14 +1924,14 @@ function sync(){
  if(ROLE==='owner'&&setReady&&pubReady&&pubJ()!==pubS){pubS=pubJ();w(FB.setDoc(FB.doc(DB,'meta','public'),pubO()))}
  if(ROLE==='owner'&&setReady&&setJ()!==syncS){syncS=setJ();w(FB.setDoc(FB.doc(DB,'meta','settings'),setO()))}
 }
-/* SR numbers come from one counter on the server, so two phones never give the same number.
+/* case numbers come from one counter on the server, so two phones never give the same number.
    A call saved offline shows "New" until the phone is online again. */
 async function assignNos(){
  if(numbering||!DB||!READY||!navigator.onLine)return;numbering=true;
  try{
   for(const c0 of D.calls.filter(c=>!c.no&&(ROLE==='owner'||c.eng===ME))){
-   const no=await FB.runTransaction(DB,async tx=>{const r=FB.doc(DB,'meta','counter'),d=await tx.get(r),s=Math.max(1000,d.exists()?+d.data().seq||0:0)+1;tx.set(r,{seq:s});return s});
-   const c=byId(c0.id);if(c&&!c.no){c.no=no;c.u=Date.now();save()}
+   const no=await FB.runTransaction(DB,async tx=>{const r=FB.doc(DB,'meta','counter'),d=await tx.get(r),s=Math.max(0,d.exists()?+d.data().seq||0:0)+1;tx.set(r,{seq:s});return s});
+   const c=byId(c0.id);if(c&&!c.no){c.no=no;c.nd=c.date;c.u=Date.now();save()}
   }
  }catch(e){}finally{numbering=false;refresh()}
 }
@@ -1984,7 +1987,7 @@ function migSheet(){
  ${nFr?`<label>Calls marked "${esc(st.friend||'Friend')}" (${n(nFr)}) belong to<select id="mFr">${opts(eng)}</select></label>`:''}
  <p class="err" id="mErr" hidden></p>
  <div class="btns"><button type="button" class="pri" data-mig>Upload now</button></div>
- <p class="small">Call numbers stay the same; new calls continue from SR-1001 or above. Photos stay on this phone. A call that is already on the server is not doubled.</p></div>`,
+ <p class="small">Case numbers stay the same; new cases continue after the highest one. Photos stay on this phone. A call that is already on the server is not doubled.</p></div>`,
  e=>{if(e.type==='click'&&e.target.closest('[data-mig]'))migrate(e.target.closest('[data-mig]'),cs,as)});
 }
 async function migrate(b,cs,as){
@@ -1996,7 +1999,7 @@ async function migrate(b,cs,as){
  try{
   for(let i=0;i<ops.length;i+=400){const B=FB.writeBatch(DB);ops.slice(i,i+400).forEach(([col,id,d])=>B.set(FB.doc(DB,col,id),d));await B.commit()}
   const mx=Math.max(0,...cs.map(c=>c.no));
-  await FB.runTransaction(DB,async tx=>{const r=FB.doc(DB,'meta','counter'),d=await tx.get(r),cur=d.exists()?+d.data().seq||0:0;tx.set(r,{seq:Math.max(cur,mx,1000)})});
+  await FB.runTransaction(DB,async tx=>{const r=FB.doc(DB,'meta','counter'),d=await tx.get(r),cur=d.exists()?+d.data().seq||0:0;tx.set(r,{seq:Math.max(cur,mx)})});
   const L=localData();L.mig=today();localStorage.setItem(K,JSON.stringify(L));LL=0;
   closeM();toast(`Uploaded ${pl(C.length,'call')}${A.length?' and '+pl(A.length,'AMC contract'):''}`);refresh();
  }catch(e){unbusy(b);gErr('#mErr',authMsg(e))}
@@ -2071,7 +2074,7 @@ if(NATIVE&&Capacitor.Plugins.App)Capacitor.Plugins.App.addListener('backButton',
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;notes()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&fOv.hidden&&mOv.hidden&&tab!=='search')render()});
 /* new version on the server: reload once, so the phone app never keeps an old page */
-const APPV='19';
+const APPV='20';
 /* asks the server for its version; if it is newer, reloads from a fresh address (no cache can serve the old page).
    Tries again a minute later if the reload still got the old copy, up to 4 times per app session. */
 async function chkV(force){try{
