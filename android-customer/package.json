@@ -1,0 +1,16 @@
+{
+  "name": "gs-techcare-android",
+  "private": true,
+  "description": "Android app (APK) for GS TechCare, the customer side of Call Diary. It opens the live customer page, so updates arrive without reinstalling.",
+  "scripts": {
+    "sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.2.0",
+    "@capacitor/app": "9.0.2",
+    "@capacitor/core": "9.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.2.0"
+  }
+}

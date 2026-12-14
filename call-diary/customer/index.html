@@ -3,23 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Book a service</title>
-<meta name="description" content="Book a computer, laptop or printer service and follow your request.">
-<meta name="theme-color" content="#2348d4">
+<title>GS TechCare</title>
+<meta name="description" content="GS TechCare: book a computer, laptop or printer service at your doorstep and follow it live.">
+<meta name="theme-color" content="#0f1f52">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Book service">
+<meta name="apple-mobile-web-app-title" content="GS TechCare">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="../icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="../icon-192.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;700;800&display=swap">
 <style>
-/* The customer's side of Call Diary: book a service, then follow it. Same cobalt band and warm paper as the staff app,
-   fewer choices, bigger words. One 560px column; two tabs: Book a service / My requests. */
-:root{--bg:#f1efe9;--card:#fff;--ink:#16181f;--mute:#5a5e6b;--line:#e0dcd2;--brand:#2348d4;--b2:#2348d4;--soft:#e6ebff;--chip:#f1efe9;--ok:#157a43;--okbg:#e2f5ea;--bad:#c0392b;--badbg:#ffe4e0;--ybg:#fff4c7;--ybd:#e2b714;--star:#f2a900}
-@media(prefers-color-scheme:dark){:root{--bg:#0e1015;--card:#191c24;--ink:#eceef4;--mute:#9da3b1;--line:#2b2f3a;--b2:#8ea6ff;--soft:#222c55;--chip:#232733;--ok:#5fd394;--okbg:#14301f;--bad:#ff8a7a;--badbg:#3b1714;--ybg:#352b0b;--ybd:#a8850f}}
+/* GS TechCare: the customer's app for GS Technologies. Deep navy and gold (the staff app, Call Diary, is cobalt and yellow),
+   calm white cards on warm paper, big type. Four places at the bottom: Home, Book, My requests, Contact. */
+:root{--bg:#f3f1ec;--card:#fff;--ink:#141a2e;--mute:#5b6175;--line:#e2ded4;--brand:#14286b;--b2:#1d3a96;--navy:#0f1f52;--gold:#d9a640;--gold2:#f3d27e;--goldbg:#fbf1d9;--soft:#e8ecf8;
+ --ok:#157a43;--okbg:#e2f5ea;--bad:#c0392b;--badbg:#ffe4e0;--ybg:#fff4c7;--star:#e0a526}
+@media(prefers-color-scheme:dark){:root{--bg:#0c1020;--card:#161b2e;--ink:#edf0f7;--mute:#a0a7ba;--line:#2a3047;--brand:#3d5bd0;--b2:#9fb2ff;--soft:#1f2747;--goldbg:#3a2f14;
+ --ok:#5fd394;--okbg:#14301f;--bad:#ff8a7a;--badbg:#3b1714;--ybg:#352b0b}}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
@@ -28,19 +30,28 @@ button{font:inherit;color:inherit;cursor:pointer}
 a{color:var(--b2)}
 svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .in{max-width:560px;margin:0 auto}
-header{background:#2348d4;color:#fff;padding:calc(env(safe-area-inset-top) + 14px) 16px 0}
-header h1{font-size:22px;font-weight:800;margin:0;line-height:1.2}
-header p{margin:2px 0 0;opacity:.9;font-size:14px}
-.hb{display:flex;gap:8px;margin:12px 0 0}
-.hb a{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:42px;border-radius:12px;background:rgba(255,255,255,.16);color:#fff;text-decoration:none;font-weight:700;font-size:15px}
-.tabs{display:flex;gap:4px;margin-top:14px}
-.tabs button{flex:1;border:0;background:transparent;color:#fff;opacity:.8;font-weight:700;padding:10px 4px 12px;border-bottom:3px solid transparent;font-size:16px}
-.tabs button[aria-selected=true]{opacity:1;border-color:#fff}
-.tabs b{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#fff;color:#2348d4;font-size:13px;margin-left:6px}
-main{padding:14px 16px calc(env(safe-area-inset-bottom) + 40px)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 12px}
-h2{font-size:19px;margin:4px 0 10px;font-weight:800}
+header{background:linear-gradient(135deg,#1b347f,#0a1538);color:#fff;padding:calc(env(safe-area-inset-top) + 14px) 16px 16px;position:relative}
+header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--gold),var(--gold2),var(--gold))}
+.brand{display:flex;align-items:center;gap:12px}
+.brand img{width:48px;height:48px;border-radius:12px;flex:none;box-shadow:0 2px 10px rgba(0,0,0,.3)}
+.brand h1{font-size:23px;font-weight:800;margin:0;line-height:1.1;letter-spacing:.2px}
+.brand h1 b{color:var(--gold2);font-weight:800}
+.brand p{margin:2px 0 0;font-size:13px;opacity:.85}
+.hq{margin-left:auto;display:flex;gap:8px}
+.hq a{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.12);display:grid;place-items:center;color:#fff}
+main{padding:16px 16px calc(env(safe-area-inset-bottom) + 96px)}
+nav.bn{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -4px 20px rgba(15,31,82,.08)}
+nav.bn .in{display:flex}
+nav.bn button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 2px 8px;font-size:13px;font-weight:700;color:var(--mute);position:relative}
+nav.bn button svg{width:24px;height:24px}
+nav.bn button[aria-current=page]{color:var(--brand)}
+nav.bn button[aria-current=page]::before{content:"";position:absolute;top:0;left:28%;right:28%;height:3px;border-radius:0 0 3px 3px;background:var(--gold)}
+@media(prefers-color-scheme:dark){nav.bn button[aria-current=page]{color:var(--b2)}}
+nav.bn b{position:absolute;top:4px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--gold);color:#141a2e;font-size:11px;display:grid;place-items:center}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:0 0 14px}
+h2{font-size:20px;margin:4px 0 10px;font-weight:800}
 h3{font-size:16px;margin:16px 0 6px;font-weight:800}
+.sec{font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:22px 0 10px}
 label{display:block;font-weight:600;font-size:15px;margin:12px 0 0;color:var(--mute)}
 label .opt{font-weight:400}
 input,textarea,select{display:block;width:100%;margin-top:4px;font:inherit;font-size:17px;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:11px 12px}
@@ -55,6 +66,7 @@ legend{font-weight:600;font-size:15px;color:var(--mute);padding:0}
 .row>*{flex:1}
 .btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-weight:700;font-size:16px;text-decoration:none;color:var(--ink)}
 .btn.pri{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.gold{background:linear-gradient(135deg,var(--gold2),var(--gold));border-color:var(--gold);color:#141a2e}
 .btn.big{width:100%;min-height:54px;font-size:18px;margin-top:18px}
 .btn.red{color:var(--bad)}
 .btn:disabled{opacity:.6}
@@ -64,7 +76,7 @@ legend{font-weight:600;font-size:15px;color:var(--mute);padding:0}
 .ph{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .ph div{position:relative}
 .ph img{width:84px;height:84px;object-fit:cover;border-radius:10px;border:1px solid var(--line);display:block}
-.ph button{position:absolute;top:-8px;right:-8px;width:28px;height:28px;border-radius:14px;border:0;background:#16181f;color:#fff;display:grid;place-items:center}
+.ph button{position:absolute;top:-8px;right:-8px;width:28px;height:28px;border-radius:14px;border:0;background:#141a2e;color:#fff;display:grid;place-items:center}
 .ph button svg{width:16px;height:16px}
 .rq h3{margin:0;font-size:17px;display:flex;align-items:center;gap:8px}
 .rq .ref{margin-left:auto;font-size:13px;font-weight:700;color:var(--mute);white-space:nowrap}
@@ -73,7 +85,7 @@ legend{font-weight:600;font-size:15px;color:var(--mute);padding:0}
 .steps{list-style:none;margin:12px 0 0;padding:0;display:flex;gap:4px}
 .steps li{flex:1;text-align:center;font-size:12px;font-weight:700;color:var(--mute);padding-top:8px;border-top:4px solid var(--line);line-height:1.2}
 .steps li.past{border-color:var(--brand);color:var(--ink)}
-.steps li.now{border-color:var(--brand);color:var(--b2)}
+.steps li.now{border-color:var(--gold);color:var(--ink)}
 dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:10px 0 0;font-size:15px}
 dt{color:var(--mute)}dd{margin:0;font-weight:600;overflow-wrap:anywhere}
 table{width:100%;border-collapse:collapse;font-size:15px;margin-top:6px}
@@ -85,24 +97,45 @@ tr.t td{font-weight:800;border-bottom:0}
 .stars button.on{color:var(--star);border-color:var(--star)}
 .shown{color:var(--star);font-size:20px;letter-spacing:2px}
 .empty{text-align:center;color:var(--mute);padding:30px 10px}
+/* home */
+.hero{background:linear-gradient(150deg,#1b347f 0%,#0f1f52 70%);color:#fff;border-radius:22px;padding:20px;margin:0 0 14px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-40px;top:-40px;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,rgba(243,210,126,.35),transparent 70%)}
+.hero h2{font-size:24px;line-height:1.2;margin:0 0 6px;position:relative}
+.hero p{margin:0;opacity:.9;position:relative}
+.hero .btn{position:relative;margin-top:16px}
+.act{display:flex;gap:12px;align-items:center;text-align:left;width:100%;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--gold);border-radius:16px;padding:12px 14px;margin:0 0 10px}
+.act .tx{flex:1}.act b{display:block}.act span{font-size:14px;color:var(--mute)}
+.act .i{width:28px;height:28px;color:var(--brand)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.grid button{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 6px;display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:700;font-size:14px;line-height:1.2;text-align:center}
+.grid button .i{width:30px;height:30px;color:var(--brand)}
+@media(prefers-color-scheme:dark){.grid button .i,.act .i{color:var(--b2)}}
+.why{display:grid;gap:10px}
+.why>div{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}.why>div>div{flex:1}
+.why .k{width:36px;height:36px;border-radius:10px;background:var(--goldbg);display:grid;place-items:center;flex:none;color:#8a6414}
+.why b{display:block}.why span{font-size:14px;color:var(--mute)}
+.inst{display:flex;gap:12px;align-items:center;background:var(--goldbg);border:1px solid var(--gold);border-radius:16px;padding:12px 14px;margin-top:14px}
+.inst img{width:44px;height:44px;border-radius:10px}.inst div{flex:1}.inst b{display:block}.inst span{font-size:14px;color:var(--mute)}
+.inst .btn{min-height:42px;font-size:15px}
+/* contact */
+.ct{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.ct:last-child{border-bottom:0}
+.ct .i{width:24px;height:24px;color:var(--brand)}.ct div{flex:1}.ct b{display:block}.ct span{color:var(--mute);font-size:14px}
+.ct .btn{min-height:40px;font-size:15px;flex:none}
 .foot{text-align:center;font-size:13px;color:var(--mute);margin-top:24px}
-#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);background:#16181f;color:#fff;padding:12px 16px;border-radius:12px;font-weight:600;max-width:calc(100% - 32px);z-index:9;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 86px);transform:translateX(-50%);background:#141a2e;color:#fff;padding:12px 16px;border-radius:12px;font-weight:600;max-width:calc(100% - 32px);z-index:9;box-shadow:0 6px 24px rgba(0,0,0,.25)}
 </style>
 </head>
 <body>
-<header><div class="in">
-  <h1 id="shop">Book a service</h1>
-  <p id="sub">Computer, laptop and printer repair</p>
-  <div class="hb" id="hb" hidden></div>
-  <div class="tabs" role="tablist">
-    <button type="button" role="tab" id="tBook" aria-selected="true">Book a service</button>
-    <button type="button" role="tab" id="tMine" aria-selected="false">My requests<b id="cnt" hidden></b></button>
-  </div>
+<header><div class="in brand">
+  <img src="icon-192.png" alt="">
+  <div><h1>GS <b>TechCare</b></h1><p id="sub">Computer · Laptop · Printer care</p></div>
+  <div class="hq" id="hq"></div>
 </div></header>
 <main class="in">
-  <section id="book">
+  <section id="home"></section>
+  <section id="book" hidden>
     <form id="f" class="card" novalidate>
-      <h2>Tell us about the problem</h2>
+      <h2>Book a service</h2>
       <label>Your name<input name="name" autocomplete="name" maxlength="80" required></label>
       <label>Mobile number<input name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="10 digit mobile number" required></label>
       <label>Address<textarea name="addr" rows="2" maxlength="300" autocomplete="street-address" placeholder="House / shop, street, area"></textarea></label>
@@ -127,8 +160,15 @@ tr.t td{font-weight:800;border-bottom:0}
     <div id="done" hidden></div>
   </section>
   <section id="mine" hidden></section>
+  <section id="contact" hidden></section>
   <p class="foot" id="foot"></p>
 </main>
+<nav class="bn" aria-label="Main"><div class="in">
+  <button type="button" data-tab="home" aria-current="page"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>Home</button>
+  <button type="button" data-tab="book"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>Book</button>
+  <button type="button" data-tab="mine"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v3H8z"/><rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 12h6M9 16h4"/></svg>My requests<b id="cnt" hidden></b></button>
+  <button type="button" data-tab="contact"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>Contact</button>
+</div></nav>
 <div id="toast" role="status" hidden></div>
 
 <script src="../firebase-config.js"></script>
@@ -194,13 +234,46 @@ function start(){
   unsub=FB.onSnapshot(FB.query(FB.collection(DB,'requests'),FB.where('uid','==',u.uid)),s=>{REQ=[];s.forEach(d=>REQ.push(Object.assign({},d.data(),{id:d.id})));REQ.sort((a,b)=>(b.t||0)-(a.t||0));ready=true;renderMine()},
    e=>{ready=true;renderMine()})});
 }
+const APK='https://github.com/bhavsarakshay844-web/Claude/releases/latest/download/GSTechCare.apk';
+const NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
+const ANDROID=/Android/i.test(navigator.userAgent),IOS=/iPhone|iPad|iPod/i.test(navigator.userAgent);
+const STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+let bip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;renderHome()});
+const waShop=t=>{const p=p10(SHOP.sphone);return p.length===10?`https://wa.me/91${p}${t?'?text='+encodeURIComponent(t):''}`:''};
+const mapsQ=()=>SHOP.addr?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([SHOP.shop,SHOP.addr].filter(Boolean).join(', ')):'';
 function shopUi(){
- const nm=SHOP.shop||'Book a service';$('#shop').textContent=nm;document.title=SHOP.shop?'Book a service · '+SHOP.shop:'Book a service';
- $('#sub').textContent=SHOP.shop?'Book a computer, laptop or printer service':'Computer, laptop and printer repair';
+ $('#sub').textContent=SHOP.shop?'by '+SHOP.shop:'Computer · Laptop · Printer care';
  const ph=p10(SHOP.sphone);
- $('#hb').innerHTML=ph.length===10?`<a href="tel:+91${ph}">${ic('phone')}Call us</a><a href="https://wa.me/91${ph}" target="_blank" rel="noopener">${ic('chat')}WhatsApp</a>`:'';
- $('#hb').hidden=ph.length!==10;
- $('#foot').textContent=[SHOP.shop,SHOP.addr,SHOP.sphone].filter(Boolean).join(' · ');
+ $('#hq').innerHTML=ph.length===10?`<a href="tel:+91${ph}" aria-label="Call us">${ic('phone')}</a><a href="${waShop()}" target="_blank" rel="noopener" aria-label="WhatsApp us">${ic('chat')}</a>`:'';
+ $('#foot').textContent=['GS TechCare',SHOP.shop,SHOP.sphone].filter(Boolean).join(' · ');
+ renderHome();renderContact();
+}
+const active=()=>REQ.filter(r=>r.st==='new'||(r.st==='accepted'&&!['done','cancel'].includes((r.cs||{}).st)));
+function renderHome(){
+ let me='';try{me=(JSON.parse(localStorage.getItem(SAVE)||'{}').name||'').split(' ')[0]}catch(e){}
+ const A=active();
+ const inst=NATIVE||STANDALONE?'':`<div class="inst"><img src="icon-192.png" alt=""><div><b>Get the GS TechCare app</b><span>${bip||!IOS?'Open it from your home screen, like any app.':'In Safari tap Share, then "Add to Home Screen".'}</span></div>${bip?'<button type="button" class="btn gold" id="instB">Install</button>':ANDROID?`<a class="btn gold" href="${APK}">Download</a>`:''}</div>`;
+ $('#home').innerHTML=`<div class="hero"><h2>${me?'Hello '+esc(me)+',<br>':''}Your computer, in expert hands.</h2>
+  <p>Doorstep service for desktops, laptops, printers and more. Book in a minute, follow every step live.</p>
+  <button type="button" class="btn gold big" data-go="book">Book a service</button></div>
+  ${A.length?`<p class="sec">Your active requests</p>${A.slice(0,3).map(r=>{const[k,t]=statusOf(r);return `<button type="button" class="act" data-go="mine">${ic(r.mach)}<span class="tx"><b>${esc(MACH[r.mach]||'Machine')}${r.model?' · '+esc(r.model):''}</b><span>${esc(t)}${r.st==='accepted'&&(r.cs||{}).eng?' · '+esc(r.cs.eng):''}</span></span><span class="ref">${esc(ref(r))}</span></button>`}).join('')}`:''}
+  <p class="sec">What do you need help with?</p>
+  <div class="grid">${Object.entries(MACH).map(([k,l])=>`<button type="button" data-bm="${k}">${ic(k)}${k==='other'?'Other / network':l}</button>`).join('')}</div>
+  <p class="sec">Why GS TechCare</p>
+  <div class="why">
+   <div><span class="k">${ic('map')}</span><div><b>At your doorstep</b><span>Our engineer comes to your home or office. Bigger repairs at our workshop.</span></div></div>
+   <div><span class="k"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span><div><b>Live status</b><span>See who is coming, when, and every step until it is done.</span></div></div>
+   <div><span class="k"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><div><b>Clear bill and warranty</b><span>Every part and charge listed. Machines taken to the shop are noted down and signed for.</span></div></div>
+  </div>${inst}`;
+}
+function renderContact(){
+ const ph=p10(SHOP.sphone),m=mapsQ();
+ $('#contact').innerHTML=`<div class="card"><h2>${esc(SHOP.shop||'GS TechCare')}</h2><p class="small" style="margin-top:-6px">Computer, laptop and printer service</p>
+  ${ph.length===10?`<div class="ct">${ic('phone')}<div><b>Call us</b><span>${esc(SHOP.sphone)}</span></div><a class="btn pri" href="tel:+91${ph}">Call</a></div>
+  <div class="ct">${ic('chat')}<div><b>WhatsApp</b><span>Send us a message or a photo</span></div><a class="btn" href="${waShop('Hello, I need help with my computer.')}" target="_blank" rel="noopener">Chat</a></div>`:''}
+  ${SHOP.addr?`<div class="ct">${ic('map')}<div><b>Visit our shop</b><span>${esc(SHOP.addr)}</span></div>${m?`<a class="btn" href="${m}" target="_blank" rel="noopener">Map</a>`:''}</div>`:''}
+  ${!ph&&!SHOP.addr?'<p class="small">Contact details will appear here soon.</p>':''}</div>
+  <div class="card"><h2>Share GS TechCare</h2><p class="small" style="margin-top:-6px">Know someone whose computer needs care? Send them this app.</p><button type="button" class="btn big" id="shareB" style="margin-top:12px">Share the app</button></div>`;
 }
 
 /* ---------- booking form ---------- */
@@ -322,7 +395,7 @@ function card(r){
 }
 function renderMine(){
  const n=REQ.filter(r=>r.st==='new'||(r.st==='accepted'&&!['done','cancel'].includes((r.cs||{}).st))).length;
- $('#cnt').textContent=n;$('#cnt').hidden=!n;
+ $('#cnt').textContent=n;$('#cnt').hidden=!n;renderHome();
  $('#mine').innerHTML=!ready?'<p class="empty">Loading…</p>':REQ.length?REQ.map(card).join('')
   :`<div class="empty"><p>No requests on this phone yet.</p><button type="button" class="btn pri" id="toBook">Book a service</button></div>`;
 }
@@ -338,16 +411,30 @@ $('#mine').addEventListener('click',async e=>{
   try{await FB.updateDoc(FB.doc(DB,'requests',id),{rate:{s,txt,t:Date.now()},u:Date.now()});toast('Thank you for the rating!')}catch(err){toast('Could not send the rating')}}
 });
 
-/* ---------- tabs ---------- */
-function tab(t){
- $('#book').hidden=t!=='book';$('#mine').hidden=t!=='mine';
- $('#tBook').setAttribute('aria-selected',t==='book');$('#tMine').setAttribute('aria-selected',t==='mine');
- if(t==='mine')renderMine();window.scrollTo(0,0);
+/* ---------- tabs: Home, Book, My requests, Contact (the phone's back button returns to Home) ---------- */
+const TABS=['home','book','mine','contact'];let cur='home';
+function tab(t,push){
+ if(!TABS.includes(t))t='home';cur=t;
+ TABS.forEach(k=>{$('#'+k).hidden=k!==t});
+ document.querySelectorAll('nav.bn button').forEach(b=>{if(b.dataset.tab===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+ if(t==='mine')renderMine();
+ if(push!==false&&location.hash!=='#'+t)history[t==='home'?'replaceState':'pushState'](null,'',t==='home'?location.pathname+location.search:'#'+t);
+ window.scrollTo(0,0);
 }
-$('#tBook').onclick=()=>tab('book');$('#tMine').onclick=()=>tab('mine');
+document.querySelector('nav.bn').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)tab(b.dataset.tab)});
+addEventListener('popstate',()=>tab(location.hash.slice(1)||'home',false));
+document.addEventListener('click',async e=>{
+ const g=e.target.closest('[data-go]');if(g)return tab(g.dataset.go);
+ const bm=e.target.closest('[data-bm]');if(bm){if($('#f').hidden){$('#done').hidden=true;$('#f').hidden=false;resetForm()}mach=bm.dataset.bm;tags.clear();chips();return tab('book')}
+ if(e.target.closest('#instB')&&bip){bip.prompt();try{await bip.userChoice}catch(err){}bip=null;renderHome();return}
+ if(e.target.closest('#shareB')){const url=new URL('./',location.href).href,text=`GS TechCare${SHOP.shop?' by '+SHOP.shop:''}: book a computer, laptop or printer service at your doorstep and follow it live.`;
+  try{if(navigator.share){await navigator.share({title:'GS TechCare',text,url});return}}catch(err){if(err&&err.name==='AbortError')return}
+  location.href='https://wa.me/?text='+encodeURIComponent(text+'\n'+url)}
+});
+if(NATIVE&&Capacitor.Plugins&&Capacitor.Plugins.App)Capacitor.Plugins.App.addListener('backButton',()=>{if(cur!=='home')tab('home');else Capacitor.Plugins.App.exitApp()});
 
-resetForm();start();
-if(location.hash==='#mine')tab('mine');
+resetForm();renderHome();renderContact();start();
+tab(location.hash.slice(1)||'home',false);
 try{if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 </script>
 </body>

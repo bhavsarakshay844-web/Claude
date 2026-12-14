@@ -1,6 +1,6 @@
 // Customer page: network first (always the latest), cached copy when there is no internet.
-const C = 'call-diary-customer-v1';
-const FILES = ['./', './index.html', './manifest.webmanifest', '../lib/firebase-customer.js', '../firebase-config.js', '../icon.svg', '../icon-192.png'];
+const C = 'call-diary-customer-v2';
+const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', '../lib/firebase-customer.js', '../firebase-config.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('call-diary-customer-') && k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim()));

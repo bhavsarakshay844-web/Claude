@@ -1,0 +1,10 @@
+{
+  "appId": "in.gstechcare.app",
+  "appName": "GS TechCare",
+  "webDir": "www",
+  "server": {
+    "url": "https://bhavsarakshay844-web.github.io/Claude/call-diary/customer/",
+    "errorPath": "offline.html"
+  },
+  "android": { "allowMixedContent": false, "backgroundColor": "#0f1f52" }
+}

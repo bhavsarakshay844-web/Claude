@@ -492,7 +492,7 @@ const msgHi=c=>{const L=[`Hello ${c.name},`,`This is about the service call for 
   if(c.fu)L.push(`Visit date: ${c.fu===today()?'today, ':c.fu===addD(today(),1)?'tomorrow, ':''}${DW.format(pdate(c.fu))}.`);
   L.push(c.fu?'Please tell us the time when you are available on that day.':'Please tell us the day and time when you are available.')}
  if(CLOUD&&c.eng&&isOpen(c))L.push(`Engineer: ${nameOf(c.eng)}.`);
- if(CLOUD&&c.req)L.push(`Follow your request here: ${custUrl()}#mine`);
+ if(CLOUD&&c.req)L.push(`Follow your request on GS TechCare: ${custUrl()}#mine`);
  if(D.set.shop)L.push(`– ${D.set.shop}`);return L.join('\n')};
 const msgDue=c=>`Hello ${c.name}, a gentle reminder that ${rs(bal(c))} is pending for the ${machTxt(c)} service (call ${tk(c)}, ${fd(c.date)}).${D.set.upi?`\nUPI: ${D.set.upi}`:''}\nThank you${sig()}`;
 const waLink=(ph,txt)=>`https://wa.me/${p10(ph)?wa(ph):''}?text=${encodeURIComponent(txt)}`;
@@ -892,7 +892,7 @@ function setSheet(){
  <div class="mem"><div><b>${esc(nameOf(ME))}</b><span>${esc(ME)} · ${ROLE==='owner'?'Owner':'Engineer'}</span></div><button type="button" class="ghost sm" id="out">Sign out</button></div>
  ${own?`<div class="btns"><button type="button" class="pri" id="teamB">Team: ${pl(Object.keys(TEAM).length,'person')}</button>${localLeft()?`<button type="button" class="ghost" id="migB">Upload ${pl(localLeft(),'call')} saved on this phone</button>`:''}</div>`
  :'<p class="small">You see only the calls given to you. The owner manages the shop details and the team.</p>'}
- ${own?`<h3 class="sub">Customer page</h3><p class="small" style="margin:0">Customers book a service here and see its progress, the engineer's name and the bill. Share the link, or print the QR poster for the shop and bills.</p>
+ ${own?`<h3 class="sub">Customer app: GS TechCare</h3><p class="small" style="margin:0">Customers book a service in GS TechCare and see its progress, the engineer's name and the bill. Share the link, or print the QR poster for the shop and bills. Android customers can also install it as an app.</p>
  <p class="small" style="overflow-wrap:anywhere">${esc(custUrl())}</p>
  <div class="btns"><button type="button" class="pri" id="cuReq">Customer requests${D.req.filter(r=>r.st==='new').length?' ('+D.req.filter(r=>r.st==='new').length+' new)':''}</button><button type="button" class="ghost" id="cuWa">Send link on WhatsApp</button><button type="button" class="ghost" id="cuCopy">Copy link</button><button type="button" class="ghost" id="cuQr">QR poster (PDF)</button></div>
  ${D.set.shop&&D.set.sphone?'':'<p class="small">Fill in the shop name and phone below: customers see them on the page.</p>'}`:''}`:'';
@@ -945,7 +945,7 @@ function setSheet(){
   if(b.id==='teamB')teamSheet();
   if(b.id==='cuReq')reqSheet();
   if(b.id==='cuCopy')navigator.clipboard.writeText(custUrl()).then(()=>toast('Link copied'),()=>toast(custUrl()));
-  if(b.id==='cuWa')window.open(waLink('',`${D.set.shop?D.set.shop+': b':'B'}ook a computer, laptop or printer service from your phone and follow it here:\n${custUrl()}`),'_blank','noopener');
+  if(b.id==='cuWa')window.open(waLink('',`Book a computer, laptop or printer service with GS TechCare${D.set.shop?' by '+D.set.shop:''} and follow it live:\n${custUrl()}`),'_blank','noopener');
   if(b.id==='cuQr')sharePdf(qrPoster,'Book-service-QR-poster.pdf','Scan to book a service'+(D.set.shop?' with '+D.set.shop:''),true);
   if(b.id==='migB')migSheet();
   if(b.id==='link')linkSheet();
@@ -1305,10 +1305,10 @@ async function qrPoster(){
  const d=new J({unit:'mm',format:'a4'}),W=210,shop=D.set.shop||'Computer service';
  d.setFillColor(35,72,212);d.rect(0,0,W,62,'F');d.setTextColor(255,255,255);d.setFont('helvetica','bold');
  d.setFontSize(shop.length>22?26:34);d.text(shop,W/2,30,{align:'center',maxWidth:190});d.setFont('helvetica','normal');d.setFontSize(16);d.text('Computer  ·  Laptop  ·  Printer  service and repair',W/2,46,{align:'center'});
- d.setTextColor(22,24,31);d.setFont('helvetica','bold');d.setFontSize(26);d.text('Book a service from your phone',W/2,84,{align:'center'});
+ d.setTextColor(22,24,31);d.setFont('helvetica','bold');d.setFontSize(26);d.text('Book a service on GS TechCare',W/2,84,{align:'center'});
  const size=110,x0=(W-size)/2,y0=94,cell=size/n;d.setFillColor(0,0,0);
  for(let r=0;r<n;r++){let c=0;while(c<n){if(q.isDark(r,c)){let e=c;while(e+1<n&&q.isDark(r,e+1))e++;d.rect(x0+c*cell,y0+r*cell,(e-c+1)*cell+.05,cell+.05,'F');c=e+1}else c++}}
- d.setFont('helvetica','normal');d.setFontSize(15);d.text('Scan with your phone camera',W/2,y0+size+10,{align:'center'});
+ d.setFont('helvetica','normal');d.setFontSize(15);d.text('Scan with your phone camera to open GS TechCare',W/2,y0+size+10,{align:'center'});
  d.setFontSize(10);d.setTextColor(90,94,107);d.text(url,W/2,y0+size+17,{align:'center'});
  d.setTextColor(22,24,31);d.setFontSize(15);const st=['1.  Scan the code','2.  Tell us the problem and a good time','3.  We call you, come and fix it'];
  st.forEach((t,i)=>d.text(t,40,y0+size+32+i*10));
@@ -1612,7 +1612,7 @@ if(NATIVE&&Capacitor.Plugins.App)Capacitor.Plugins.App.addListener('backButton',
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;notes()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&fOv.hidden&&mOv.hidden&&tab!=='search')render()});
 /* new version on the server: reload once, so the phone app never keeps an old page */
-const APPV='12';
+const APPV='13';
 async function chkV(){try{if(!navigator.onLine)return;const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
  if(!/^\d+$/.test(v)||v===APPV||sessionStorage.getItem('cdV')===v)return;if(!fOv.hidden||!mOv.hidden)return;sessionStorage.setItem('cdV',v);location.reload()}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkV()});
