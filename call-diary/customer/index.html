@@ -51,7 +51,7 @@ nav.bn b{position:absolute;top:4px;left:calc(50% + 6px);min-width:18px;height:18
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:0 0 14px}
 .shopc .sh{display:flex;gap:12px;align-items:flex-start}.shopc .sh>div{flex:1;min-width:0}.shopc .sh b{display:block;font-size:17px}.shopc .sh span{display:block;color:var(--mute);font-size:15px;line-height:1.45;margin-top:2px;overflow-wrap:anywhere}
 .shopc .sh .i{width:26px;height:26px;color:var(--brand);flex:none;margin-top:2px}.shopc .btn{margin-top:14px;gap:8px}
-.ct span{overflow-wrap:anywhere}.gst{margin:10px 0 0}
+.ct span{overflow-wrap:anywhere}.ver{text-align:center;margin:-4px 0 14px}.lnk{border:0;background:none;color:var(--brand);font:inherit;font-weight:700;text-decoration:underline;padding:6px 2px;min-height:40px}.gst{margin:10px 0 0}
 h2{font-size:20px;margin:4px 0 10px;font-weight:800}
 h3{font-size:16px;margin:16px 0 6px;font-weight:800}
 .sec{font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:22px 0 10px}
@@ -224,6 +224,7 @@ const okLoc=v=>{const m=String(v||'').match(/https?:\/\/[^\s"'<>]+/);if(!m)retur
 let tt=0;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3500)}
 
 /* ---------- Firebase ---------- */
+const APPV='4';
 const CFG=window.FBCFG;let APP=null,AU=null,DB=null,USER=null,unsub=null;
 let SHOP={shop:'',sphone:'',addr:'',upi:'',sloc:'',email:'',gst:''},REQ=[],ready=false;
 function start(){
@@ -287,6 +288,7 @@ function renderContact(){
   ${SHOP.addr||m?`<div class="ct">${ic('map')}<div><b>Visit our shop</b><span>${SHOP.addr?esc(SHOP.addr):'Open the map for directions'}</span></div>${m?`<a class="btn" href="${m}" target="_blank" rel="noopener">Directions</a>`:''}</div>`:''}
   ${SHOP.gst?`<p class="small gst">GSTIN ${esc(SHOP.gst)}</p>`:''}
   ${!ph&&!SHOP.addr&&!m&&!SHOP.email?'<p class="small">Contact details will appear here soon.</p>':''}</div>
+  <p class="small ver">App version ${APPV} · <button type="button" class="lnk" id="updB">Check for updates</button></p>
   <div class="card"><h2>Share GS TechCare</h2><p class="small" style="margin-top:-6px">Know someone whose computer needs care? Send them this app.</p><button type="button" class="btn big" id="shareB" style="margin-top:12px">Share the app</button></div>`;
 }
 
@@ -441,6 +443,7 @@ document.addEventListener('click',async e=>{
  const g=e.target.closest('[data-go]');if(g)return tab(g.dataset.go);
  const bm=e.target.closest('[data-bm]');if(bm){if($('#f').hidden){$('#done').hidden=true;$('#f').hidden=false;resetForm()}mach=bm.dataset.bm;tags.clear();chips();return tab('book')}
  if(e.target.closest('#instB')&&bip){bip.prompt();try{await bip.userChoice}catch(err){}bip=null;renderHome();return}
+ if(e.target.closest('#updB'))return chkV(true);
  if(e.target.closest('#shareB')){const url=new URL('./',location.href).href,text=`GS TechCare${SHOP.shop?' by '+SHOP.shop:''}: book a computer, laptop or printer service at your doorstep and follow it live.`;
   try{if(navigator.share){await navigator.share({title:'GS TechCare',text,url});return}}catch(err){if(err&&err.name==='AbortError')return}
   location.href='https://wa.me/?text='+encodeURIComponent(text+'\n'+url)}
@@ -450,6 +453,22 @@ if(NATIVE&&Capacitor.Plugins&&Capacitor.Plugins.App)Capacitor.Plugins.App.addLis
 resetForm();renderHome();renderContact();start();
 tab(location.hash.slice(1)||'home',false);
 try{if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+/* new version on the server: reload from a fresh address, so an app left open in the background never keeps an old page */
+async function chkV(force){try{
+ if(!navigator.onLine){if(force)toast('No internet');return}
+ const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
+ if(!/^\d+$/.test(v))return;
+ if(+v<=+APPV){if(force)toast('You have the latest version');return}
+ if(!force&&document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
+ let n={};try{n=JSON.parse(sessionStorage.getItem('gsV')||'{}')}catch(e){}
+ if(!force&&n.v===v&&(n.c>=4||Date.now()-n.t<60000))return;
+ sessionStorage.setItem('gsV',JSON.stringify({v,c:(n.v===v?n.c:0)+1,t:Date.now()}));
+ try{const g=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(g)await g.update()}catch(e){}
+ location.replace(location.pathname+'?v='+v+location.hash)}catch(e){}}
+if(/[?&]v=\d+/.test(location.search))history.replaceState(null,'',location.pathname+location.hash);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkV()});
+if(NATIVE&&Capacitor.Plugins.App)Capacitor.Plugins.App.addListener('resume',()=>chkV());
+setTimeout(chkV,1500);setInterval(()=>{if(!document.hidden)chkV()},300000);
 </script>
 </body>
 </html>

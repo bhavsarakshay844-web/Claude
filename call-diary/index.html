@@ -1032,7 +1032,7 @@ function setSheet(){
  <h3 class="sub">Other</h3><div class="btns">${dm?`<button type="button" class="ghost" id="demoX">Remove sample data</button>`:''}<button type="button" class="ghost danger" id="wipe">Delete all data</button></div>`;
  const kl=`${own?`<h3 class="sub"${acct?'':' style="margin-top:12px"'}>Customer list</h3><p class="small" style="margin:0">${D.cust.length?pl(D.cust.length,'saved customer')+'. Typing a saved number on a new call fills in the name and address; search finds them under Customers.':'Bring in your customers from Vyapar, Excel or the phone contacts, so a new call fills in their name and address.'}</p>
  <div class="btns"><button type="button" class="ghost" id="kImp">Import customers (Vyapar / Excel / contacts)</button>${D.cust.length?'<button type="button" class="ghost" id="kCsv">Download customer list (CSV)</button>':''}</div>`:''}`;
- mini(head(CLOUD?'Settings':'Settings and backup')+`<div class="sb"><p class="small" id="appV">App version ${APPV}</p>${acct}${kl}${biz}${bk}
+ mini(head(CLOUD?'Settings':'Settings and backup')+`<div class="sb"><div class="mem" id="appV"><div><b>App version ${APPV}</b><span>Updates come by themselves when the app opens.</span></div><button type="button" class="ghost sm" id="updB">Check for updates</button></div>${acct}${kl}${biz}${bk}
  <h3 class="sub">Excel</h3><div class="btns"><button type="button" class="ghost" id="csvAll">Download ${own?'all':'my'} calls (CSV for Excel)</button></div>
  ${other}</div>`,
  e=>{
@@ -1057,6 +1057,7 @@ function setSheet(){
   const b=e.target.closest('button');if(!b)return;
   if(b.id==='sLocP'){(async()=>{try{const u=okLoc(await navigator.clipboard.readText());if(u){$('#sLoc').value=u;$('#sLocE').hidden=true;D.set.sloc=u;save();toast('Shop location saved')}else $('#sLocE').hidden=false}catch(err){$('#sLoc').focus();toast('Long-press the box and tap Paste')}})();return}
   if(b.id==='sLocO'){const u=okLoc($('#sLoc').value),q=[D.set.shop,$('#sAdr').value.trim()].filter(Boolean).join(', ');window.open(u||(q?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q):'https://www.google.com/maps'),'_blank','noopener');return}
+  if(b.id==='updB'){chkV(true);return}
   if(b.id==='bkShare')backup();
   if(b.id==='bkCopy')copyBk();
   if(b.id==='bkPaste')importText($('#bkTxt').value);
@@ -1845,9 +1846,23 @@ if(NATIVE&&Capacitor.Plugins.App)Capacitor.Plugins.App.addListener('backButton',
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;notes()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&fOv.hidden&&mOv.hidden&&tab!=='search')render()});
 /* new version on the server: reload once, so the phone app never keeps an old page */
-const APPV='15';
-async function chkV(){try{if(!navigator.onLine)return;const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
- if(!/^\d+$/.test(v)||v===APPV||sessionStorage.getItem('cdV')===v)return;if(!fOv.hidden||!mOv.hidden)return;sessionStorage.setItem('cdV',v);location.reload()}catch(e){}}
+const APPV='16';
+/* asks the server for its version; if it is newer, reloads from a fresh address (no cache can serve the old page).
+   Tries again a minute later if the reload still got the old copy, up to 4 times per app session. */
+async function chkV(force){try{
+ if(!navigator.onLine){if(force)toast('No internet');return}
+ const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
+ if(!/^\d+$/.test(v))return;
+ if(+v<=+APPV){if(force)toast('You have the latest version ('+APPV+')');return}
+ if(!force&&(!fOv.hidden||!mOv.hidden))return;
+ let n={};try{n=JSON.parse(sessionStorage.getItem('cdV2')||'{}')}catch(e){}
+ if(!force&&n.v===v&&(n.c>=4||Date.now()-n.t<60000))return;
+ sessionStorage.setItem('cdV2',JSON.stringify({v,c:(n.v===v?n.c:0)+1,t:Date.now()}));
+ if(force)toast('Updating to version '+v+'…');
+ try{const g=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(g)await g.update()}catch(e){}
+ location.replace(location.pathname+'?v='+v+location.hash)}catch(e){}}
+if(/[?&]v=\d+/.test(location.search))history.replaceState(null,'',location.pathname+location.hash);
+setInterval(()=>{if(!document.hidden)chkV()},300000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkV()});
 if(NATIVE&&Capacitor.Plugins.App)Capacitor.Plugins.App.addListener('resume',chkV);
 setTimeout(chkV,1500);
