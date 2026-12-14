@@ -520,8 +520,8 @@ const who=c=>nameOf(key(c));
 function people(){
  if(!CLOUD)return[['me',D.set.me],['friend',D.set.friend]];
  if(ROLE!=='owner')return[[ME,nameOf(ME)]];
- const ks=Object.keys(TEAM).sort((a,b)=>(TEAM[b].role==='owner')-(TEAM[a].role==='owner')||TEAM[a].name.localeCompare(TEAM[b].name));
- D.calls.forEach(c=>{if(c.eng&&!ks.includes(c.eng))ks.push(c.eng)});
+ const ks=Object.keys(TEAM).filter(k=>!TEAM[k].nc).sort((a,b)=>(TEAM[b].role==='owner')-(TEAM[a].role==='owner')||TEAM[a].name.localeCompare(TEAM[b].name));
+ D.calls.forEach(c=>{if(c.eng&&!ks.includes(c.eng)&&!(TEAM[c.eng]&&TEAM[c.eng].nc&&!isOpen(c)))ks.push(c.eng)});
  return ks.map(k=>[k,nameOf(k)]);
 }
 /* case number: GS + date the case was raised (DDMMYYYY) + _ + one running serial shared by Call Diary and GS TechCare, e.g. GS14122026_13 */
@@ -1164,7 +1164,7 @@ const frm=$('#frm'),fOv=$('#fOv'),F=frm.elements;let ed=null,amcFor=null,reqFor=
 function closeForm(){fOv.hidden=true;amcFor=null;reqFor=null}
 /* owner's new calls go by default to the engineer with the fewest open calls */
 const openOf=k=>D.calls.filter(c=>isOpen(c)&&key(c)===k).length;
-function defEng(){if(!CLOUD)return'me';if(ROLE!=='owner')return ME;const ks=Object.keys(TEAM);return ks.length?ks.reduce((a,b)=>openOf(b)<openOf(a)?b:a):ME}
+function defEng(){if(!CLOUD)return'me';if(ROLE!=='owner')return ME;const ks=Object.keys(TEAM).filter(k=>!TEAM[k].nc);return ks.length?ks.reduce((a,b)=>openOf(b)<openOf(a)?b:a):ME}
 function openForm(c,pre){
  ed=c||null;frm.reset();
  const ppl=people();
@@ -1890,7 +1890,7 @@ function start(){
  gate.hidden=true;READY=false;render();
  const fail=err=>{if(err&&err.code==='permission-denied'){stop();whoAmI()}else toast('Sync problem: '+((err&&err.code)||'unknown'))};
  const on=(q,fn)=>UNS.push(FB.onSnapshot(q,fn,fail));
- on(FB.collection(DB,'team'),s=>{TEAM={};s.forEach(d=>{const x=d.data();TEAM[d.id]={name:S(x.name)||d.id.split('@')[0],role:x.role==='owner'?'owner':'eng'}});refresh()});
+ on(FB.collection(DB,'team'),s=>{TEAM={};s.forEach(d=>{const x=d.data();TEAM[d.id]={name:S(x.name)||d.id.split('@')[0],role:x.role==='owner'?'owner':'eng',nc:!!x.nc}});refresh()});
  on(FB.doc(DB,'meta','settings'),d=>{if(setReady&&d.metadata.hasPendingWrites)return;/* our own save coming back: this phone already has newer values */const x=d.data()||{};SETK.forEach(k=>{if(x[k]!=null)D.set[k]=k==='war'?+x[k]||0:S(x[k])});syncS=setJ();setReady=true;refresh()});
  on(ROLE==='owner'?FB.collection(DB,'calls'):FB.query(FB.collection(DB,'calls'),FB.where('eng','==',ME)),s=>{
   const firstLoad=!READY;D.calls=mergeIn(D.calls,s,clean,syncC);READY=true;refresh();if(firstLoad)assignNos()});
@@ -1940,7 +1940,7 @@ async function assignNos(){
 function teamSheet(){
  const ks=Object.keys(TEAM).sort((a,b)=>(TEAM[b].role==='owner')-(TEAM[a].role==='owner')||TEAM[a].name.localeCompare(TEAM[b].name));
  mini(head('Team')+`<div class="sb"><p class="lede" style="margin-top:12px">Each engineer signs in on his own phone with the email and password you set here, and sees only the calls you give him.</p>
- ${ks.map(k=>`<div class="mem"><div><b>${esc(TEAM[k].name)}</b><span>${esc(k)} · ${TEAM[k].role==='owner'?'Owner':'Engineer'} · ${pl(openOf(k),'open call')}</span></div>${TEAM[k].role==='owner'?'':`<button type="button" class="ghost sm danger" data-rm="${esc(k)}">Remove</button>`}</div>`).join('')}
+ ${ks.map(k=>`<div class="mem"><div><b>${esc(TEAM[k].name)}</b><span>${esc(k)} · ${TEAM[k].role==='owner'?'Owner':'Engineer'} · ${pl(openOf(k),'open call')}${TEAM[k].nc?' · <b>gets no calls</b>':''}</span></div><div class="mbt"><button type="button" class="ghost sm" data-nc="${esc(k)}">${TEAM[k].nc?'Give calls':'No calls'}</button>${TEAM[k].role==='owner'?'':`<button type="button" class="ghost sm danger" data-rm="${esc(k)}">Remove</button>`}</div></div>`).join('')}
  <h3 class="sub">Add an engineer</h3>
  <label>Name<input id="tN" maxlength="40" autocomplete="off"></label>
  <label>Email (he signs in with this)<input id="tE" type="email" inputmode="email" autocomplete="off"></label>
@@ -1949,6 +1949,7 @@ function teamSheet(){
  <div class="btns"><button type="button" class="pri" data-add>Add engineer</button></div>
  <p class="small">Then send him the app link, his email and password on WhatsApp. He can set his own password with "Forgot password?" on the sign-in screen.</p></div>`,
  e=>{if(e.type!=='click')return;
+  const nc=e.target.closest('[data-nc]');if(nc){const k=nc.dataset.nc,v=!TEAM[k].nc;return FB.updateDoc(FB.doc(DB,'team',k),{nc:v}).then(()=>{TEAM[k].nc=v;toast(v?`${nameOf(k)} will not get calls and is not in the engineer list`:`${nameOf(k)} gets calls again`);teamSheet()}).catch(err=>toast('Could not save ('+((err&&err.code)||'no internet')+')'))}
   const r=e.target.closest('[data-rm]');
   if(r){const k=r.dataset.rm,nm=nameOf(k),o=openOf(k);return ask(`Remove ${esc(nm)} from the team? He will not see any calls after this.${o?` His ${pl(o,'open call')} stay; open each one and choose another engineer.`:''}`,'Remove',()=>FB.deleteDoc(FB.doc(DB,'team',k)).then(()=>toast(nm+' removed')).catch(er=>toast(authMsg(er))))}
   const a=e.target.closest('[data-add]');if(a)addEng(a);
@@ -2074,7 +2075,7 @@ if(NATIVE&&Capacitor.Plugins.App)Capacitor.Plugins.App.addListener('backButton',
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;notes()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&fOv.hidden&&mOv.hidden&&tab!=='search')render()});
 /* new version on the server: reload once, so the phone app never keeps an old page */
-const APPV='20';
+const APPV='21';
 /* asks the server for its version; if it is newer, reloads from a fresh address (no cache can serve the old page).
    Tries again a minute later if the reload still got the old copy, up to 4 times per app session. */
 async function chkV(force){try{
