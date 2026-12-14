@@ -73,6 +73,8 @@ service cloud.firestore {
       allow delete: if isOwner();
     }
 
+    // the customer list (imported from Vyapar / Excel / contacts): only admins see or change it
+    match /customers/{id} { allow read, write: if isOwner(); }
     // short records of deleted calls (with the reason), for the owner's report
     match /deleted/{id} { allow read, write: if isOwner(); }
     match /amc/{id} {

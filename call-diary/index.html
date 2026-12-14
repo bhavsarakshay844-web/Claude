@@ -360,6 +360,7 @@ const cleanA=a=>({id:S(a.id),name:S(a.name),phone:S(a.phone),area:S(a.area).trim
 const cleanG=g=>({id:S(g.id),no:+g.no||0,name:S(g.name),phone:S(g.phone),area:S(g.area),mach:MK.includes(g.mach)?g.mach:'other',model:S(g.model),prob:S(g.prob),
  date:RD.test(g.date)?g.date:'',st:SK.includes(g.st)?g.st:'new',eng:S(g.eng),who:g.who==='friend'?'friend':'me',bill:Math.max(0,+g.bill||0),got:Math.max(0,+g.got||0),
  r:S(g.r),at:RD.test(g.at)?g.at:today(),by:S(g.by),t:+g.t||0,u:+g.u||0});
+const cleanK=k=>{const ph=p10(k.phone);return{id:ph,name:S(k.name).trim(),phone:ph,addr:S(k.addr).trim(),area:S(k.area).trim(),email:S(k.email).trim(),gst:S(k.gst).trim().toUpperCase(),src:S(k.src),u:+k.u||0}};
 const cleanR=r=>({id:S(r.id),name:S(r.name),phone:S(r.phone),addr:S(r.addr),loc:okLoc(r.loc),mach:MK.includes(r.mach)?r.mach:'other',model:S(r.model),prob:S(r.prob),
  tags:(Array.isArray(r.tags)?r.tags:[]).map(S).slice(0,8),day:RD.test(r.day)?r.day:'',slot:S(r.slot),photos:(Array.isArray(r.photos)?r.photos:[]).filter(x=>typeof x==='string'&&x.startsWith('data:image/')).slice(0,2),
  st:['new','accepted','rejected','cancelled'].includes(r.st)?r.st:'new',rr:S(r.rr),callId:S(r.callId),t:+r.t||0,u:+r.u||0,
@@ -376,13 +377,14 @@ function save(){
 }
 let D=CLOUD?null:load();
 const first=!CLOUD&&(!D||!Array.isArray(D.calls));
-if(CLOUD){D={v:2,seq:0,calls:[],amc:[],gone:[],req:[],set:{},bk:''};try{D.bk=JSON.parse(localStorage.getItem(KC)||'{}').bk||''}catch(e){}}
-else if(first)D={v:2,seq:0,calls:[],amc:[],gone:[],set:{},bk:''};
+if(CLOUD){D={v:2,seq:0,calls:[],amc:[],gone:[],req:[],cust:[],set:{},bk:''};try{D.bk=JSON.parse(localStorage.getItem(KC)||'{}').bk||''}catch(e){}}
+else if(first)D={v:2,seq:0,calls:[],amc:[],gone:[],cust:[],set:{},bk:''};
 D.set=Object.assign({me:'Me',friend:'Friend',shop:'',sphone:'',upi:'',war:0,addr:'',gst:''},D.set||{});
 if(D.set.me==='मी')D.set.me='Me';if(D.set.friend==='मित्र')D.set.friend='Friend';
 D.calls=D.calls.filter(c=>c&&c.id).map(clean);
 D.amc=(Array.isArray(D.amc)?D.amc:[]).filter(a=>a&&a.id).map(cleanA);
 D.gone=(Array.isArray(D.gone)?D.gone:[]).filter(g=>g&&g.id).map(cleanG);
+D.cust=(Array.isArray(D.cust)?D.cust:[]).map(cleanK).filter(k=>k.id.length===10);
 if(first){demo();save()}
 /* team mode state */
 let ME='',ROLE='',TEAM={},READY=!CLOUD;
@@ -577,11 +579,14 @@ function sRes(){
  }
  const L=D.calls.filter(c=>(qd.length>=3&&digits(c.phone).includes(qd))||[c.name,c.area,c.model,c.prob,c.addr,c.phone,...c.parts.map(p=>p.name)].join(' ').toLowerCase().includes(q));
  const g=new Map();L.forEach(c=>{const k=p10(c.phone)||'n:'+c.name.trim().toLowerCase();g.has(k)?g.get(k).push(c):g.set(k,[c])});
- box.innerHTML=(am.length?amcH:'')+(g.size?[...g.values()].map(cs=>{cs.sort((x,y)=>y.date.localeCompare(x.date));const f=cs[0];
+ const K=D.cust.filter(k=>!g.has(k.id)&&((qd.length>=3&&k.phone.includes(qd))||[k.name,k.area,k.addr,k.email].join(' ').toLowerCase().includes(q))).slice(0,40);
+ const kH=K.length?`<h3 class="sub">Saved customers (no calls yet)</h3>${K.map(k=>`<section class="cust"><div class="ch"><b>${esc(k.name||'No name')}</b><span>${[k.phone,k.area,k.addr].filter(Boolean).map(esc).join(' · ')}</span></div>
+  <div class="row2 lrow"><a class="ghost sm btnl" href="tel:${tel(k.phone)}">${ic('phone')}Call</a><a class="ghost sm btnl" href="${waLink(k.phone,`Hello ${k.name},${sig()}`)}" target="_blank" rel="noopener">${ic('chat')}WhatsApp</a><button type="button" class="pri sm" data-kcall="${esc(k.id)}">New call</button></div></section>`).join('')}`:'';
+ box.innerHTML=(am.length?amcH:'')+kH+(g.size?[...g.values()].map(cs=>{cs.sort((x,y)=>y.date.localeCompare(x.date));const f=cs[0];
   const pp=sum(cs,paid),b=sum(cs,bal),wa=cs.filter(c=>warTill(c)>=today());
   return `<section class="cust"><div class="ch"><b>${esc(f.name||'No name')}</b><span>${[f.phone,f.area,f.addr].filter(Boolean).map(esc).join(' · ')}</span></div>
   <div class="kp"><div><b>${n(cs.length)}</b><span>Total calls</span></div><div><b>${rs(pp)}</b><span>Received</span></div><div${b?' class="hi"':''}><b>${rs(b)}</b><span>Due</span></div></div>
-  ${wa.length?`<p class="hint">Under warranty: ${wa.map(c=>`${MACH[c.mach]} ${esc(c.model)} till ${fd(warTill(c))}`).join(', ')}</p>`:''}${cs.map(c=>card(c)).join('')}</section>`}).join(''):empty('Nothing found. Try the last 4-5 digits of the number.'));
+  ${wa.length?`<p class="hint">Under warranty: ${wa.map(c=>`${MACH[c.mach]} ${esc(c.model)} till ${fd(warTill(c))}`).join(', ')}</p>`:''}${cs.map(c=>card(c)).join('')}</section>`}).join(''):(K.length?'':empty('Nothing found. Try the last 4-5 digits of the number.')));
 }
 
 function vMoney(){
@@ -701,8 +706,8 @@ mOv.addEventListener('input',e=>mH&&mH(e));
 const head=t=>`<div class="sh"><h2>${t}</h2><button type="button" class="ib" data-close aria-label="Close">${ic('x')}</button></div>`;
 const radios=(name,list)=>list.map(([v,l,i])=>`<label><input type="radio" name="${name}" value="${esc(v)}"><span>${i?ic(i):''}${esc(l)}</span></label>`).join('');
 
-function snapAll(){return JSON.stringify({c:D.calls,a:D.amc,g:D.gone})}
-function restore(s){const x=JSON.parse(s);D.calls=x.c.map(clean);D.amc=x.a.map(cleanA);D.gone=(x.g||[]).map(cleanG);save();render()}
+function snapAll(){return JSON.stringify({c:D.calls,a:D.amc,g:D.gone,k:D.cust})}
+function restore(s){const x=JSON.parse(s);D.calls=x.c.map(clean);D.amc=x.a.map(cleanA);D.gone=(x.g||[]).map(cleanG);D.cust=(x.k||[]).map(cleanK);save();render()}
 function change(c,fn,msg){
  const snap=snapAll();fn();if(c)c.u=Date.now();save();closeM();render();
  toast(msg,()=>restore(snap));
@@ -843,7 +848,7 @@ function amcSheet(a){
 function rmDemo(){change(null,()=>{D.calls=D.calls.filter(c=>!c.demo);D.amc=D.amc.filter(a=>!a.demo);if(!D.calls.length)D.seq=0},'Sample data removed')}
 
 /* ---------- files: backup and Excel ---------- */
-function bkText(){return JSON.stringify({app:'call-diary',v:2,at:today(),seq:D.seq,calls:D.calls,amc:D.amc,gone:D.gone})}
+function bkText(){return JSON.stringify({app:'call-diary',v:2,at:today(),seq:D.seq,calls:D.calls,amc:D.amc,gone:D.gone,cust:D.cust})}
 function marked(){D.bk=today();save();notes()}
 /* inside the Android app (APK) there is no browser download or web share: save the file and open the phone's share menu */
 const NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()&&Capacitor.Plugins&&Capacitor.Plugins.Share);
@@ -876,7 +881,8 @@ function importText(txt){
  (Array.isArray(x.amc)?x.amc:[]).forEach(r=>{if(!r||!r.id)return;const a=cleanA(r),o=ma.get(a.id);if(!o||a.u>o.u)ma.set(a.id,a)});
  const mg=new Map(D.gone.map(g=>[g.id,g]));(Array.isArray(x.gone)?x.gone:[]).forEach(r=>{if(r&&r.id&&!mg.has(r.id))mg.set(r.id,cleanG(r))});
  [...mg.keys()].forEach(id=>m.delete(id));
- change(null,()=>{D.gone=[...mg.values()];D.calls=[...m.values()];D.amc=[...ma.values()];D.seq=Math.max(D.seq||0,+x.seq||0,...D.calls.map(c=>c.no))},`Imported ${n(add)} new and ${n(upd)} updated calls`);
+ const mk=new Map(D.cust.map(k=>[k.id,k]));(Array.isArray(x.cust)?x.cust:[]).forEach(r=>{const k=cleanK(r||{});if(k.id.length===10&&!mk.has(k.id))mk.set(k.id,k)});
+ change(null,()=>{D.cust=[...mk.values()];D.gone=[...mg.values()];D.calls=[...m.values()];D.amc=[...ma.values()];D.seq=Math.max(D.seq||0,+x.seq||0,...D.calls.map(c=>c.no))},`Imported ${n(add)} new and ${n(upd)} updated calls`);
 }
 function csv(calls,name){
  const H=['No','Call date','Customer','Mobile','Area','Address','Machine','Model','Problem','Status','Whose call','Next visit','Done date','Service charge','Parts price','Total bill','Parts cost','Received','Cash','UPI','Due','Warranty till','Parts','Picked up','Returned','Customer signed','Notes'];
@@ -916,7 +922,9 @@ function setSheet(){
  :`<h3 class="sub">Team mode</h3><p class="small" style="margin:0">Put all calls on a server (Google Firebase) so you and your engineers share them, each engineer sees only his own calls, and nothing is lost with a phone.</p>
  <div class="btns"><button type="button" class="ghost" id="link">Connect to the team server</button></div>
  <h3 class="sub">Other</h3><div class="btns">${dm?`<button type="button" class="ghost" id="demoX">Remove sample data</button>`:''}<button type="button" class="ghost danger" id="wipe">Delete all data</button></div>`;
- mini(head(CLOUD?'Settings':'Settings and backup')+`<div class="sb"><p class="small" id="appV">App version ${APPV}</p>${acct}${biz}${bk}
+ const kl=`${own?`<h3 class="sub"${acct?'':' style="margin-top:12px"'}>Customer list</h3><p class="small" style="margin:0">${D.cust.length?pl(D.cust.length,'saved customer')+'. Typing a saved number on a new call fills in the name and address; search finds them under Customers.':'Bring in your customers from Vyapar, Excel or the phone contacts, so a new call fills in their name and address.'}</p>
+ <div class="btns"><button type="button" class="ghost" id="kImp">Import customers (Vyapar / Excel / contacts)</button>${D.cust.length?'<button type="button" class="ghost" id="kCsv">Download customer list (CSV)</button>':''}</div>`:''}`;
+ mini(head(CLOUD?'Settings':'Settings and backup')+`<div class="sb"><p class="small" id="appV">App version ${APPV}</p>${acct}${kl}${biz}${bk}
  <h3 class="sub">Excel</h3><div class="btns"><button type="button" class="ghost" id="csvAll">Download ${own?'all':'my'} calls (CSV for Excel)</button></div>
  ${other}</div>`,
  e=>{
@@ -940,10 +948,12 @@ function setSheet(){
   if(b.id==='bkPaste')importText($('#bkTxt').value);
   if(b.id==='csvAll')csv(D.calls,'call-diary-all-'+today());
   if(b.id==='demoX')rmDemo();
-  if(b.id==='wipe')ask('Delete all calls and AMC contracts for good? Have you taken a backup first?','Delete',()=>change(null,()=>{D.calls=[];D.amc=[];D.gone=[];D.seq=0;setTimeout(phGc,7000)},'All data deleted'));
+  if(b.id==='wipe')ask('Delete all calls, AMC contracts and saved customers for good? Have you taken a backup first?','Delete',()=>change(null,()=>{D.calls=[];D.amc=[];D.gone=[];D.cust=[];D.seq=0;setTimeout(phGc,7000)},'All data deleted'));
   if(b.id==='out')ask('Sign out from this phone?','Sign out',()=>FB.signOut(AU));
   if(b.id==='teamB')teamSheet();
   if(b.id==='cuReq')reqSheet();
+  if(b.id==='kImp')impSheet();
+  if(b.id==='kCsv')custCsv();
   if(b.id==='cuCopy')navigator.clipboard.writeText(custUrl()).then(()=>toast('Link copied'),()=>toast(custUrl()));
   if(b.id==='cuWa')window.open(waLink('',`Book a computer, laptop or printer service with GS TechCare${D.set.shop?' by '+D.set.shop:''} and follow it live:\n${custUrl()}`),'_blank','noopener');
   if(b.id==='cuQr')sharePdf(qrPoster,'Book-service-QR-poster.pdf','Scan to book a service'+(D.set.shop?' with '+D.set.shop:''),true);
@@ -984,6 +994,8 @@ function lookup(){
  const k=p10(F.phone.value),box=$('#oldCust'),t=today();
  const prev=k.length===10?D.calls.filter(c=>c!==ed&&p10(c.phone)===k).sort((x,y)=>y.date.localeCompare(x.date)):[];
  const am=k.length===10?D.amc.find(a=>p10(a.phone)===k&&amcState(a)!=='expired'):null;
+ const sk=k.length===10?D.cust.find(x=>x.id===k):null;
+ if(!prev.length&&!am&&sk){if(!ed)['name','addr','area'].forEach(x=>{if(!F[x].value)F[x].value=sk[x]||''});box.innerHTML=`<b>Saved customer: ${esc(sk.name||k)}</b>${sk.src?` (from ${esc(sk.src)})`:''}. No calls yet.`;box.hidden=false;return}
  if(!prev.length&&!am){box.hidden=true;return}
  const f=prev[0]||am;
  if(!ed)['name','addr','loc','area'].forEach(x=>{if(!F[x].value)F[x].value=f[x]||''});
@@ -1249,6 +1261,83 @@ function delSheet(c){
   change(null,()=>{D.calls=D.calls.filter(x=>x!==c);D.gone=D.gone.filter(x=>x.id!==g.id).concat(g)},`Call ${tk(c)} deleted`)});
 }
 
+/* ---------- customer list: import from Vyapar / Excel (.xlsx .xls .csv) or phone contacts (.vcf) ---------- */
+let xlsLib=null;
+function loadXls(){return xlsLib||(xlsLib=new Promise((res,rej)=>{const s=document.createElement('script');s.src='lib/xlsx.core.min.js';s.onload=()=>res(window.XLSX);s.onerror=()=>{xlsLib=null;rej(new Error('xlsx'))};document.head.append(s)}))}
+/* phone contacts export (.vcf): one row per contact */
+function vcfRows(t){const out=[['Name','Phone','Address','Email']];t.replace(/\r\n[ \t]/g,'').split(/BEGIN:VCARD/i).slice(1).forEach(c=>{
+ const g=re=>{const m=c.match(re);return m?m[1].trim():''};const fn=g(/\nFN[^:\n]*:([^\n\r]*)/i),tel=g(/\nTEL[^:\n]*:([^\n\r]*)/i);
+ const adr=g(/\nADR[^:\n]*:([^\n\r]*)/i).split(';').map(x=>x.trim()).filter(Boolean).join(', ').replace(/\\,/g,',');
+ if(fn||tel)out.push([fn,tel,adr,g(/\nEMAIL[^:\n]*:([^\n\r]*)/i)])});return out}
+const KFLD={name:'Name',phone:'Mobile',addr:'Address',area:'Area / city',email:'Email',gst:'GSTIN'};
+const KRE={name:/^(party|customer|client)?\s*name$|^name|party\s*name|customer|^party$/i,phone:/phone|mobile|mob\b|contact\s*(no|number)?$|whats\s*app|^tel/i,addr:/address/i,area:/area|city|town|village|place|location/i,email:/e-?mail/i,gst:/gst/i};
+function guessCols(rows){
+ // header row: the first of the top 15 rows with a name-like and a phone-like cell (Vyapar reports have title rows above)
+ for(let r=0;r<Math.min(15,rows.length);r++){const h=rows[r].map(x=>String(x||'').trim());const m={};
+  Object.keys(KRE).forEach(k=>{const i=h.findIndex((x,j)=>x&&KRE[k].test(x)&&!Object.values(m).includes(j)&&!(k==='name'&&/phone|mobile|email|gst/i.test(x)));if(i>=0)m[k]=i});
+  if(m.name!=null&&m.phone!=null)return{hr:r,map:m}}
+ // no header: the column that is mostly 10-digit numbers is the phone, the text column before it the name
+ const sample=rows.slice(0,30),w=Math.max(0,...sample.map(r=>r.length));let ph=-1,best=0;
+ for(let j=0;j<w;j++){const c=sample.filter(r=>p10(r[j]).length===10).length;if(c>best){best=c;ph=j}}
+ const m=ph>=0?{name:ph>0?0:1,phone:ph}:{};
+ if(ph>=0)for(let j=0;j<w;j++){if(j===m.name||j===ph)continue;const t=sample.filter(r=>/[a-z]{3}/i.test(String(r[j]||''))).length;if(t>=sample.length/2){m.addr=j;break}}
+ return{hr:-1,map:m};
+}
+let IMP=null;
+function impSheet(){
+ mini(head('Import customers')+`<div class="sb"><p class="lede" style="margin-top:12px">Bring your customers in once; after that, typing their number on a new call fills in the name and address.</p>
+ <h3 class="sub">From Vyapar</h3><ol class="small" style="padding-left:20px;margin:4px 0 0"><li>In Vyapar open <b>Reports</b>, then the <b>party</b> report that lists all your parties (for example "All Parties").</li><li>Tap the <b>Excel</b> icon to export it, and save the file on this phone.</li><li>Come back here, tap the button below and choose that file.</li></ol>
+ <p class="small">Any Excel or CSV file with names and mobile numbers works too, and so does a contacts file (.vcf) exported from the phone's Contacts app.</p>
+ <div class="btns"><label class="pri" style="display:flex;align-items:center;justify-content:center">Choose file (Excel, CSV or contacts)<input type="file" id="kFile" accept=".xlsx,.xls,.csv,.ods,.vcf,text/csv,text/vcard,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></label></div>
+ <p class="err" id="kErr" hidden></p><div id="kPrev"></div></div>`,
+ async e=>{
+  if(e.type==='change'&&e.target.id==='kFile'){const f=e.target.files[0];e.target.value='';if(!f)return;$('#kErr').hidden=true;$('#kPrev').innerHTML='<p class="small">Reading the file…</p>';
+   try{let rows;
+    if(/\.vcf$/i.test(f.name)||/vcard/i.test(f.type))rows=vcfRows(await f.text());
+    else{const X=await loadXls();const wb=X.read(new Uint8Array(await f.arrayBuffer()),{type:'array',raw:false});
+     // the sheet with the most phone numbers
+     let bestRows=[],bestN=-1;wb.SheetNames.forEach(nm=>{const r=X.utils.sheet_to_json(wb.Sheets[nm],{header:1,raw:true,defval:''}).map(x=>x.map(v=>typeof v==='number'?String(v):v==null?'':String(v)));/* raw: long mobile numbers stored as numbers stay whole */const c=r.filter(x=>x.some(v=>p10(v).length===10)).length;if(c>bestN){bestN=c;bestRows=r}});rows=bestRows}
+    rows=rows.filter(r=>Array.isArray(r)&&r.some(v=>String(v).trim()));
+    if(!rows.length)throw new Error('empty');
+    const g=guessCols(rows);IMP={rows,hr:g.hr,map:g.map,file:f.name,src:/\.vcf$/i.test(f.name)?'phone contacts':f.name.replace(/\.[^.]+$/,'').slice(0,40)};impPrev()}
+   catch(err){$('#kPrev').innerHTML='';gErr('#kErr',err&&err.message==='empty'?'This file has no rows.':'Could not read this file. Export it again as Excel (.xlsx) or CSV and try once more.')}
+   return}
+  if(e.type==='change'&&e.target.dataset.kcol){const k=e.target.dataset.kcol,v=e.target.value;if(v==='')delete IMP.map[k];else IMP.map[k]=+v;impPrev();return}
+  if(e.type==='change'&&e.target.id==='kHdr'){IMP.hr=e.target.checked?Math.max(0,IMP.hr):-1;impPrev();return}
+  if(e.type==='click'&&e.target.closest('[data-kgo]'))impRun();
+ });
+}
+function impParse(){
+ const{rows,hr,map}=IMP,out=new Map();let bad=0;
+ rows.slice(hr+1).forEach(r=>{const v=k=>map[k]!=null?String(r[map[k]]??'').replace(/\s+/g,' ').trim():'';
+  const m=v('phone').match(/(?:\+?91[\s-]?|0)?[6-9]\d{4}[\s-]?\d{5}/);const ph=m?p10(m[0]):'';
+  if(ph.length!==10){if(v('name'))bad++;return}
+  const k=cleanK({phone:ph,name:v('name'),addr:v('addr'),area:v('area'),email:v('email'),gst:v('gst'),src:IMP.src});
+  const o=out.get(ph);if(!o)out.set(ph,k);else['name','addr','area','email','gst'].forEach(f=>{if(!o[f]&&k[f])o[f]=k[f]})});
+ return{list:[...out.values()],bad};
+}
+function impPrev(){
+ const{rows,hr,map}=IMP,head=hr>=0?rows[hr]:rows[0].map((_,i)=>'Column '+(i+1)),w=Math.max(...rows.slice(0,50).map(r=>r.length));
+ const opts=sel=>`<option value="">(none)</option>${Array.from({length:w},(_,i)=>`<option value="${i}"${sel===i?' selected':''}>${esc(String((hr>=0?head[i]:'')||'Column '+(i+1)).slice(0,30))}</option>`).join('')}`;
+ const{list,bad}=impParse(),have=new Set(D.cust.map(k=>k.id)),nw=list.filter(k=>!have.has(k.id)).length;
+ $('#kPrev').innerHTML=`<h3 class="sub">${esc(IMP.file)}</h3><p class="small" style="margin:0">Check which column is which. The app guessed them.</p>
+  <div class="two">${Object.entries(KFLD).map(([k,l])=>`<label>${l}<select data-kcol="${k}">${opts(map[k])}</select></label>`).join('')}</div>
+  <label class="chk"><input type="checkbox" id="kHdr"${hr>=0?' checked':''}>The file has a heading row (row ${hr>=0?hr+1:1})</label>
+  ${list.length?`<div class="tb"><table><thead><tr><th>Name</th><th>Mobile</th><th>Address</th></tr></thead><tbody>${list.slice(0,5).map(k=>`<tr><td>${esc(k.name)}</td><td>${esc(k.phone)}</td><td>${esc([k.addr,k.area].filter(Boolean).join(', '))}</td></tr>`).join('')}</tbody></table></div>`:''}
+  <p class="hint"><b>${pl(list.length,'customer')}</b> with a mobile number: ${n(nw)} new, ${n(list.length-nw)} already saved (empty details get filled in).${bad?` ${pl(bad,'row')} without a valid mobile number will be skipped.`:''}</p>
+  <div class="btns"><button type="button" class="pri" data-kgo${list.length?'':' disabled'}>Import ${pl(list.length,'customer')}</button></div>`;
+}
+function impRun(){
+ const{list}=impParse();if(!list.length)return;const now=Date.now(),m=new Map(D.cust.map(k=>[k.id,Object.assign({},k)]));let add=0,upd=0;
+ list.forEach(k=>{const o=m.get(k.id);if(!o){k.u=now;m.set(k.id,k);add++;return}let ch=false;['name','addr','area','email','gst'].forEach(f=>{if(!o[f]&&k[f]){o[f]=k[f];ch=true}});if(ch){o.u=now;upd++}});
+ IMP=null;change(null,()=>{D.cust=[...m.values()]},`${pl(add,'new customer')} added${upd?', '+n(upd)+' updated':''}`);
+}
+function custCsv(){
+ const H=['Name','Mobile','Address','Area','Email','GSTIN','From'],q=v=>/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;
+ const t='﻿'+[H,...D.cust.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(k=>[k.name,k.phone,k.addr,k.area,k.email,k.gst,k.src])].map(r=>r.map(x=>q(String(x||''))).join(',')).join('\r\n');
+ download(t,'customers-'+today()+'.csv','text/csv')&&toast('Customer list downloaded');
+}
+
 /* ---------- customer requests (team mode): what the customer sees, the Requests list, accept / reject, QR poster ---------- */
 const custUrl=()=>new URL('customer/',location.href).href;
 function csOf(c0){
@@ -1319,7 +1408,7 @@ async function qrPoster(){
 
 /* ---------- team mode: Firebase sign-in, sync, ticket numbers, team, upload ---------- */
 let APP=null,AU=null,DB=null,UNS=[],numbering=false,setReady=false,LL=null,emu='';
-const syncC=new Map(),syncA=new Map(),syncG=new Map(),SETK=['shop','sphone','upi','addr','gst','war'];
+const syncC=new Map(),syncA=new Map(),syncG=new Map(),syncK=new Map(),SETK=['shop','sphone','upi','addr','gst','war'];
 let syncS='',pubS='',pubReady=false;
 const pubO=()=>({shop:S(D.set.shop),sphone:S(D.set.sphone),addr:S(D.set.addr),upi:S(D.set.upi)}),pubJ=()=>JSON.stringify(pubO());
 const setO=()=>Object.fromEntries(SETK.map(k=>[k,k==='war'?+D.set.war||0:S(D.set[k])])),setJ=()=>JSON.stringify(setO());
@@ -1426,7 +1515,7 @@ async function becomeOwner(b){
 }
 function stop(){
  UNS.forEach(f=>{try{f()}catch(e){}});UNS=[];READY=false;setReady=false;ROLE='';TEAM={};
- D.calls=[];D.amc=[];D.gone=[];D.req=[];syncC.clear();syncA.clear();syncG.clear();syncS='';pubS='';pubReady=false;
+ D.calls=[];D.amc=[];D.gone=[];D.req=[];D.cust=[];syncC.clear();syncA.clear();syncG.clear();syncK.clear();syncS='';pubS='';pubReady=false;
 }
 /* keep the same objects (open sheets hold them), take the server's values */
 function mergeIn(list,snap,cl,map){
@@ -1447,6 +1536,7 @@ function start(){
  on(FB.collection(DB,'amc'),s=>{D.amc=mergeIn(D.amc,s,cleanA,syncA);refresh()});
  if(ROLE==='owner')on(FB.collection(DB,'deleted'),s=>{D.gone=mergeIn(D.gone,s,cleanG,syncG);refresh()});
  if(ROLE==='owner'){
+  on(FB.collection(DB,'customers'),s=>{D.cust=mergeIn(D.cust,s,cleanK,syncK);refresh()});
   on(FB.doc(DB,'meta','public'),d=>{pubS=JSON.stringify(Object.assign({shop:'',sphone:'',addr:'',upi:''},d.data()||{}));pubReady=true;sync()});
   on(FB.query(FB.collection(DB,'requests'),FB.where('t','>=',Date.now()-120*864e5)),s=>{const L=[];s.forEach(d=>L.push(cleanR(Object.assign({},d.data(),{id:d.id}))));D.req=L.sort((a,b)=>a.t-b.t);refresh()});
  }
@@ -1462,6 +1552,9 @@ function sync(){
  const sa=new Set();
  D.amc.forEach(a=>{sa.add(a.id);if(syncA.get(a.id)!==a.u){syncA.set(a.id,a.u);w(FB.setDoc(FB.doc(DB,'amc',a.id),cleanA(a)))}});
  [...syncA.keys()].forEach(id=>{if(!sa.has(id)){syncA.delete(id);w(FB.deleteDoc(FB.doc(DB,'amc',id)))}});
+ if(ROLE==='owner'){const sk=new Set();
+  D.cust.forEach(k=>{sk.add(k.id);if(syncK.get(k.id)!==k.u){syncK.set(k.id,k.u);w(FB.setDoc(FB.doc(DB,'customers',k.id),cleanK(k)))}});
+  [...syncK.keys()].forEach(id=>{if(!sk.has(id)){syncK.delete(id);w(FB.deleteDoc(FB.doc(DB,'customers',id)))}})}
  if(ROLE==='owner'){const sg=new Set();
   D.gone.forEach(g=>{sg.add(g.id);if(syncG.get(g.id)!==g.u){syncG.set(g.id,g.u);w(FB.setDoc(FB.doc(DB,'deleted',g.id),cleanG(g)))}});
   [...syncG.keys()].forEach(id=>{if(!sg.has(id)){syncG.delete(id);w(FB.deleteDoc(FB.doc(DB,'deleted',id)))}})}
@@ -1584,6 +1677,7 @@ $('#main').addEventListener('click',e=>{
   return}
  const f=e.target.closest('[data-pf]');if(f){pf=f.dataset.pf;render();return}
  const s=e.target.closest('[data-sf]');if(s){sf=s.dataset.sf;sRes();return}
+ const kc=e.target.closest('[data-kcall]');if(kc){const k=D.cust.find(x=>x.id===kc.dataset.kcall);if(k){amcFor=null;reqFor=null;openForm(null,{name:k.name,phone:k.phone,addr:k.addr,area:k.area})}return}
  const j=e.target.closest('[data-jump]');if(j){document.getElementById(j.dataset.jump)?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});return}
  const m=e.target.closest('[data-m]');if(m){const v=addM(rm+'-01',+m.dataset.m).slice(0,7);if(v<=today().slice(0,7)){rm=v;render()}return}
  if(e.target.closest('#csvM'))csv(D.calls.filter(c=>c.date.startsWith(rm)||c.doneAt.startsWith(rm)||c.pay.some(p=>p.d.startsWith(rm))),'call-diary-'+rm);
@@ -1612,7 +1706,7 @@ if(NATIVE&&Capacitor.Plugins.App)Capacitor.Plugins.App.addListener('backButton',
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;notes()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&fOv.hidden&&mOv.hidden&&tab!=='search')render()});
 /* new version on the server: reload once, so the phone app never keeps an old page */
-const APPV='13';
+const APPV='14';
 async function chkV(){try{if(!navigator.onLine)return;const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
  if(!/^\d+$/.test(v)||v===APPV||sessionStorage.getItem('cdV')===v)return;if(!fOv.hidden||!mOv.hidden)return;sessionStorage.setItem('cdV',v);location.reload()}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkV()});
