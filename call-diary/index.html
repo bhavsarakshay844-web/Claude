@@ -128,6 +128,23 @@ main{max-width:640px;margin:0 auto;padding:6px 16px calc(170px + env(safe-area-i
 .kinfo .i{flex:none;width:20px;height:20px;color:var(--mute);margin-top:2px}
 .kacts{margin-top:12px}
 .kn2{width:100%;margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px}
+.prow2{display:grid;grid-template-columns:minmax(0,1fr) 92px 36px;gap:6px;align-items:center;margin-top:8px}
+.prow2 input,.prow2 select{margin:0;min-width:0}.prow2 select{grid-column:1/3}.prow2 small{grid-column:1/-1;color:var(--org);font-size:13px;margin-top:-4px}
+.brow{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:8px;align-items:center;margin-top:8px}.brow span{font-size:15px;color:var(--ink);line-height:1.3}.brow input{margin:0}
+.pkm{border:1px solid var(--line);border-radius:12px;padding:8px 12px 10px;margin-top:10px;background:var(--card)}.pkm.chk{align-items:flex-start}.pkm .chk{align-items:flex-start}.pkm small{color:var(--mute)}
+.mrw{display:flex;gap:10px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px 12px;margin-top:8px}
+.mrw>div:first-child{min-width:0}.mrw b{display:block}.mrw span{display:block;color:var(--mute);font-size:14px}.mrw .tags{margin-top:6px}.mrw .tags span{display:inline-flex}
+.mbt{display:flex;flex-direction:column;gap:6px;flex:none}.mbt .sm{min-height:38px;font-size:14px;padding:0 10px}
+tr.tt td{font-weight:800}tr.tt.due td{color:var(--rink)}
+.xb{border:0;background:none;color:var(--mute);font-size:20px;line-height:1;min-width:32px;min-height:32px;vertical-align:middle}
+.mc{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:6px 12px 12px;margin:12px 0}
+.mc.one{border:0;background:none;padding:0;margin:0}
+.mch{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:6px 0 0}.mch b{font-size:17px}
+.mtop{margin:18px 0 0}
+.same,.more{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}.same span,.more span{font-size:14px;color:var(--mute);margin-inline-end:2px}
+.same button,.more button{min-height:36px;min-width:44px;padding:2px 12px;border-radius:99px;border:1px solid var(--line);background:var(--bg);font-weight:700;font-size:15px;color:var(--ink)}
+.more{border-top:1px dashed var(--line);padding-top:8px;margin-top:10px}
+.madd{width:100%;margin-top:10px}
 .sug{background:var(--card);border:1px solid var(--brand);border-radius:12px;margin:-6px 0 10px;overflow:hidden}
 .sug button{display:block;width:100%;text-align:start;border:0;border-bottom:1px solid var(--line);background:none;padding:9px 12px;color:inherit;min-height:50px;font:inherit}
 .sug button:last-child{border-bottom:0}
@@ -293,9 +310,7 @@ summary{cursor:pointer;color:var(--mute);font-weight:600;min-height:40px;display
       <label>Area<input name="area" list="areas" maxlength="60" placeholder="e.g. Shivaji Nagar"></label>
       <datalist id="areas"></datalist>
       <div class="fl wrap" id="areaChips"></div>
-      <fieldset><legend>Machine</legend><div class="seg" id="machSeg"></div></fieldset>
-      <label>Brand / model<input name="model" maxlength="80" placeholder="e.g. HP LaserJet 1020"></label>
-      <label>Problem<textarea name="prob" rows="2" maxlength="500"></textarea></label>
+      <div id="mList"></div>
       <div class="two">
         <label id="dateL">Call date<input name="date" type="date"></label>
         <label>Visit date<input name="fu" type="date"></label>
@@ -376,17 +391,28 @@ const okLoc=v=>{const m=String(v||'').match(/https?:\/\/[^\s"'<>]+/);if(!m)retur
  if(u.protocol!=='https:'&&u.protocol!=='http:')return'';
  if(!(h==='maps.app.goo.gl'||(h==='goo.gl'&&u.pathname.startsWith('/maps'))||/^maps\.google\.[a-z.]+$/.test(h)||(/^(www\.)?google\.[a-z.]+$/.test(h)&&u.pathname.startsWith('/maps'))))return'';
  u.protocol='https:';return u.href.replace(/"/g,'%22')}catch(e){return''}};
-const clean=c=>({id:S(c.id),no:+c.no||0,phone:S(c.phone),name:S(c.name),addr:S(c.addr),loc:okLoc(c.loc),area:S(c.area).trim(),
+/* the machines of a call: one or many (e.g. 10 computers from one hospital); calls made before this have one, built from mach/model/prob */
+const CFGF={computer:[['cpu','Processor','e.g. i5 10th gen'],['ram','RAM','e.g. 8 GB'],['disk','SSD / HDD','e.g. 256 GB SSD']],
+ printer:[['ptype','Printer type','Laser / Inkjet / Ink tank'],['cart','Cartridge / toner','e.g. 88A']],monitor:[['size','Screen size','e.g. 22 inch']],other:[['what','What is it','e.g. UPS, router']]};
+CFGF.laptop=CFGF.aio=CFGF.computer;
+const cleanIt=(x,i)=>{const m=MK.includes(x.mach)?x.mach:'other',cf={};(CFGF[m]||[]).forEach(([k])=>{const v=S(x.cfg&&x.cfg[k]).trim();if(v)cf[k]=v.slice(0,80)});
+ return{id:S(x.id)||'m'+(i+1),mach:m,model:S(x.model).trim().slice(0,80),sn:S(x.sn).trim().slice(0,60),cfg:cf,prob:S(x.prob).trim().slice(0,500),
+  st:['ok','nr'].includes(x.st)?x.st:'',chg:Math.max(0,Math.round(+x.chg||0)),pk:!!x.pk,acc:S(x.acc).slice(0,200),cond:S(x.cond).slice(0,200),back:RD.test(x.back)?x.back:''}};
+const cleanIts=c=>{const L=(Array.isArray(c.its)?c.its:[]).filter(x=>x&&typeof x==='object').slice(0,60).map(cleanIt);
+ return L.length?L:[cleanIt({id:'m1',mach:c.mach,model:c.model,prob:c.prob},0)]};
+const clean0=c=>({id:S(c.id),no:+c.no||0,phone:S(c.phone),name:S(c.name),addr:S(c.addr),loc:okLoc(c.loc),area:S(c.area).trim(),
  mach:MK.includes(c.mach)?c.mach:'other',model:S(c.model),prob:S(c.prob),date:RD.test(c.date)?c.date:today(),
  fu:RD.test(c.fu)?c.fu:'',who:c.who==='friend'?'friend':'me',st:SK.includes(c.st)?c.st:'new',charge:Math.max(0,+c.charge||0),
  pay:Array.isArray(c.pay)?c.pay.filter(p=>p&&RD.test(p.d)).map(p=>({a:+p.a||0,d:p.d,m:p.m==='upi'?'upi':'cash'})):[],
- parts:Array.isArray(c.parts)?c.parts.filter(p=>p).map(p=>({name:S(p.name),from:S(p.from),cost:Math.max(0,+p.cost||0),price:Math.max(0,+p.price||0),eta:RD.test(p.eta)?p.eta:'',got:!!p.got})):[],
+ parts:Array.isArray(c.parts)?c.parts.filter(p=>p).map(p=>({name:S(p.name),from:S(p.from),cost:Math.max(0,+p.cost||0),price:Math.max(0,+p.price||0),eta:RD.test(p.eta)?p.eta:'',got:!!p.got,it:S(p.it)})):[],
+ its:cleanIts(c),rets:(Array.isArray(c.rets)?c.rets:[]).filter(r=>r&&RD.test(r.d)).slice(-50).map(r=>({d:r.d,by:S(r.by),ids:(Array.isArray(r.ids)?r.ids:[]).map(S),ok:!!r.ok,note:S(r.note),sig:okSig(r.sig)})),
  photos:Array.isArray(c.photos)?c.photos.filter(p=>p&&p.id).map(p=>({id:S(p.id),k:p.k==='after'?'after':'before',d:RD.test(p.d)?p.d:today()})):[],
  war:Math.max(0,Math.round(+c.war||0)),doneAt:RD.test(c.doneAt)?c.doneAt:'',note:S(c.note),u:+c.u||0,demo:!!c.demo,
  eng:S(c.eng).trim().toLowerCase(),req:S(c.req),sig:okSig(c.sig),cr:S(c.cr),fin:RD.test(c.fin)?c.fin:'',
  pick:c.pick&&typeof c.pick==='object'?{d:RD.test(c.pick.d)?c.pick.d:today(),by:S(c.pick.by),items:(Array.isArray(c.pick.items)?c.pick.items:[]).filter(x=>x&&x.l).slice(0,40).map(x=>({l:S(x.l),v:S(x.v)})),cond:S(c.pick.cond),sig:okSig(c.pick.sig)}:null,
  drop:c.drop&&typeof c.drop==='object'?{d:RD.test(c.drop.d)?c.drop.d:today(),by:S(c.drop.by),ok:!!c.drop.ok,note:S(c.drop.note)}:null,
  log:(Array.isArray(c.log)?c.log:[]).filter(x=>x&&x.a).slice(-200).map(x=>({t:+x.t||0,by:S(x.by),a:S(x.a)}))});
+const clean=x=>{const c=clean0(x);const f=c.its[0];c.mach=f.mach;c.model=f.model;c.prob=c.its.length>1?c.its.map(i=>i.prob).filter(Boolean).filter((v,k,a)=>a.indexOf(v)===k).join('; ').slice(0,500):f.prob;return c};
 const cleanA=a=>({id:S(a.id),name:S(a.name),phone:S(a.phone),area:S(a.area).trim(),addr:S(a.addr),start:RD.test(a.start)?a.start:today(),
  end:RD.test(a.end)?a.end:addM(today(),12),every:Math.max(0,Math.round(+a.every||0)),last:RD.test(a.last)?a.last:'',amount:Math.max(0,+a.amount||0),note:S(a.note),u:+a.u||0,demo:!!a.demo});
 const cleanG=g=>({id:S(g.id),no:+g.no||0,name:S(g.name),phone:S(g.phone),area:S(g.area),mach:MK.includes(g.mach)?g.mach:'other',model:S(g.model),prob:S(g.prob),
@@ -472,6 +498,11 @@ const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
 /* call maths */
 const pprice=c=>sum(c.parts,p=>p.price), pcost=c=>sum(c.parts,p=>p.cost);
 const total=c=>c.charge+pprice(c);
+/* the bill: service charge (one line, or one per machine when they were priced separately), then each part */
+const billLines=c=>{const L=[];const per=multi(c)&&c.its.some(x=>x.chg);
+ if(per){c.its.forEach((x,i)=>{if(x.chg)L.push({l:`Service #${i+1}: ${itName(x)}`,a:x.chg})});const rest=c.charge-sum(c.its,x=>x.chg);if(rest>0)L.push({l:'Service charge',a:rest})}
+ else if(c.charge)L.push({l:'Service charge',a:c.charge});
+ c.parts.forEach(p=>{if(p.price){const k=c.its.findIndex(x=>x.id===p.it);L.push({l:(p.name||'Part')+(multi(c)&&k>=0?` (#${k+1})`:''),a:p.price})}});return L};
 const paid=c=>sum(c.pay,p=>p.a);
 const paidBy=(c,m)=>sum(c.pay.filter(p=>p.m===m),p=>p.a);
 const bal=c=>c.st==='cancel'?0:Math.max(0,total(c)-paid(c));
@@ -505,16 +536,24 @@ const amcEnding=()=>D.amc.filter(a=>amcState(a)==='ending');
 
 /* WhatsApp texts */
 const sig=()=>D.set.shop?` – ${D.set.shop}`:'';
-const machTxt=c=>MACH[c.mach].toLowerCase()+(c.model?' ('+c.model+')':'');
+const multi=c=>c.its.length>1;
+const itName=x=>MACH[x.mach]+(x.model?' · '+x.model:'');
+const cfgTxt=x=>(CFGF[x.mach]||[]).map(([k])=>x.cfg[k]).filter(Boolean).join(', ');
+const mSum=c=>{const g={};c.its.forEach(x=>g[x.mach]=(g[x.mach]||0)+1);return Object.entries(g).map(([k,v])=>v+' '+MACH[k]).join(', ')};
+const mLine=c=>multi(c)?pl(c.its.length,'machine')+': '+mSum(c):MACH[c.mach]+(c.model?' · '+c.model:'');
+const itDone=c=>c.its.filter(x=>x.st).length;
+const atShop=c=>multi(c)?c.its.filter(x=>x.pk&&!x.back).length:(c.pick&&!c.drop?1:0);
+const machTxt=c=>multi(c)?`${c.its.length} machines (${mSum(c).toLowerCase()})`:MACH[c.mach].toLowerCase()+(c.model?' ('+c.model+')':'');
 function bill(c){
  const L=[];
  if(D.set.shop)L.push(`*${D.set.shop}*`+(D.set.sphone?` · ${D.set.sphone}`:''));
- L.push(`*Bill ${tk(c)}* · ${fd(c.doneAt||c.date)}`,`Customer: ${c.name}`,`Machine: ${MACH[c.mach]}${c.model?' – '+c.model:''}`);
- if(c.prob)L.push(`Work: ${c.prob}`);
- L.push('',`Service charge: ${rs(c.charge)}`);
- c.parts.filter(p=>p.price).forEach(p=>L.push(`${p.name||'Part'}: ${rs(p.price)}`));
+ L.push(`*Bill ${tk(c)}* · ${fd(c.doneAt||c.date)}`,`Customer: ${c.name}`);
+ if(multi(c))L.push(`Machines: ${c.its.length}`,...c.its.map((x,i)=>`${i+1}. ${itName(x)}${x.sn?' (S/N '+x.sn+')':''}`));else L.push(`Machine: ${MACH[c.mach]}${c.model?' – '+c.model:''}`);
+ if(c.prob&&!multi(c))L.push(`Work: ${c.prob}`);
+ L.push('');billLines(c).forEach(l=>L.push(`${l.l}: ${rs(l.a)}`));
  L.push(`*Total: ${rs(total(c))}*`);
- if(paid(c))L.push(`Paid: ${rs(paid(c))}`);
+ c.pay.forEach(p=>L.push(`Received ${fd(p.d)} (${p.m==='upi'?'UPI':'cash'}): ${rs(p.a)}`));
+ if(c.pay.length>1)L.push(`Total received: ${rs(paid(c))}`);
  if(bal(c))L.push(`*Balance due: ${rs(bal(c))}*`+(D.set.upi?`\nPay by UPI: ${D.set.upi}`:''));
  const w=warTill(c);if(w)L.push(`Warranty: till ${fd(w)}`);
  L.push('','Thank you!');
@@ -550,9 +589,9 @@ function card(c,mode){
  const ptag=wp.map(p=>{const late=p.eta&&p.eta<=t;return `<span class="tag${late?' due':''}">${esc(p.name||'Part')}${p.eta?(late?' · was due '+fd(p.eta):' · due '+fd(p.eta)):''}</span>`}).join('');
  return `<article class="card${cls}" data-id="${esc(c.id)}">
  <div class="top"><button type="button" class="who" data-act="edit"><b class="nm">${esc(c.name||'No name')}</b><span class="meta">${[c.area,c.phone].filter(Boolean).map(esc).join(' · ')}${c.area||c.phone?' · ':''}${tk(c)}</span></button>${o?`<span class="age">${ageTxt(a)}</span>`:`<span class="meta">${fd(c.doneAt||c.date)}</span>`}</div>
- <p class="mach">${ic(c.mach)}<span>${MACH[c.mach]}${c.model?' · '+esc(c.model):''}</span></p>
+ <p class="mach">${ic(c.mach)}<span>${esc(mLine(c))}</span></p>
  ${c.prob?`<p class="prob">${esc(c.prob)}</p>`:''}
- <div class="tags"><button type="button" class="st ${c.st}" data-act="view" aria-label="Open call, status ${ST[c.st]}">${ST[c.st]}</button><span class="tag">${esc(who(c))}</span>${o&&c.fu?`<span class="tag">Next: ${fd(c.fu)}</span>`:''}${ptag}${total(c)?`<span class="tag${b?' due':''}">${b?'Due '+rs(b):'Paid '+rs(pp)}</span>`:''}${c.photos.length?`<span class="tag">${pl(c.photos.length,'photo')}</span>`:''}${c.pick&&!c.drop?'<span class="tag due">Machine at shop</span>':''}${c.sig?'<span class="tag ok">Signed</span>':''}${w?`<span class="tag${w>=t?' ok':''}">${w>=t?'Warranty till ':'Warranty ended '}${fd(w)}</span>`:''}</div>
+ <div class="tags">${multi(c)&&o?`<span class="tag">${itDone(c)} of ${c.its.length} repaired</span>`:''}<button type="button" class="st ${c.st}" data-act="view" aria-label="Open call, status ${ST[c.st]}">${ST[c.st]}</button><span class="tag">${esc(who(c))}</span>${o&&c.fu?`<span class="tag">Next: ${fd(c.fu)}</span>`:''}${ptag}${total(c)?`<span class="tag${b?' due':''}">${b?'Due '+rs(b):'Paid '+rs(pp)}</span>`:''}${c.photos.length?`<span class="tag">${pl(c.photos.length,'photo')}</span>`:''}${atShop(c)?`<span class="tag due">${multi(c)?atShop(c)+' at shop':'Machine at shop'}</span>`:''}${c.sig?'<span class="tag ok">Signed</span>':''}${w?`<span class="tag${w>=t?' ok':''}">${w>=t?'Warranty till ':'Warranty ended '}${fd(w)}</span>`:''}</div>
  <div class="acts">${ph?`<a class="call" href="tel:${tel(c.phone)}">${ic('phone')}Call</a><a href="${waLink(c.phone,wtxt)}" target="_blank" rel="noopener">${ic('chat')}${mode==='money'?'Remind':'WhatsApp'}</a>`:'<span class="na">No number</span><span class="na"></span>'}${mu?`<a href="${mu}" target="_blank" rel="noopener">${ic('map')}Map</a>`:'<span class="na"></span>'}${fourth}</div>
  </article>`;
 }
@@ -604,7 +643,7 @@ function custDir(){
  D.amc.forEach(a=>{const x=at(a,a.phone);if(!x)return;x.amc=a;F4.forEach(f=>{if(!x[f]&&a[f])x[f]=a[f]})});
  return [...m.values()];
 }
-const kHit=(x,q,qd)=>!q||(qd.length>=3&&digits(x.phone).includes(qd))||[x.name,x.area,x.addr,x.email,...x.calls.map(c=>c.model)].join(' ').toLowerCase().includes(q);
+const kHit=(x,q,qd)=>!q||(qd.length>=3&&digits(x.phone).includes(qd))||[x.name,x.area,x.addr,x.email,...x.calls.flatMap(c=>c.its.map(i=>i.model+' '+i.sn))].join(' ').toLowerCase().includes(q);
 const ini=n=>(String(n||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('')||'?').toUpperCase();
 function vSearch(){
  return `<div class="sbar"><h2 class="vh" style="margin:0 0 8px">Customers</h2><div class="segt" id="cvs" role="tablist"></div><input id="q" type="search" enterkeyhint="search" value="${esc(sq)}" aria-label="Search"></div><div id="sr"></div>`;
@@ -617,7 +656,7 @@ function sRes(){
  if(ck&&!dir.some(d=>d.key===ck))ck='';
  $('#q').closest('.sbar').classList.toggle('dv',cv==='cust'&&!!ck);
  if(cv==='hist'){
-  const L=D.calls.filter(c=>(sf==='all'||c.st===sf)&&(!q||(qd.length>=3&&digits(c.phone).includes(qd))||[c.name,c.area,c.model,c.prob,c.addr,c.phone,...c.parts.map(p=>p.name)].join(' ').toLowerCase().includes(q)))
+  const L=D.calls.filter(c=>(sf==='all'||c.st===sf)&&(!q||(qd.length>=3&&digits(c.phone).includes(qd))||[c.name,c.area,c.prob,c.addr,c.phone,...c.its.map(i=>i.model+' '+i.sn),...c.parts.map(p=>p.name)].join(' ').toLowerCase().includes(q)))
    .sort((x,y)=>y.date.localeCompare(x.date)||y.no-x.no);
   box.innerHTML=`<div class="fl">${[['all','All'],...Object.entries(ST)].map(([k,v])=>`<button type="button" data-sf="${k}" class="${sf===k?'on':''}">${v}</button>`).join('')}</div>
   <p class="lede">${pl(L.length,'call')}${q?' found':''}, newest first.${L.length>60?' Search by name or number to find older calls.':''}</p>${L.slice(0,60).map(c=>card(c)).join('')||empty(q?'No call found. Try the last 4-5 digits of the number.':'No calls yet.')}`;
@@ -653,7 +692,7 @@ function custPage(x){
  <div class="acts kacts">${ph?`<a class="call" href="tel:${tel(x.phone)}">${ic('phone')}Call</a><a href="${waLink(x.phone,`Hello ${x.name},${sig()}`)}" target="_blank" rel="noopener">${ic('chat')}WhatsApp</a>`:'<span class="na">No number</span><span class="na"></span>'}${mu?`<a href="${mu}" target="_blank" rel="noopener">${ic('map')}Map</a>`:'<span class="na"></span>'}${isOwn()?`<button type="button" data-kedit="${esc(x.key)}">${ic('edit')}Edit</button>`:'<span class="na"></span>'}</div>
  <button type="button" class="pri kn2" data-kcall="${esc(x.key)}">${ic('plus')}New call for ${esc(x.name?x.name.split(' ')[0]:'this customer')}</button>
  ${cs.length?`<div class="kp"><div><b>${n(cs.length)}</b><span>Total calls</span></div><div><b>${rs(pp)}</b><span>Received</span></div><div${b?' class="hi"':''}><b>${rs(b)}</b><span>Due</span></div></div>`:''}
- ${wa.length?`<p class="hint">Under warranty: ${wa.map(c=>`${MACH[c.mach]} ${esc(c.model)} till ${fd(warTill(c))}`).join(', ')}</p>`:''}
+ ${wa.length?`<p class="hint">Under warranty: ${wa.map(c=>`${esc(mLine(c))} till ${fd(warTill(c))}`).join(', ')}</p>`:''}
  ${x.amc?amcCard(x.amc):''}
  <h3 class="sub">Call history</h3>${cs.map(c=>card(c)).join('')||'<p class="lede">No calls yet.</p>'}</section>`;
 }
@@ -738,7 +777,7 @@ function vReport(){
   <h3 class="sub">Customer ratings</h3>${Rt.length?`<div class="kp"><div class="hi"><b>${(Math.round(avgR*10)/10).toFixed(1)} ★</b><span>Average</span></div><div><b>${n(Rt.length)}</b><span>Ratings</span></div><div><b>${n(Rt.filter(r=>r.rate.s<=2).length)}</b><span>Low (1–2 ★)</span></div></div>
   <div class="tb"><table><tbody>${Rt.sort((a,b)=>b.rate.t-a.rate.t).slice(0,12).map(r=>{const c=byId(r.callId);return `<tr><td>${stars(r.rate.s)}<br><span class="small">${esc(r.name)}${c?' · '+tk(c)+' · '+esc(who(c)):''}</span></td><td>${esc(r.rate.txt)||'<span class="small">No comment</span>'}</td></tr>`}).join('')}</tbody></table></div>`:empty('No ratings this month.')}`})():''}
  ${isOwn()?(()=>{const X=D.gone.filter(g=>inM(g.at)).sort((x,y)=>y.t-x.t);return `<h3 class="sub">Deleted calls: ${n(X.length)}</h3>${X.length?`<p class="small">Deleted this month, not counted above.</p><div class="tb"><table><thead><tr><th>Deleted</th><th>Call</th><th>Customer</th><th>Reason</th><th>By</th></tr></thead><tbody>${X.map(g=>`<tr><td>${fd(g.at)}</td><td>${tk(g)}<br><span class="small">${MACH[g.mach]}${g.date?' · '+fd(g.date):''}</span></td><td>${esc(g.name||'No name')}${g.phone?`<br><span class="small">${esc(g.phone)}</span>`:''}</td><td>${esc(g.r)}</td><td>${esc(g.by)}</td></tr>`).join('')}</tbody></table></div>`:empty('No call deleted this month.')}`})():''}
- <h3 class="sub">Calls by machine</h3>${bars(MK.map(k=>[MACH[k],G.filter(c=>c.mach===k).length]))}
+ <h3 class="sub">Machines by type</h3>${bars(MK.map(k=>[MACH[k],sum(G,c=>c.its.filter(x=>x.mach===k).length)]))}
  <h3 class="sub">Calls by area</h3>${areas.length?bars(areas):empty('No calls this month.')}
  <h3 class="sub">Day by day</h3>${days.length?`<div class="tb"><table><thead><tr><th>Date</th><th class="num">In</th><th class="num">Done</th><th class="num">Earnings</th></tr></thead><tbody>${days.map(d=>`<tr><td>${fd(d)}</td><td class="num">${n(day[d].g)}</td><td class="num">${n(day[d].d)}</td><td class="num">${rs(day[d].e)}<i class="ub" style="width:${day[d].e/mx*100}%"></i></td></tr>`).join('')}</tbody></table></div>`:empty('Nothing recorded this month.')}`;
 }
@@ -851,9 +890,19 @@ const Rs=x=>'Rs. '+n(x),fdl=s=>s?DSY.format(pdate(s)):'';
 /* shop address (up to 2 lines) and contact line under the shop name in the bill / receipt header */
 function shopSub(doc,T,W,M,gst){const w=W-2*M,L=[...(D.set.addr?doc.splitTextToSize(D.set.addr,w).slice(0,2):[]),...doc.splitTextToSize([D.set.sphone&&'Phone: '+D.set.sphone,D.set.email,gst&&D.set.gst&&'GSTIN: '+D.set.gst].filter(Boolean).join('   '),w).slice(0,1)].filter(Boolean);
  if(L.length)T(L,M,L.length>2?17.6:19.5)}
+/* machines table in a PDF: number, machine, serial no., details (and what came with it, on the pickup receipt) */
+function mTable(doc,T,font,gy,sy,page,W,M,c,pick){
+ let y=gy()+3;const cols=pick?[[M+2,8],[M+10,40],[M+51,28],[M+80,W-2*M-80]]:[[M+2,8],[M+10,46],[M+57,30],[M+88,W-2*M-88]];
+ doc.setFillColor(230,235,255);doc.rect(M,y,W-2*M,7,'F');font('bold',9);['#','Machine','Serial no.',pick?'Details / received with / condition':'Details'].forEach((h,i)=>T(h,cols[i][0],y+5));y+=11;
+ const L=pick?c.its.filter(x=>x.pk):c.its;
+ L.forEach(x=>{const i=c.its.indexOf(x),cells=[String(i+1),itName(x),x.sn||'-',[cfgTxt(x),pick&&x.acc&&'With: '+x.acc,pick&&x.cond&&'Condition: '+x.cond,!pick&&x.prob].filter(Boolean).join('. ')||'-'];
+  font('normal',9);const wr=cells.map((t,k)=>doc.splitTextToSize(t,cols[k][1]-2));const h=Math.max(...wr.map(w=>w.length))*4.2+2;
+  if(y+h>196){doc.addPage();y=16}wr.forEach((w,k)=>T(w,cols[k][0],y));y+=h;doc.setDrawColor(225,225,225);doc.line(M,y-2.5,W-M,y-2.5)});
+ sy(y+1);
+}
 async function billPdf(c){
  const J=await loadPdf(),doc=new J({unit:'mm',format:'a5'}),W=148,M=12,RX=W-M;let y;
- const T=(t,x,yy,o)=>doc.text(String(t),x,yy,o),font=(st,sz)=>{doc.setFont('helvetica',st);doc.setFontSize(sz)};
+ const T=(t,x,yy,o)=>doc.text(Array.isArray(t)?t:String(t),x,yy,o),font=(st,sz)=>{doc.setFont('helvetica',st);doc.setFontSize(sz)};
  const page=need=>{if(y+need>196){doc.addPage();y=16}};
  doc.setFillColor(35,72,212);doc.rect(0,0,W,30,'F');doc.setTextColor(255,255,255);
  font('bold',16);T(D.set.shop||'Service bill',M,13);
@@ -862,15 +911,18 @@ async function billPdf(c){
  font('bold',14);T('BILL',M,y);font('normal',10);T('Bill no. '+tkr(c),RX,y-5,{align:'right'});T('Date: '+fdl(c.doneAt||c.date),RX,y,{align:'right'});
  y+=9;
  const row=(l,v)=>{if(!v)return;const L=doc.splitTextToSize(String(v),W-2*M-26);page(L.length*5+1);font('bold',10);T(l,M,y);font('normal',10);T(L,M+26,y);y+=L.length*5+1};
- row('Customer',c.name);row('Phone',c.phone);row('Address',[c.addr,c.area].filter(Boolean).join(', '));row('Machine',MACH[c.mach]+(c.model?' - '+c.model:''));row('Work',c.prob);
+ row('Customer',c.name);row('Phone',c.phone);row('Address',[c.addr,c.area].filter(Boolean).join(', '));
+ if(!multi(c)){row('Machine',MACH[c.mach]+(c.model?' - '+c.model:''));const x=c.its[0];row('Serial no.',x.sn);row('Details',cfgTxt(x));row('Work',c.prob)}
  if(c.pick)row('Picked up',fdl(c.pick.d));if(c.drop)row('Returned',fdl(c.drop.d));
+ if(multi(c))mTable(doc,T,font,()=>y,v=>{y=v},page,W,M,c,false);
  y+=3;doc.setDrawColor(210,210,210);doc.setFillColor(230,235,255);doc.rect(M,y,W-2*M,8,'F');font('bold',10);T('Description',M+2,y+5.5);T('Amount',RX-2,y+5.5,{align:'right'});y+=13;
  const line=(l,v,b)=>{page(7);font(b?'bold':'normal',10);T(doc.splitTextToSize(l,W-2*M-34)[0],M+2,y);T(Rs(v),RX-2,y,{align:'right'});y+=6.5};
- line('Service charge',c.charge);c.parts.filter(p=>p.price).forEach(p=>line(p.name||'Part',p.price));
+ const BL=billLines(c);(BL.length?BL:[{l:'Service charge',a:0}]).forEach(l=>line(l.l,l.a));
  doc.line(M,y-3,RX,y-3);y+=1;line('Total',total(c),true);
- const cash=paidBy(c,'cash'),upi=paidBy(c,'upi');
- if(paid(c))line('Paid'+(cash&&upi?' (cash '+n(cash)+', UPI '+n(upi)+')':upi?' (UPI)':' (cash)'),paid(c));
- if(bal(c)){line('Balance due',bal(c),true)}
+ if(c.pay.length){y+=2;page(10);font('bold',10);T('Payments received',M+2,y);y+=6;
+  c.pay.forEach(p=>line(fdl(p.d)+' · '+(p.m==='upi'?'UPI':'Cash'),p.a));
+  if(c.pay.length>1){doc.line(M,y-3,RX,y-3);y+=1;line('Total received',paid(c),true)}}
+ line(bal(c)?'Balance due':'Fully paid',bal(c),true);
  y+=4;font('normal',10);const w=warTill(c);
  const notes=[w&&'Warranty: '+c.war+' days, till '+fdl(w),bal(c)&&D.set.upi&&'Pay by UPI: '+D.set.upi].filter(Boolean);
  notes.forEach(t=>{page(6);T(t,M,y);y+=6});
@@ -893,7 +945,7 @@ const sendPdf=(c,share)=>sharePdf(()=>billPdf(c),`Bill-${tkr(c)}-${fileName(c)}.
 /* pickup receipt: what was taken, in what condition, signed by the customer */
 async function pickupPdf(c){
  const J=await loadPdf(),doc=new J({unit:'mm',format:'a5'}),W=148,M=12,RX=W-M,k=c.pick;let y;
- const T=(t,x,yy,o)=>doc.text(String(t),x,yy,o),font=(st,sz)=>{doc.setFont('helvetica',st);doc.setFontSize(sz)};
+ const T=(t,x,yy,o)=>doc.text(Array.isArray(t)?t:String(t),x,yy,o),font=(st,sz)=>{doc.setFont('helvetica',st);doc.setFontSize(sz)};
  const page=need=>{if(y+need>196){doc.addPage();y=16}};
  doc.setFillColor(35,72,212);doc.rect(0,0,W,30,'F');doc.setTextColor(255,255,255);
  font('bold',16);T(D.set.shop||'Service centre',M,13);
@@ -902,11 +954,13 @@ async function pickupPdf(c){
  font('bold',13);T('MACHINE PICKUP RECEIPT',M,y);font('normal',10);T('Call no. '+tkr(c),RX,y-5,{align:'right'});T('Date: '+fdl(k.d),RX,y,{align:'right'});
  y+=9;
  const row=(l,v,b)=>{if(!v)return;const L=doc.splitTextToSize(String(v),W-2*M-44);page(L.length*4.6+1.5);font('bold',9.5);T(doc.splitTextToSize(l,42)[0],M,y);font(b?'bold':'normal',9.5);T(L,M+44,y);y+=L.length*4.6+1.5};
- row('Customer',c.name);row('Phone',c.phone);row('Address',[c.addr,c.area].filter(Boolean).join(', '));row('Machine',MACH[c.mach]+(c.model?' - '+c.model:''));row('Problem',c.prob);
+ row('Customer',c.name);row('Phone',c.phone);row('Address',[c.addr,c.area].filter(Boolean).join(', '));
+ if(multi(c)){row('Machines',pl(c.its.filter(x=>x.pk).length,'machine')+' received');mTable(doc,T,font,()=>y,v=>{y=v},page,W,M,c,true)}
+ else{row('Machine',MACH[c.mach]+(c.model?' - '+c.model:''));row('Problem',c.prob);
  y+=2;doc.setFillColor(230,235,255);doc.rect(M,y,W-2*M,7,'F');font('bold',10);T('What was received',M+2,y+5);y+=11;
- k.items.forEach(x=>row(x.l,x.v,true));
+ k.items.forEach(x=>row(x.l,x.v,true))}
  if(k.cond){y+=1;row('Condition / damage',k.cond)}
- y+=3;page(10);font('normal',9);doc.setTextColor(80,80,80);T(doc.splitTextToSize('The machine above was received for service in the condition described. Please keep this receipt.',W-2*M),M,y);doc.setTextColor(22,24,31);y+=10;
+ y+=3;page(10);font('normal',9);doc.setTextColor(80,80,80);T(doc.splitTextToSize((multi(c)?'The machines above were':'The machine above was')+' received for service in the condition described. Please keep this receipt.',W-2*M),M,y);doc.setTextColor(22,24,31);y+=10;
  if(k.sig){try{const ip=doc.getImageProperties(k.sig),h=Math.min(24,50*ip.height/ip.width),w=h*ip.width/ip.height;page(h+12);font('bold',10);T('Customer signature',M,y);doc.addImage(k.sig,'PNG',M,y+2,w,h);y+=h+4;doc.setDrawColor(160,160,160);doc.line(M,y,M+w,y);y+=5}catch(e){}}
  font('normal',9);T('Received by: '+(k.by||''),M,y+2);
  return doc.output('blob');
@@ -987,9 +1041,9 @@ function importText(txt){
  change(null,()=>{D.cust=[...mk.values()];D.gone=[...mg.values()];D.calls=[...m.values()];D.amc=[...ma.values()];D.seq=Math.max(D.seq||0,+x.seq||0,...D.calls.map(c=>c.no))},`Imported ${n(add)} new and ${n(upd)} updated calls`);
 }
 function csv(calls,name){
- const H=['No','Call date','Customer','Mobile','Area','Address','Machine','Model','Problem','Status','Whose call','Next visit','Done date','Service charge','Parts price','Total bill','Parts cost','Received','Cash','UPI','Due','Warranty till','Parts','Picked up','Returned','Customer signed','Notes'];
+ const H=['No','Call date','Customer','Mobile','Area','Address','Machine','Model','Problem','Machines','Serial nos.','Status','Whose call','Next visit','Done date','Service charge','Parts price','Total bill','Parts cost','Received','Cash','UPI','Due','Warranty till','Parts','Picked up','Returned','Customer signed','Notes'];
  const q=v=>{v=String(v??'');return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
- const rows=calls.slice().sort((x,y)=>x.date.localeCompare(y.date)||x.no-y.no).map(c=>[c.no,c.date,c.name,c.phone,c.area,c.addr,MACH[c.mach],c.model,c.prob,ST[c.st],who(c),c.fu,c.doneAt,c.charge,pprice(c),total(c),pcost(c),paid(c),paidBy(c,'cash'),paidBy(c,'upi'),bal(c),warTill(c),c.parts.map(p=>p.name+(p.from?' ('+p.from+')':'')).join('; '),c.pick?c.pick.d:'',c.drop?c.drop.d:'',c.sig?'Yes':'',c.note]);
+ const rows=calls.slice().sort((x,y)=>x.date.localeCompare(y.date)||x.no-y.no).map(c=>[c.no,c.date,c.name,c.phone,c.area,c.addr,multi(c)?mSum(c):MACH[c.mach],c.its.map(x=>x.model).filter(Boolean).join('; '),c.prob,c.its.length,c.its.map(x=>x.sn).filter(Boolean).join('; '),ST[c.st],who(c),c.fu,c.doneAt,c.charge,pprice(c),total(c),pcost(c),paid(c),paidBy(c,'cash'),paidBy(c,'upi'),bal(c),warTill(c),c.parts.map(p=>p.name+(p.from?' ('+p.from+')':'')).join('; '),c.pick?c.pick.d:'',c.drop?c.drop.d:'',c.sig?'Yes':'',c.note]);
  const text='﻿'+[H,...rows].map(r=>r.map(q).join(',')).join('\r\n');
  if(download(text,name+'.csv','text/csv;charset=utf-8'))toast(`Excel file downloaded (${pl(rows.length,'call')})`);else toast('Could not create the file');
 }
@@ -1086,15 +1140,15 @@ function closeForm(){fOv.hidden=true;amcFor=null;reqFor=null}
 /* owner's new calls go by default to the engineer with the fewest open calls */
 const openOf=k=>D.calls.filter(c=>isOpen(c)&&key(c)===k).length;
 function defEng(){if(!CLOUD)return'me';if(ROLE!=='owner')return ME;const ks=Object.keys(TEAM);return ks.length?ks.reduce((a,b)=>openOf(b)<openOf(a)?b:a):ME}
-$('#machSeg').innerHTML=radios('mach',MK.map(k=>[k,MACH[k],k]));
 function openForm(c,pre){
  ed=c||null;frm.reset();
  const ppl=people();
  $('#whoSeg').innerHTML=radios('who',ppl.map(([k,nm])=>[k,CLOUD?`${nm} (${openOf(k)} open)`:nm]));
  $('#whoL').textContent=CLOUD?'Engineer':'Whose call';$('#whoFs').hidden=ppl.length<2||(CLOUD&&!isOwn());
  const v=c||Object.assign({date:today(),mach:'computer',who:'me',eng:defEng()},pre||{});
- ['phone','name','addr','loc','area','model','prob','date','fu','note'].forEach(k=>F[k].value=v[k]||'');$('#locErr').hidden=true;
- F.mach.value=v.mach;F.who.value=CLOUD?(v.eng||defEng()):v.who;
+ ['phone','name','addr','loc','area','date','fu','note'].forEach(k=>F[k].value=v[k]||'');
+ FM=c?JSON.parse(JSON.stringify(c.its)):[newIt({mach:v.mach||'computer',model:v.model,prob:v.prob})];mCards();$('#locErr').hidden=true;
+ F.who.value=CLOUD?(v.eng||defEng()):v.who;
  $('#dateL').hidden=!c;
  $('#fT').textContent=c?`Edit details · ${tk(c)}`:(pre&&pre.amc?'AMC visit':pre&&pre.req?'Accept customer request':'New call');
  $('#delBtn').hidden=!c||!isOwn();$('#oldCust').hidden=true;$('#fErr').hidden=true;
@@ -1119,11 +1173,40 @@ function lookup(){
  const wa=prev.filter(c=>warTill(c)>=t);
  box.innerHTML=`<b>Existing customer: ${esc(f.name)}</b>${prev.length?`, ${pl(prev.length,'earlier call')}`:''}`
   +(am?`<br><b>AMC customer</b> till ${fd(am.end)}. This visit is covered by the contract.`:'')
-  +(wa.length?`<br><b>Under warranty:</b> ${wa.map(c=>`${MACH[c.mach]} ${esc(c.model)} (${tk(c)}) till ${fd(warTill(c))}`).join(', ')}`:'')
-  +(prev.length?'<br>'+prev.slice(0,3).map(c=>`${fd(c.date)} · ${MACH[c.mach]} ${esc(c.model)} · ${ST[c.st]}${bal(c)?' · due '+rs(bal(c)):''}${c.parts.length?' · parts: '+c.parts.map(p=>esc(p.name)).join(', '):''}`).join('<br>'):'');
+  +(wa.length?`<br><b>Under warranty:</b> ${wa.map(c=>`${esc(mLine(c))} (${tk(c)}) till ${fd(warTill(c))}`).join(', ')}`:'')
+  +(prev.length?'<br>'+prev.slice(0,3).map(c=>`${fd(c.date)} · ${esc(mLine(c))} · ${ST[c.st]}${bal(c)?' · due '+rs(bal(c)):''}${c.parts.length?' · parts: '+c.parts.map(p=>esc(p.name)).join(', '):''}`).join('<br>'):'');
  box.hidden=false;
 }
 F.phone.addEventListener('input',()=>{lookup();sugP()});
+/* machines on the form: one card each; "Same as #n" copies type, model, details and problem; "+1 / +2 / +5" adds copies of a card */
+let FM=[];
+const newIt=o=>Object.assign({id:'m'+uid(),mach:'computer',model:'',sn:'',cfg:{},prob:''},o||{},{id:'m'+uid()});
+function mCards(){
+ const one=FM.length===1;
+ $('#mList').innerHTML=(one?'':`<h3 class="sub mtop">${pl(FM.length,'machine')}: ${esc(Object.entries(FM.reduce((g,x)=>(g[x.mach]=(g[x.mach]||0)+1,g),{})).map(([k,v])=>v+' '+MACH[k]).join(', '))}</h3>`)
+ +FM.map((x,i)=>`<section class="mc${one?' one':''}" data-mi="${i}">
+  ${one?'':`<div class="mch"><b>Machine ${i+1}</b><button type="button" class="ghost sm danger" data-mrm="${i}">Remove</button></div>`}
+  ${i>0?`<div class="same"><span>Same as</span>${FM.slice(Math.max(0,i-8),i).map((_,j0)=>{const j=Math.max(0,i-8)+j0;return `<button type="button" data-msame="${i}" data-j="${j}">#${j+1}</button>`}).join('')}</div>`:''}
+  <fieldset><legend>${one?'Machine':'Type'}</legend><div class="seg">${MK.map(k=>`<label><input type="radio" name="mm${i}" value="${k}" data-mi="${i}"${x.mach===k?' checked':''}><span>${ic(k)}${MACH[k]}</span></label>`).join('')}</div></fieldset>
+  <div class="two"><label>Brand / model<input data-mf="model" value="${esc(x.model)}" maxlength="80" placeholder="${x.mach==='printer'?'e.g. HP LaserJet 1020':'e.g. Dell Inspiron 15'}"></label><label>Serial / tag no.<input data-mf="sn" value="${esc(x.sn)}" maxlength="60" placeholder="optional"></label></div>
+  <div class="two">${(CFGF[x.mach]||[]).map(([k,l,ph])=>`<label>${l}<input data-mc="${k}" value="${esc(x.cfg[k]||'')}" maxlength="80" placeholder="${esc(ph)}"></label>`).join('')}</div>
+  <label>Problem<textarea data-mf="prob" rows="2" maxlength="500">${esc(x.prob)}</textarea></label>
+  <div class="more"><span>Add more like this</span>${[1,2,5].map(k=>`<button type="button" data-mcp="${i}" data-k="${k}">+${k}</button>`).join('')}</div>
+ </section>`).join('')+`<button type="button" class="ghost madd" id="mAdd">+ Add ${one?'another machine (same customer)':'a different machine'}</button>`;
+}
+$('#mList').addEventListener('input',e=>{const sc=e.target.closest('[data-mi]');if(!sc)return;const x=FM[+sc.dataset.mi];if(!x)return;
+ if(e.target.dataset.mf)x[e.target.dataset.mf]=e.target.value;if(e.target.dataset.mc)x.cfg[e.target.dataset.mc]=e.target.value});
+$('#mList').addEventListener('change',e=>{if(e.target.type!=='radio')return;const x=FM[+e.target.dataset.mi];if(x){x.mach=e.target.value;mCards()}});
+$('#mList').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.id==='mAdd'){if(FM.length>=60)return toast('Up to 60 machines in one call');const l=FM[FM.length-1];FM.push(newIt({mach:l?l.mach:'computer'}));mCards();
+  const el=$('#mList').querySelectorAll('.mc');el[el.length-1].scrollIntoView({block:'start',behavior:'smooth'});return}
+ if(b.dataset.mrm!=null){const i=+b.dataset.mrm;FM.splice(i,1);if(!FM.length)FM.push(newIt());mCards();toast('Machine '+(i+1)+' removed');return}
+ if(b.dataset.msame!=null){const i=+b.dataset.msame,j=+b.dataset.j,f=FM[j];Object.assign(FM[i],{mach:f.mach,model:f.model,cfg:Object.assign({},f.cfg),prob:f.prob});mCards();toast(`Machine ${i+1} filled in like #${j+1}`);return}
+ if(b.dataset.mcp!=null){const i=+b.dataset.mcp,k=Math.min(+b.dataset.k,60-FM.length);if(k<1)return toast('Up to 60 machines in one call');const f=FM[i];
+  FM.splice(i+1,0,...Array.from({length:k},()=>newIt({mach:f.mach,model:f.model,cfg:Object.assign({},f.cfg),prob:f.prob})));mCards();
+  toast(`${pl(k,'machine')} added like #${i+1}. Write their serial nos.`);const el=$('#mList').querySelectorAll('.mc')[i+1];if(el)el.scrollIntoView({block:'start',behavior:'smooth'})}
+});
 /* typing a name (or part of a number) on a new call lists matching customers; a tap fills in their details */
 const SGF=['name','phone','addr','loc','area'];let sgL=[];
 function sugBox(box,L){sgL=L;box.innerHTML=L.map((x,i)=>`<button type="button" data-sg="${i}"><b>${esc(x.name||'No name')}</b><span>${[x.phone,x.area||x.addr].filter(Boolean).map(esc).join(' · ')}${x.calls.length?' · '+pl(x.calls.length,'call'):''}</span></button>`).join('');box.hidden=!L.length}
@@ -1154,13 +1237,14 @@ frm.addEventListener('submit',e=>{
  const snap=snapAll(),isNew=!ed;
  const c=ed||{id:uid(),no:CLOUD?0:++D.seq,pay:[],st:'new',war:D.set.war,log:[]};
  const oldKey=ed?key(ed):'',oldFu=ed?ed.fu:'';
- Object.assign(c,{phone:v('phone'),name:v('name'),addr:v('addr'),loc:okLoc(v('loc')),area:v('area'),mach:F.mach.value||'computer',model:v('model'),prob:v('prob'),
+ Object.assign(c,{phone:v('phone'),name:v('name'),addr:v('addr'),loc:okLoc(v('loc')),area:v('area'),its:FM.map((x,i)=>cleanIt(x,i)),
   date:isNew?today():(RD.test(v('date'))?v('date'):c.date),fu:RD.test(v('fu'))?v('fu'):'',note:v('note'),u:Date.now(),
   ...(CLOUD?{eng:ROLE==='owner'?(F.who.value||ME):(c.eng||ME)}:{who:F.who.value||'me'})});
  if(isNew)logA(c,'Call registered'+(c.fu?', visit on '+fd(c.fu):'')+(people().length>1?', given to '+who(c):''));
  else{const ch=[];if(key(c)!==oldKey)ch.push('given to '+who(c));if(c.fu!==oldFu)ch.push(c.fu?'visit date '+fd(c.fu):'visit date cleared');logA(c,'Details edited'+(ch.length?': '+ch.join(', '):''))}
  const fromReq=isNew&&reqFor?reqFor:null;reqFor=null;
  if(fromReq){c.req=fromReq;logA(c,'Booked online by the customer')}
+ if(!isNew){const cc=clean(c);Object.assign(c,{its:cc.its,mach:cc.mach,model:cc.model,prob:cc.prob})}
  if(isNew)D.calls.push(clean(c));
  if(fromReq)FB.updateDoc(FB.doc(DB,'requests',fromReq),{st:'accepted',callId:c.id,cs:csOf(c),u:Date.now()}).catch(()=>toast('Could not update the customer request'));
  if(amcFor){const a=D.amc.find(x=>x.id===amcFor);if(a){a.last=c.date;a.u=Date.now()}amcFor=null}
@@ -1212,8 +1296,10 @@ function callView(c){
  const btn=(k,l,cls)=>`<button type="button" class="${cls||'ghost'}" data-cv="${k}">${l}</button>`;
  let next='';
  if(c.st==='new')next=btn('visit','Start visit','pri')+btn('fu',c.fu?'Change visit date ('+fd(c.fu)+')':'Set visit date');
- if(c.st==='pending')next=btn('finish','Work finished','pri')+(c.pick?'':btn('pickup','Take machine to shop'))+btn('part','Part needed')+btn('fu',c.fu?'Next visit: '+fd(c.fu):'Set next visit date');
- if(c.st==='parts')next=btn('finish','Work finished','pri')+btn('part','Add another part')+(c.pick?'':btn('pickup','Take machine to shop'))+btn('fu',c.fu?'Next visit: '+fd(c.fu):'Set next visit date');
+ const mu2=multi(c),canPick=mu2?c.its.some(x=>!x.pk):!c.pick,shopN=atShop(c),pkL=mu2?(c.pick?'Take more machines to shop':'Take machines to shop'):'Take machine to shop';
+ const retB=mu2&&shopN&&o?btn('ret',`Return machines to customer (${shopN} at shop)`):'';
+ if(c.st==='pending')next=btn('finish','Work finished','pri')+(canPick?btn('pickup',pkL):'')+retB+btn('part','Part needed')+btn('fu',c.fu?'Next visit: '+fd(c.fu):'Set next visit date');
+ if(c.st==='parts')next=btn('finish','Work finished','pri')+btn('part','Add another part')+(canPick?btn('pickup',pkL):'')+retB+btn('fu',c.fu?'Next visit: '+fd(c.fu):'Set next visit date');
  if(c.st==='ready')next=A?btn('approve','Mark Done','pri')+btn('back','Not finished, send back'):`<p class="hint">Work finished on ${fd(c.fin)}. Waiting for the admin to mark it Done.</p>`;
  if(c.st==='done')next=btn('bill','Send bill','pri')+(A?btn('reopen','Reopen'):'');
  if(c.st==='cancel')next=`<p class="hint">Cancelled${c.cr?': '+esc(c.cr):''}</p>`+(A?btn('reopen','Reopen'):'');
@@ -1221,21 +1307,32 @@ function callView(c){
  if(b>0&&c.st==='done')next+=btn('pay','Got paid ('+rs(b)+' due)');
  if(o&&A)next+=btn('cancel','Cancel call','ghost danger');
  if(A)next+=btn('del','Delete call','ghost danger');
- const parts=c.parts.length?`<h3 class="sub">Parts</h3>${c.parts.map((p,i)=>`<div class="mem"><div><b>${esc(p.name||'Part')}</b><span>${[p.from,p.price?'price '+rs(p.price):'',p.cost?'cost '+rs(p.cost):'',p.got?'arrived':p.eta?'expected '+fd(p.eta):''].filter(Boolean).map(esc).join(' · ')}</span></div>${p.got?'<span class="tag ok">Arrived</span>':o?`<button type="button" class="ghost sm" data-cv="got" data-i="${i}">Part arrived</button>`:''}</div>`).join('')}`:'';
- const pk=c.pick?`<h3 class="sub">Taken to shop · ${fd(c.pick.d)}</h3><div class="box"><dl class="chk2">${c.pick.items.map(x=>`<dt>${esc(x.l)}</dt><dd>${esc(x.v)}</dd>`).join('')}</dl>${c.pick.cond?`<p class="small"><b>Condition:</b> ${esc(c.pick.cond)}</p>`:''}
+ const parts=c.parts.length?`<h3 class="sub">Parts</h3>${c.parts.map((p,i)=>`<div class="mem"><div><b>${esc(p.name||'Part')}</b><span>${[multi(c)&&c.its.findIndex(x=>x.id===p.it)>=0?'for #'+(c.its.findIndex(x=>x.id===p.it)+1):'',p.from,p.price?'price '+rs(p.price):'',p.cost?'cost '+rs(p.cost):'',p.got?'arrived':p.eta?'expected '+fd(p.eta):''].filter(Boolean).map(esc).join(' · ')}</span></div>${p.got?'<span class="tag ok">Arrived</span>':o?`<button type="button" class="ghost sm" data-cv="got" data-i="${i}">Part arrived</button>`:''}</div>`).join('')}`:'';
+ const mach=multi(c)?`<h3 class="sub">Machines · ${o?itDone(c)+' of '+c.its.length+' repaired':pl(c.its.length,'machine')}</h3>${c.its.map((x,i)=>{const wp=c.parts.filter(p=>p.it===x.id&&!p.got);
+  const chips=[x.st==='ok'||(!o&&!x.st&&c.st==='done')?'<span class="tag ok">Repaired</span>':'',x.st==='nr'?'<span class="tag due">Cannot be repaired</span>':'',wp.length?`<span class="tag due">Waiting for ${esc(wp.map(p=>p.name).join(', '))}</span>`:'',x.pk&&!x.back?'<span class="tag due">At shop</span>':'',x.back?`<span class="tag">Returned ${fd(x.back)}</span>`:''].join('');
+  return `<div class="mrw"><div><b>#${i+1} ${esc(itName(x))}</b><span>${esc([x.sn&&'S/N '+x.sn,cfgTxt(x),x.prob].filter(Boolean).join(' · '))}</span>${chips?`<span class="tags">${chips}</span>`:''}</div>
+  ${o?`<div class="mbt"><button type="button" class="${x.st==='ok'?'pri':'ghost'} sm" data-cv="ist" data-i="${i}" data-v="ok" aria-pressed="${x.st==='ok'}">Repaired</button><button type="button" class="${x.st==='nr'?'pri red':'ghost'} sm" data-cv="ist" data-i="${i}" data-v="nr" aria-pressed="${x.st==='nr'}">Can't repair</button></div>`:''}</div>`}).join('')}`:'';
+ const pk=c.pick?`<h3 class="sub">Taken to shop · ${fd(c.pick.d)}</h3><div class="box">${multi(c)?`<p class="small">${c.its.filter(x=>x.pk).map(x=>`#${c.its.indexOf(x)+1} ${esc(itName(x))}${x.acc?' · with '+esc(x.acc):''}${x.cond?' · '+esc(x.cond):''}${x.back?' · returned '+fd(x.back):''}`).join('<br>')}</p>`:`<dl class="chk2">${c.pick.items.map(x=>`<dt>${esc(x.l)}</dt><dd>${esc(x.v)}</dd>`).join('')}</dl>`}${c.pick.cond?`<p class="small"><b>Condition:</b> ${esc(c.pick.cond)}</p>`:''}
+  ${(c.rets||[]).map(r=>`<p class="small"><b>Returned ${fd(r.d)}:</b> ${r.ids.map(id=>{const k=c.its.findIndex(x=>x.id===id);return k>=0?'#'+(k+1):''}).filter(Boolean).join(', ')} · by ${esc(r.by)}${r.ok?'':' · not everything came back'}${r.note?' · '+esc(r.note):''}</p>${sigImg(r.sig,'Signature at return')}`).join('')}
   <p class="small">Picked up by ${esc(c.pick.by)}. ${c.pick.sig?'Customer signature at pickup:':'No customer signature.'}</p>${sigImg(c.pick.sig,'Pickup signature')}
   <div class="btns"><button type="button" class="ghost" data-cv="rcpt">Send pickup receipt (PDF)</button></div></div>`:'';
  const dl=(c.drop||c.sig||c.fin)?`<h3 class="sub">${c.pick?'Returned to customer':'Work done'}${c.fin?' · '+fd(c.fin):''}</h3><div class="box">${c.drop&&c.pick?`<p class="small">${c.drop.ok?'Customer got the machine back with everything listed at pickup.':'Not everything listed at pickup was returned.'}${c.drop.note?' Note: '+esc(c.drop.note):''}</p>`:''}
   <p class="small">${c.sig?'Customer signature:':'No customer signature.'}</p>${sigImg(c.sig,'Customer signature')}</div>`:'';
- const money=(total(c)||paid(c))?`<h3 class="sub">Money</h3><div class="kp"><div><b>${rs(total(c))}</b><span>Bill</span></div><div><b>${rs(paid(c))}</b><span>Received</span></div><div${b?' class="hi"':''}><b>${rs(b)}</b><span>Due</span></div></div>${c.pay.length?`<p class="small">${c.pay.map(p=>rs(p.a)+' '+(p.m==='upi'?'UPI':'cash')+' on '+fd(p.d)).join(' · ')}</p>`:''}${warTill(c)?`<p class="small">Warranty till ${fd(warTill(c))}</p>`:''}`:'';
+ const BL=billLines(c),canBill=A||(o&&c.st!=='ready');
+ const money=c.st==='cancel'&&!total(c)&&!paid(c)?'':`<h3 class="sub">Bill and payments</h3><div class="kp"><div><b>${rs(total(c))}</b><span>Bill</span></div><div><b>${rs(paid(c))}</b><span>Received</span></div><div${b?' class="hi"':''}><b>${rs(b)}</b><span>Due</span></div></div>
+  ${BL.length?`<div class="tb"><table><tbody>${BL.map(l=>`<tr><td>${esc(l.l)}</td><td class="num">${rs(l.a)}</td></tr>`).join('')}<tr class="tt"><td>Total</td><td class="num">${rs(total(c))}</td></tr></tbody></table></div>`:''}
+  ${canBill?`<div class="btns"><button type="button" class="ghost" data-cv="bed">${BL.length?'Edit bill / add parts':'+ Add charges and parts'}</button></div>`:''}
+  ${c.pay.length?`<h3 class="sub">Payments received (${c.pay.length})</h3><div class="tb"><table><tbody>${c.pay.map((p,i)=>`<tr><td>${fd(p.d)} · ${p.m==='upi'?'UPI':'Cash'}</td><td class="num">${rs(p.a)}${A?` <button type="button" class="xb" data-cv="unpay" data-i="${i}" aria-label="Remove this payment">×</button>`:''}</td></tr>`).join('')}
+   <tr class="tt"><td>Total received</td><td class="num">${rs(paid(c))}</td></tr>${b?`<tr class="tt due"><td>Balance due</td><td class="num">${rs(b)}</td></tr>`:''}</tbody></table></div>`:''}
+  ${warTill(c)?`<p class="small">Warranty till ${fd(warTill(c))}</p>`:''}`;
  const hist=(c.log||[]).slice().reverse();
  mini(head(`${tk(c)} · ${esc(c.name||'No name')}`)+`<div class="sb">${step}
   <div class="cvi"><p><b>${esc(c.name||'No name')}</b>${c.phone?' · '+esc(c.phone):''}</p><p class="small">${esc([c.addr,c.area].filter(Boolean).join(', '))}</p>${c.loc?`<p class="small">${ic('map')} Exact location saved: the Map button opens it</p>`:''}${reqInfo(c)}
-  <p class="mach">${ic(c.mach)}<span>${MACH[c.mach]}${c.model?' · '+esc(c.model):''}</span></p>${c.prob?`<p class="prob">${esc(c.prob)}</p>`:''}
+  <p class="mach">${ic(c.mach)}<span>${esc(mLine(c))}</span></p>${!multi(c)&&(c.its[0].sn||cfgTxt(c.its[0]))?`<p class="small">${esc([c.its[0].sn&&'S/N '+c.its[0].sn,cfgTxt(c.its[0])].filter(Boolean).join(' · '))}</p>`:''}${c.prob&&!multi(c)?`<p class="prob">${esc(c.prob)}</p>`:''}
   <p class="small">${people().length>1||CLOUD?'Engineer: <b>'+esc(who(c))+'</b> · ':''}Registered ${fd(c.date)}${c.fu&&o?' · visit '+fd(c.fu):''}${c.note?' · '+esc(c.note):''}</p>
   <div class="acts">${ph?`<a class="call" href="tel:${tel(c.phone)}">${ic('phone')}Call</a><a href="${waLink(c.phone,msgHi(c))}" target="_blank" rel="noopener">${ic('chat')}WhatsApp</a>`:'<span class="na">No number</span><span class="na"></span>'}${mu?`<a href="${mu}" target="_blank" rel="noopener">${ic('map')}Map</a>`:'<span class="na"></span>'}<button type="button" data-cv="edit">${ic('edit')}Edit</button></div></div>
   <h3 class="sub">Next step</h3><div class="btns">${next}</div>
-  ${parts}${pk}${dl}${money}
+  ${mach}${parts}${pk}${dl}${money}
   <h3 class="sub">Photos</h3><div class="phs" id="cvPh"></div>
   <div class="row2"><label class="ghost sm phb">+ Before photo<input type="file" accept="image/*" capture="environment" data-ph="before" hidden></label><label class="ghost sm phb">+ After photo<input type="file" accept="image/*" capture="environment" data-ph="after" hidden></label></div>
   <h3 class="sub">History</h3>${hist.length?`<ul class="hist">${hist.map(h=>`<li><time>${TF.format(new Date(h.t))}</time><span><b>${esc(h.by)}</b>: ${esc(h.a)}</span></li>`).join('')}</ul>`:'<p class="small">No history yet (this call was made before history was added).</p>'}
@@ -1248,6 +1345,10 @@ function callView(c){
   if(k==='edit'){closeM();openForm(c)}
   if(k==='visit')visitSheet(c);
   if(k==='pickup')pickupSheet(c);
+  if(k==='ret')retSheet(c);
+  if(k==='bed')billEdit(c);
+  if(k==='ist'){const x=c.its[+bt.dataset.i],v=bt.dataset.v,i=+bt.dataset.i;if(x)act(c,()=>{x.st=x.st===v?'':v;logA(c,`#${i+1} ${itName(x)}: ${x.st==='ok'?'repaired':x.st==='nr'?'cannot be repaired':'status cleared'}`)},`#${i+1} ${x.st===v?'cleared':v==='ok'?'repaired':'marked cannot be repaired'}`)}
+  if(k==='unpay'){const i=+bt.dataset.i,p=c.pay[i];if(p)ask(`Remove the payment of ${rs(p.a)} (${fd(p.d)})?`,'Remove',()=>act(c,()=>{c.pay.splice(i,1);logA(c,`Removed payment ${rs(p.a)} of ${fd(p.d)}`)},'Payment removed'))}
   if(k==='part')partSheet(c);
   if(k==='got'){const p=c.parts[+bt.dataset.i];act(c,()=>{p.got=true;logA(c,'Part arrived: '+(p.name||'part'));if(c.st==='parts'&&c.parts.every(x=>x.got)){c.st='pending';logA(c,'All parts arrived, back to Pending')}},'Part arrived'+(c.parts.filter(x=>x!==p).every(x=>x.got)?', call back to Pending':''))}
   if(k==='fu')fuSheet(c);
@@ -1284,6 +1385,7 @@ function visitSheet(c){
   if(v.dataset.v==='site')act(c,()=>{c.st='pending';logA(c,'Visit started: repairing at the customer\'s place')},'Visit started');else pickupSheet(c)});
 }
 function pickupSheet(c){
+ if(multi(c))return pickupMulti(c);
  let mach=c.mach;
  const rows=m=>CHK[m].map((l,i)=>`<label class="pkr">${esc(l)}<input data-pk="${i}" maxlength="80" placeholder="e.g. 8 GB / ok / not present"></label>`).join('');
  mini(head('Take machine to shop · '+esc(c.name||''))+`<div class="sb">
@@ -1309,14 +1411,101 @@ function pickupSheet(c){
  mS.querySelector(`input[name=pkm][value="${mach}"]`).checked=true;
  const S1=sigCanvas($('#pkS'));
 }
+/* several machines: tick the ones taken, what came with each and its condition; one signature for all */
+function pickupMulti(c){
+ const L=c.its.map((x,i)=>[x,i]).filter(([x])=>!x.pk);
+ mini(head('Take machines to shop · '+esc(c.name||''))+`<div class="sb"><p class="lede" style="margin-top:12px">Tick the machines you are taking. Write what came with each one and any damage, so there is no argument when you return them.</p>
+ <div class="row2 lrow"><button type="button" class="ghost sm" data-pkall="1">Tick all</button><button type="button" class="ghost sm" data-pkall="0">Untick all</button></div>
+ ${L.map(([x,i],k)=>`<div class="pkm" data-i="${i}"><label class="chk"><input type="checkbox" data-pkt="${i}" checked><span><b>#${i+1} ${esc(itName(x))}</b>${x.sn?' · S/N '+esc(x.sn):''}${cfgTxt(x)?'<br><small>'+esc(cfgTxt(x))+'</small>':''}</span></label>
+  <div class="two"><label>Came with<input data-pka="${i}" maxlength="200" placeholder="${x.mach==='laptop'?'e.g. charger, bag':x.mach==='printer'?'e.g. power + USB cable':'e.g. power cable'}"></label><label>Condition / damage<input data-pkc="${i}" maxlength="200" placeholder="e.g. scratch on lid"></label></div>
+  ${k?`<button type="button" class="ghost sm" data-pksame="${i}" data-from="${L[k-1][1]}">Same as above</button>`:''}</div>`).join('')}
+ <label>Note for all (optional)<input id="pkC" maxlength="400"></label>
+ <h3 class="sub">Customer signature at pickup</h3><canvas id="pkS" class="sigc" aria-label="Signature box"></canvas>
+ <p class="err" id="pkE" hidden></p>
+ <div class="row2"><button type="button" class="ghost" data-clr>Clear signature</button><button type="button" class="pri" data-save>Save pickup</button></div>
+ <p class="small">One pickup receipt (PDF) lists every machine taken, with one signature.</p></div>`,
+ e=>{
+  if(e.type!=='click')return;
+  const a=e.target.closest('[data-pkall]');if(a){mS.querySelectorAll('[data-pkt]').forEach(x=>x.checked=a.dataset.pkall==='1');return}
+  const sm=e.target.closest('[data-pksame]');if(sm){const i=sm.dataset.pksame,f=sm.dataset.from;mS.querySelector(`[data-pka="${i}"]`).value=mS.querySelector(`[data-pka="${f}"]`).value;mS.querySelector(`[data-pkc="${i}"]`).value=mS.querySelector(`[data-pkc="${f}"]`).value;return}
+  if(e.target.closest('[data-clr]'))return S1.clear();
+  if(!e.target.closest('[data-save]'))return;
+  const ids=[...mS.querySelectorAll('[data-pkt]:checked')].map(x=>+x.dataset.pkt);
+  if(!ids.length)return gErr('#pkE','Tick at least one machine.');
+  if(!S1.inked())return gErr('#pkE','Ask the customer to sign in the box.');
+  const sg=S1.get(),cond=$('#pkC').value.trim();
+  act(c,()=>{ids.forEach(i=>{const x=c.its[i];x.pk=true;x.acc=mS.querySelector(`[data-pka="${i}"]`).value.trim();x.cond=mS.querySelector(`[data-pkc="${i}"]`).value.trim()});
+   c.pick=c.pick?Object.assign(c.pick,{sig:sg,cond:[c.pick.cond,cond].filter(Boolean).join('; ')}):{d:today(),by:meName(),items:[],cond,sig:sg};c.drop=null;if(c.st==='new')c.st='pending';
+   logA(c,`${pl(ids.length,'machine')} taken to shop (${ids.map(i=>'#'+(i+1)).join(', ')}), customer signed`)},`${pl(ids.length,'machine')} taken to shop`);
+ });
+ const S1=sigCanvas($('#pkS'));
+}
+/* give back some of the machines (the rest stay at the shop); the customer signs for these */
+function retSheet(c){
+ const L=c.its.map((x,i)=>[x,i]).filter(([x])=>x.pk&&!x.back);
+ mini(head('Return machines · '+esc(c.name||''))+`<div class="sb"><p class="lede" style="margin-top:12px">Tick the machines the customer is getting back now.</p>
+ ${L.map(([x,i])=>`<label class="chk pkm"><input type="checkbox" data-rt="${i}"${x.st?' checked':''}><span><b>#${i+1} ${esc(itName(x))}</b>${x.sn?' · S/N '+esc(x.sn):''}<br><small>${esc([x.acc&&'came with '+x.acc,x.st==='ok'?'repaired':x.st==='nr'?'cannot be repaired':'not marked repaired yet'].filter(Boolean).join(' · '))}</small></span></label>`).join('')}
+ <label class="chk"><input type="checkbox" id="rtOk" checked>Everything that came with these machines was returned</label><label>Note (optional)<input id="rtN" maxlength="200"></label>
+ <h3 class="sub">Customer signature</h3><canvas id="rtS" class="sigc" aria-label="Signature box"></canvas>
+ <label class="chk"><input type="checkbox" id="rtNo">Customer not available to sign</label><p class="err" id="rtE" hidden></p>
+ <div class="row2"><button type="button" class="ghost" data-clr>Clear signature</button><button type="button" class="pri" data-save>Save return</button></div></div>`,
+ e=>{if(e.type!=='click')return;if(e.target.closest('[data-clr]'))return S3.clear();if(!e.target.closest('[data-save]'))return;
+  const ids=[...mS.querySelectorAll('[data-rt]:checked')].map(x=>+x.dataset.rt);
+  if(!ids.length)return gErr('#rtE','Tick the machines being returned.');
+  if(!$('#rtOk').checked&&!$('#rtN').value.trim())return gErr('#rtE','Write what was not returned.');
+  if(!S3.inked()&&!$('#rtNo').checked)return gErr('#rtE','Ask the customer to sign, or tick "Customer not available".');
+  const sg=S3.inked()?S3.get():'';
+  act(c,()=>{ids.forEach(i=>c.its[i].back=today());c.rets=(c.rets||[]).concat({d:today(),by:meName(),ids:ids.map(i=>c.its[i].id),ok:$('#rtOk').checked,note:$('#rtN').value.trim(),sig:sg});
+   logA(c,`${pl(ids.length,'machine')} returned (${ids.map(i=>'#'+(i+1)).join(', ')})${sg?', customer signed':''}`)},`${pl(ids.length,'machine')} returned`)});
+ const S3=sigCanvas($('#rtS'));
+}
+/* the bill: service charge (per machine when there are several), parts with their charge, total */
+function bedHTML(c){
+ const mu=multi(c),other=mu?Math.max(0,c.charge-sum(c.its,x=>x.chg)):0;
+ const prow=(p,i)=>`<div class="prow2" data-pi="${i}"><input data-pn value="${esc(p.name)}" maxlength="60" placeholder="Part (e.g. 8 GB RAM)" aria-label="Part name"><input data-pp type="number" inputmode="numeric" min="0" value="${p.price||''}" placeholder="₹" aria-label="Charge">
+  <button type="button" class="xb" data-prm aria-label="Remove part">×</button>${mu?`<select data-pit aria-label="For machine"><option value="">For all</option>${c.its.map((x,k)=>`<option value="${esc(x.id)}"${p.it===x.id?' selected':''}>#${k+1} ${esc(itName(x)).slice(0,24)}</option>`).join('')}</select>`:''}${p.got===false?'<small>waiting for this part</small>':''}</div>`;
+ return `<div id="bed">${mu?`<p class="small" style="margin:6px 0 0">Service charge for each machine</p>${c.its.map((x,i)=>`<label class="brow"><span>#${i+1} ${esc(itName(x))}${x.st==='nr'?' (cannot be repaired)':''}</span><input type="number" inputmode="numeric" min="0" data-bchg="${i}" value="${x.chg||''}" placeholder="₹"></label>`).join('')}
+  <div class="row2 lrow"><button type="button" class="ghost sm" data-bsame>Same charge for all</button></div><label class="brow"><span>Other charges (visit, pickup…)</span><input type="number" inputmode="numeric" min="0" id="bX" value="${other||''}" placeholder="₹"></label>`
+  :`<label>Service charge ₹<input id="bC" type="number" inputmode="numeric" min="0" value="${c.charge||''}"></label>`}
+  <p class="small" style="margin:12px 0 0"><b>Parts</b> (one line for each part)</p><div id="bP">${c.parts.map(prow).join('')}</div>
+  <div class="row2 lrow"><button type="button" class="ghost sm" data-badd>+ Add part</button></div><template id="bNew">${prow({name:'',price:0},'n')}</template></div>`;
+}
+const nv=el=>Math.max(0,Math.round(+(el&&el.value)||0));
+function bedRead(c){
+ const mu=multi(c),chg=mu?c.its.map((_,i)=>nv(mS.querySelector(`[data-bchg="${i}"]`))):[],charge=mu?sum(chg,x=>x)+nv($('#bX')):nv($('#bC'));
+ const parts=[...mS.querySelectorAll('#bP .prow2')].map(r=>{const name=r.querySelector('[data-pn]').value.trim(),price=nv(r.querySelector('[data-pp]')),it=r.querySelector('[data-pit]')?r.querySelector('[data-pit]').value:'';
+  if(!name&&!price)return null;const o=r.dataset.pi==='n'?{from:'',cost:0,eta:'',got:true}:c.parts[+r.dataset.pi];return Object.assign({},o,{name:name||'Part',price,it})}).filter(Boolean);
+ return{chg,charge,parts,total:charge+sum(parts,p=>p.price)};
+}
+function bedEv(e,after){
+ if(e.type==='click'){
+  if(e.target.closest('[data-badd]')){$('#bP').insertAdjacentHTML('beforeend',$('#bNew').innerHTML);const r=$('#bP').lastElementChild;r.querySelector('[data-pn]').focus();after();return true}
+  const rm=e.target.closest('[data-prm]');if(rm){rm.closest('.prow2').remove();after();return true}
+  if(e.target.closest('[data-bsame]')){const f=mS.querySelector('[data-bchg="0"]');mS.querySelectorAll('[data-bchg]').forEach(x=>x.value=f.value);after();return true}
+ }
+ if((e.type==='input'||e.type==='change')&&e.target.closest('#bed')){after();return true}
+ return false;
+}
+function bedApply(c,r){
+ if(multi(c))c.its.forEach((x,i)=>x.chg=r.chg[i]);c.charge=r.charge;c.parts=r.parts;
+ if(c.st==='parts'&&c.parts.every(p=>p.got))c.st='pending';
+}
+function billEdit(c){
+ mini(head('Bill · '+esc(c.name||''))+`<div class="sb">${bedHTML(c)}<p class="tot" id="bT"></p>
+ <div class="row2"><button type="button" class="ghost" style="flex:1" data-back>Back</button><button type="button" class="pri" data-save>Save bill</button></div></div>`,
+ e=>{if(bedEv(e,tot))return;if(e.type!=='click')return;if(e.target.closest('[data-back]'))return callView(c);if(!e.target.closest('[data-save]'))return;
+  const r=bedRead(c);act(c,()=>{bedApply(c,r);logA(c,`Bill edited: total ${rs(total(c))}${r.parts.length?', '+pl(r.parts.length,'part'):''}`)},'Bill saved · total '+rs(r.total))});
+ const tot=()=>{const r=bedRead(c);$('#bT').textContent=`Total ${rs(r.total)}`+(paid(c)?` · received ${rs(paid(c))} · due ${rs(Math.max(0,r.total-paid(c)))}`:'')};tot();
+}
 function partSheet(c){
  mini(head('Part needed · '+esc(c.name||''))+`<div class="sb">
  <div class="two"><label>Part<input id="ptN" maxlength="60" placeholder="e.g. Keyboard"></label><label>From (supplier)<input id="ptF" maxlength="60"></label></div>
  <div class="two"><label>Your cost ₹<input id="ptC" type="number" inputmode="numeric"></label><label>Customer price ₹<input id="ptP" type="number" inputmode="numeric"></label></div>
+ ${multi(c)?`<label>For machine<select id="ptI"><option value="">For all</option>${c.its.map((x,k)=>`<option value="${esc(x.id)}">#${k+1} ${esc(itName(x))}</option>`).join('')}</select></label>`:''}
  <label>Expected on<input id="ptE" type="date"></label><p class="err" id="ptX" hidden>Write the part name.</p>
  <div class="row2"><button type="button" class="ghost" style="flex:1" data-back>Back</button><button type="button" class="pri" data-save>Save part</button></div></div>`,
  e=>{if(e.type!=='click')return;if(e.target.closest('[data-back]'))return callView(c);if(!e.target.closest('[data-save]'))return;
-  const g=id=>$(id).value.trim(),p={name:g('#ptN'),from:g('#ptF'),cost:Math.max(0,Math.round(+g('#ptC')||0)),price:Math.max(0,Math.round(+g('#ptP')||0)),eta:RD.test(g('#ptE'))?g('#ptE'):'',got:false};
+  const g=id=>$(id).value.trim(),p={name:g('#ptN'),from:g('#ptF'),cost:Math.max(0,Math.round(+g('#ptC')||0)),price:Math.max(0,Math.round(+g('#ptP')||0)),eta:RD.test(g('#ptE'))?g('#ptE'):'',got:false,it:$('#ptI')?$('#ptI').value:''};
   if(!p.name){$('#ptX').hidden=false;return}
   act(c,()=>{c.parts.push(p);c.st='parts';logA(c,'Part needed: '+p.name+(p.eta?', expected '+fd(p.eta):''))},'Waiting for part: '+p.name)});
  setTimeout(()=>{const x=$('#ptN');x&&x.focus()},60);
@@ -1331,13 +1520,14 @@ function fuSheet(c){
   if(d!==null)act(c,()=>{c.fu=d;logA(c,d?'Visit date set: '+fd(d):'Visit date cleared')},d?'Visit: '+fd(d):'Date cleared')});
 }
 function finishSheet(c){
- const A=isOwn(),pp=pprice(c);
+ const A=isOwn(),mu=multi(c),left=mu?c.its.filter(x=>x.pk&&!x.back):[],retSec=mu?left.length>0:!!c.pick;
  mini(head('Work finished · '+esc(c.name||''))+`<div class="sb">
- ${c.pick?`<h3 class="sub" style="margin-top:12px">Return the machine</h3><p class="small">Taken on ${fd(c.pick.d)} with: ${c.pick.items.map(x=>esc(x.l+': '+x.v)).join(' · ')}</p>
- <label class="chk"><input type="checkbox" id="fnOk">Customer got the machine back with everything listed</label><label>Note (optional)<input id="fnN" maxlength="200"></label>`:''}
- <h3 class="sub"${c.pick?'':' style="margin-top:12px"'}>Bill</h3>
- <div class="two"><label>Service charge ₹<input id="fnC" type="number" inputmode="numeric" value="${c.charge||''}"></label><label>Received now ₹<input id="fnR" type="number" inputmode="numeric"></label></div>
- ${pp?`<p class="small">Parts: ${c.parts.filter(p=>p.price).map(p=>esc(p.name)+' '+rs(p.price)).join(', ')}</p>`:''}<p class="tot" id="fnT"></p>
+ ${retSec?(mu?`<h3 class="sub" style="margin-top:12px">Return the machines</h3><p class="small">Going back now: ${left.map(x=>`#${c.its.indexOf(x)+1} ${esc(itName(x))}${x.acc?' (with '+esc(x.acc)+')':''}`).join(', ')}</p>
+ <label class="chk"><input type="checkbox" id="fnOk">Customer got these machines back with everything that came with them</label><label>Note (optional)<input id="fnN" maxlength="200"></label>`
+ :`<h3 class="sub" style="margin-top:12px">Return the machine</h3><p class="small">Taken on ${fd(c.pick.d)} with: ${c.pick.items.map(x=>esc(x.l+': '+x.v)).join(' · ')}</p>
+ <label class="chk"><input type="checkbox" id="fnOk">Customer got the machine back with everything listed</label><label>Note (optional)<input id="fnN" maxlength="200"></label>`):''}
+ <h3 class="sub"${retSec?'':' style="margin-top:12px"'}>Bill</h3>${bedHTML(c)}
+ <label>Received now ₹<input id="fnR" type="number" inputmode="numeric" min="0"></label><p class="tot" id="fnT"></p>
  <fieldset><legend>Money received by</legend><div class="seg">${radios('fnM',[['cash','Cash'],['upi','UPI']])}</div></fieldset>
  <fieldset><legend>Warranty</legend><div class="seg">${radios('fnW',WAR)}</div></fieldset>
  <div class="row2"><label class="ghost sm phb">+ After photo<input type="file" accept="image/*" capture="environment" data-fnph hidden></label></div><p class="small" id="fnPh"></p>
@@ -1346,23 +1536,24 @@ function finishSheet(c){
  <p class="err" id="fnE" hidden></p>
  <div class="row2"><button type="button" class="ghost" data-clr>Clear signature</button><button type="button" class="pri" data-save>${A?'Finish and mark Done':'Finish (admin marks Done)'}</button></div></div>`,
  async e=>{
+  if(bedEv(e,tot))return;
   if(e.type==='input'||e.type==='change')tot();
   if(e.type==='change'&&e.target.dataset&&'fnph' in e.target.dataset){const add=await addPhotos(e.target.files,'after');e.target.value='';ph.push(...add);$('#fnPh').textContent=ph.length?pl(ph.length,'after photo')+' added':'';return}
   if(e.type!=='click')return;
   if(e.target.closest('[data-clr]'))return S2.clear();
   if(!e.target.closest('[data-save]'))return;
-  if(c.pick&&!$('#fnOk').checked&&!$('#fnN').value.trim()){gErr('#fnE','Tick that everything was returned, or write a note about what was not.');return}
+  if(retSec&&!$('#fnOk').checked&&!$('#fnN').value.trim()){gErr('#fnE','Tick that everything was returned, or write a note about what was not.');return}
   if(!S2.inked()&&!$('#fnNo').checked){gErr('#fnE','Ask the customer to sign, or tick "Customer not available".');return}
-  const ch=Math.max(0,Math.round(+$('#fnC').value||0)),rcv=Math.max(0,Math.round(+$('#fnR').value||0)),m=(mS.querySelector('input[name=fnM]:checked')||{}).value==='upi'?'upi':'cash';
+  const bl=bedRead(c),rcv=Math.max(0,Math.round(+$('#fnR').value||0)),m=(mS.querySelector('input[name=fnM]:checked')||{}).value==='upi'?'upi':'cash';
   const w=+(mS.querySelector('input[name=fnW]:checked')||{value:0}).value,sg=S2.inked()?S2.get():'';
-  act(c,()=>{c.charge=ch;if(rcv)c.pay.push({a:rcv,d:today(),m});c.war=w;c.sig=sg;c.fin=today();c.photos.push(...ph);
-   if(c.pick)c.drop={d:today(),by:meName(),ok:$('#fnOk').checked,note:$('#fnN').value.trim()};
+  act(c,()=>{bedApply(c,bl);if(rcv)c.pay.push({a:rcv,d:today(),m});c.war=w;c.sig=sg;c.fin=today();c.photos.push(...ph);
+   if(c.pick)c.drop={d:today(),by:meName(),ok:retSec?$('#fnOk').checked:true,note:retSec?$('#fnN').value.trim():''};if(mu)c.its.forEach(x=>{if(x.pk&&!x.back)x.back=today()});
    if(A){setSt(c,'done');c.doneAt=today()}else c.st='ready';
    logA(c,(c.pick?'Machine returned':'Work finished')+(sg?', customer signed':', no signature')+(rcv?`, received ${rs(rcv)} ${m==='upi'?'UPI':'cash'}`:'')+(A?', marked Done':', waiting for admin'))},
    A?`${tk(c)} done`:'Work finished. The admin will mark it Done.');
  });
  const ph=[];
- const tot=()=>{const t=Math.max(0,Math.round(+$('#fnC').value||0))+pp,r=Math.round(+$('#fnR').value||0),due=Math.max(0,t-paid(c)-r);$('#fnT').textContent=`Total ${rs(t)}`+(paid(c)?` · paid before ${rs(paid(c))}`:'')+` · due after this ${rs(due)}`};
+ const tot=()=>{const t=bedRead(c).total,r=Math.round(+$('#fnR').value||0),due=Math.max(0,t-paid(c)-r);$('#fnT').textContent=`Total ${rs(t)}`+(paid(c)?` · paid before ${rs(paid(c))}`:'')+` · due after this ${rs(due)}`};
  mS.querySelector('input[name=fnM][value=cash]').checked=true;
  const wr=mS.querySelector(`input[name=fnW][value="${c.war||D.set.war||0}"]`);if(wr)wr.checked=true;
  tot();const S2=sigCanvas($('#fnS'));
@@ -1478,8 +1669,8 @@ function custCsv(){
 const custUrl=()=>new URL('customer/',location.href).href;
 function csOf(c0){
  const c=clean(c0);
- const L=[];if(c.charge)L.push({l:'Service charge',a:c.charge});c.parts.forEach(p=>{if(p.price)L.push({l:p.name||'Part',a:p.price})});
- return{st:c.st,no:c.no?tk(c):'',eng:c.eng?nameOf(c.eng):'',fu:c.fu,pick:c.pick?c.pick.d:'',drop:c.drop?c.drop.d:'',fin:c.fin,done:c.doneAt,cr:c.st==='cancel'?c.cr:'',
+ const L=billLines(c);
+ return{ms:multi(c)?c.its.map(x=>({m:x.mach,l:itName(x),sn:x.sn,st:x.st,sh:x.pk&&!x.back?1:0,bk:x.back})):[],pays:c.pay.map(p=>({d:p.d,a:p.a,m:p.m})),st:c.st,no:c.no?tk(c):'',eng:c.eng?nameOf(c.eng):'',fu:c.fu,pick:c.pick?c.pick.d:'',drop:c.drop?c.drop.d:'',fin:c.fin,done:c.doneAt,cr:c.st==='cancel'?c.cr:'',
   lines:L,total:total(c),paid:paid(c),due:bal(c),war:c.st==='done'?(warTill(c)||''):'',t:Date.now()};
 }
 const SLOTT={Morning:'morning (9–12)',Afternoon:'afternoon (12–4)',Evening:'evening (4–8)','Any time':'any time'};
@@ -1847,7 +2038,7 @@ if(NATIVE&&Capacitor.Plugins.App)Capacitor.Plugins.App.addListener('backButton',
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;notes()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&fOv.hidden&&mOv.hidden&&tab!=='search')render()});
 /* new version on the server: reload once, so the phone app never keeps an old page */
-const APPV='17';
+const APPV='18';
 /* asks the server for its version; if it is newer, reloads from a fresh address (no cache can serve the old page).
    Tries again a minute later if the reload still got the old copy, up to 4 times per app session. */
 async function chkV(force){try{

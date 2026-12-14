@@ -51,7 +51,10 @@ nav.bn b{position:absolute;top:4px;left:calc(50% + 6px);min-width:18px;height:18
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:0 0 14px}
 .shopc .sh{display:flex;gap:12px;align-items:flex-start}.shopc .sh>div{flex:1;min-width:0}.shopc .sh b{display:block;font-size:17px}.shopc .sh span{display:block;color:var(--mute);font-size:15px;line-height:1.45;margin-top:2px;overflow-wrap:anywhere}
 .shopc .sh .i{width:26px;height:26px;color:var(--brand);flex:none;margin-top:2px}.shopc .btn{margin-top:14px;gap:8px}
-.ct span{overflow-wrap:anywhere}.ver{text-align:center;margin:-4px 0 14px}.lnk{border:0;background:none;color:var(--brand);font:inherit;font-weight:700;text-decoration:underline;padding:6px 2px;min-height:40px}.gst{margin:10px 0 0}
+.ct span{overflow-wrap:anywhere}
+.ml{list-style:none;margin:6px 0 0;padding:0}.ml li{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.ml li:last-child{border-bottom:0}
+.ml .i{width:22px;height:22px;color:var(--brand);flex:none}.ml span{flex:1;min-width:0}.ml b{display:block;font-size:15px}.ml small{color:var(--mute);font-size:13px}
+.ml em{font-style:normal;max-width:42%;font-size:13px;font-weight:700;color:var(--mute);text-align:end}.ml em.ok{color:#137333}.ml em.bad{color:#b3261e}.ver{text-align:center;margin:-4px 0 14px}.lnk{border:0;background:none;color:var(--brand);font:inherit;font-weight:700;text-decoration:underline;padding:6px 2px;min-height:40px}.gst{margin:10px 0 0}
 h2{font-size:20px;margin:4px 0 10px;font-weight:800}
 h3{font-size:16px;margin:16px 0 6px;font-weight:800}
 .sec{font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:22px 0 10px}
@@ -224,7 +227,7 @@ const okLoc=v=>{const m=String(v||'').match(/https?:\/\/[^\s"'<>]+/);if(!m)retur
 let tt=0;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3500)}
 
 /* ---------- Firebase ---------- */
-const APPV='5';
+const APPV='6';
 const CFG=window.FBCFG;let APP=null,AU=null,DB=null,USER=null,unsub=null;
 let SHOP={shop:'',sphone:'',addr:'',upi:'',sloc:'',email:'',gst:''},REQ=[],ready=false;
 function start(){
@@ -375,7 +378,7 @@ function statusOf(r){
  if(c.st==='cancel')return['bad','Closed'+(c.cr?': '+c.cr:'')];
  if(c.st==='done')return['ok','Done'+(c.done?' on '+fdl(c.done):'')];
  if(c.st==='ready')return['ok','Work finished'];
- if(c.pick&&!c.drop)return['','Your machine is at our shop (since '+fdl(c.pick)+')'];
+ if(c.pick&&!c.drop)return['',((c.ms||[]).length>1?'Your machines are':'Your machine is')+' at our shop (since '+fdl(c.pick)+')'];
  if(c.st==='parts')return['','Waiting for a part'];
  if(c.st==='pending')return['','Work in progress'];
  return['','Accepted'+(c.fu?', visit on '+fdl(c.fu):'')];
@@ -389,11 +392,13 @@ function card(r){
  if(c.pick)info.push(['Machine taken',fd(c.pick)+(c.drop?' · returned '+fd(c.drop):'')]);
  if(c.war&&c.st==='done')info.push(['Warranty till',fd(c.war)]);
  info.push(['Problem',[...(r.tags||[]),r.prob].filter(Boolean).join(', ')]);
+ const ms=r.st==='accepted'&&(c.ms||[]).length>1?c.ms:null;
+ const mlist=ms?`<h3>Your machines (${ms.length})</h3><ul class="ml">${ms.map((x,i)=>`<li>${ic(x.m)}<span><b>#${i+1} ${esc(x.l)}</b>${x.sn?`<small>S/N ${esc(x.sn)}</small>`:''}</span><em class="${x.st==='nr'?'bad':x.st==='ok'||c.st==='done'?'ok':''}">${esc(x.st==='nr'?'Cannot be repaired':x.st==='ok'||c.st==='done'?'Repaired':x.sh?'At our shop':'In progress')}${x.bk?' · returned '+esc(fd(x.bk)):''}</em></li>`).join('')}</ul>`:'';
  let bill='';
  if(r.st==='accepted'&&(c.total||0)>0){
   const due=Math.max(0,c.due||0),p=p10(SHOP.sphone);
   bill=`<h3>Bill</h3><table>${(c.lines||[]).map(l=>`<tr><td>${esc(l.l)}</td><td class="n">${rs(l.a)}</td></tr>`).join('')}
-   <tr class="t"><td>Total</td><td class="n">${rs(c.total)}</td></tr>${c.paid?`<tr><td>Paid</td><td class="n">${rs(c.paid)}</td></tr>`:''}${due?`<tr class="t due"><td>Balance due</td><td class="n">${rs(due)}</td></tr>`:''}</table>
+   <tr class="t"><td>Total</td><td class="n">${rs(c.total)}</td></tr>${(c.pays||[]).length?(c.pays.map(p=>`<tr><td>Paid ${esc(fd(p.d))} · ${p.m==='upi'?'UPI':'cash'}</td><td class="n">${rs(p.a)}</td></tr>`).join('')+(c.pays.length>1?`<tr class="t"><td>Total paid</td><td class="n">${rs(c.paid)}</td></tr>`:'')):c.paid?`<tr><td>Paid</td><td class="n">${rs(c.paid)}</td></tr>`:''}${due?`<tr class="t due"><td>Balance due</td><td class="n">${rs(due)}</td></tr>`:''}</table>
    ${due&&SHOP.upi?`<a class="btn pri big" style="margin-top:10px" href="upi://pay?pa=${encodeURIComponent(SHOP.upi)}&pn=${encodeURIComponent(SHOP.shop||'Shop')}&am=${due}&cu=INR&tn=${encodeURIComponent(ref(r))}">Pay ${rs(due)} by UPI</a><p class="small">UPI ID: ${esc(SHOP.upi)}</p>`:''}`;
  }
  let rate='';
@@ -403,9 +408,9 @@ function card(r){
     <label>Anything to tell us? <span class="opt">(optional)</span><textarea rows="2" maxlength="300" data-rtxt="${esc(r.id)}"></textarea></label>
     <button type="button" class="btn pri big" data-rate="${esc(r.id)}" style="margin-top:10px">Send rating</button>`;
  }
- return `<article class="card rq"><h3>${ic(r.mach)}${esc(MACH[r.mach]||'Machine')}${r.model?' · '+esc(r.model):''}<span class="ref">${esc(ref(r))}</span></h3>
+ return `<article class="card rq"><h3>${ic(r.mach)}${ms?ms.length+' machines':esc(MACH[r.mach]||'Machine')+(r.model?' · '+esc(r.model):'')}<span class="ref">${esc(ref(r))}</span></h3>
   <span class="st ${k}">${esc(txt)}</span>${closed?'':stepsOf(r)}
-  <dl>${info.map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>${bill}${rate}
+  <dl>${info.map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>${mlist}${bill}${rate}
   ${r.st==='new'?`<button type="button" class="btn red big" data-cancel="${esc(r.id)}">Cancel this request</button>`:''}
   <p class="small">Booked ${esc(new Date(r.t||0).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}))}</p></article>`;
 }
