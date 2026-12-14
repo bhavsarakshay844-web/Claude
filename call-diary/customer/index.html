@@ -49,6 +49,9 @@ nav.bn button[aria-current=page]::before{content:"";position:absolute;top:0;left
 @media(prefers-color-scheme:dark){nav.bn button[aria-current=page]{color:var(--b2)}}
 nav.bn b{position:absolute;top:4px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--gold);color:#141a2e;font-size:11px;display:grid;place-items:center}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:0 0 14px}
+.shopc .sh{display:flex;gap:12px;align-items:flex-start}.shopc .sh>div{flex:1;min-width:0}.shopc .sh b{display:block;font-size:17px}.shopc .sh span{display:block;color:var(--mute);font-size:15px;line-height:1.45;margin-top:2px;overflow-wrap:anywhere}
+.shopc .sh .i{width:26px;height:26px;color:var(--brand);flex:none;margin-top:2px}.shopc .btn{margin-top:14px;gap:8px}
+.ct span{overflow-wrap:anywhere}.gst{margin:10px 0 0}
 h2{font-size:20px;margin:4px 0 10px;font-weight:800}
 h3{font-size:16px;margin:16px 0 6px;font-weight:800}
 .sec{font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:22px 0 10px}
@@ -190,7 +193,9 @@ const P={
  phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
  chat:'<path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"/><path d="M9 10.5h6M9 13.5h4"/>',
  map:'<path d="M12 21s-6.5-5.8-6.5-11a6.5 6.5 0 0 1 13 0c0 5.2-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
- x:'<path d="M6 6l12 12M18 6L6 18"/>'
+ x:'<path d="M6 6l12 12M18 6L6 18"/>',
+ mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5L12 13l8.5-6.5"/>',
+ nav:'<path d="M3 11l18-8-8 18-2-8z"/>'
 };
 const ic=k=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[k]||P.other}</svg>`;
 const MACH={computer:'Desktop / CPU',laptop:'Laptop',aio:'All-in-One',printer:'Printer',monitor:'Monitor',other:'Other'};
@@ -220,7 +225,7 @@ let tt=0;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;cl
 
 /* ---------- Firebase ---------- */
 const CFG=window.FBCFG;let APP=null,AU=null,DB=null,USER=null,unsub=null;
-let SHOP={shop:'',sphone:'',addr:'',upi:''},REQ=[],ready=false;
+let SHOP={shop:'',sphone:'',addr:'',upi:'',sloc:'',email:'',gst:''},REQ=[],ready=false;
 function start(){
  if(!CFG||!window.FB){$('#f').innerHTML='<p class="err">This page is not set up yet. Please call the shop.</p>';return}
  const c=Object.assign({},CFG),emu=c._emu||'';delete c._emu;
@@ -228,7 +233,7 @@ function start(){
  AU=FB.initializeAuth(APP,{persistence:[FB.indexedDBLocalPersistence,FB.browserLocalPersistence]});
  DB=FB.initializeFirestore(APP,{});
  if(emu){FB.connectAuthEmulator(AU,'http://'+emu+':9099',{disableWarnings:true});FB.connectFirestoreEmulator(DB,emu,8080)}
- FB.onSnapshot(FB.doc(DB,'meta','public'),d=>{const x=d.data()||{};SHOP={shop:String(x.shop||''),sphone:String(x.sphone||''),addr:String(x.addr||''),upi:String(x.upi||'')};shopUi();renderMine()},()=>{});
+ FB.onSnapshot(FB.doc(DB,'meta','public'),d=>{const x=d.data()||{};SHOP={};['shop','sphone','addr','upi','email','gst'].forEach(k=>SHOP[k]=String(x[k]||'').trim());SHOP.sloc=okLoc(x.sloc);shopUi();renderMine()},()=>{});
  FB.onAuthStateChanged(AU,u=>{USER=u;if(unsub){unsub();unsub=null}
   if(!u){REQ=[];ready=true;renderMine();return}
   unsub=FB.onSnapshot(FB.query(FB.collection(DB,'requests'),FB.where('uid','==',u.uid)),s=>{REQ=[];s.forEach(d=>REQ.push(Object.assign({},d.data(),{id:d.id})));REQ.sort((a,b)=>(b.t||0)-(a.t||0));ready=true;renderMine()},
@@ -240,7 +245,8 @@ const ANDROID=/Android/i.test(navigator.userAgent),IOS=/iPhone|iPad|iPod/i.test(
 const STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 let bip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;renderHome()});
 const waShop=t=>{const p=p10(SHOP.sphone);return p.length===10?`https://wa.me/91${p}${t?'?text='+encodeURIComponent(t):''}`:''};
-const mapsQ=()=>SHOP.addr?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([SHOP.shop,SHOP.addr].filter(Boolean).join(', ')):'';
+const mapsQ=()=>SHOP.sloc||(SHOP.addr?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([SHOP.shop,SHOP.addr].filter(Boolean).join(', ')):'');
+const okMail=e=>/^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(e);
 function shopUi(){
  $('#sub').textContent=SHOP.shop?'by '+SHOP.shop:'Computer · Laptop · Printer care';
  const ph=p10(SHOP.sphone);
@@ -264,15 +270,23 @@ function renderHome(){
    <div><span class="k">${ic('map')}</span><div><b>At your doorstep</b><span>Our engineer comes to your home or office. Bigger repairs at our workshop.</span></div></div>
    <div><span class="k"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span><div><b>Live status</b><span>See who is coming, when, and every step until it is done.</span></div></div>
    <div><span class="k"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><div><b>Clear bill and warranty</b><span>Every part and charge listed. Machines taken to the shop are noted down and signed for.</span></div></div>
-  </div>${inst}`;
+  </div>${visit()}${inst}`;
+}
+/* the shop's address with a directions button (exact pin when the shop saved its map link) */
+function visit(){
+ const m=mapsQ();if(!SHOP.addr&&!m)return'';
+ return `<p class="sec">Visit our workshop</p><div class="card shopc"><div class="sh">${ic('map')}<div><b>${esc(SHOP.shop||'GS TechCare')}</b>${SHOP.addr?`<span>${esc(SHOP.addr)}</span>`:''}</div></div>
+  ${m?`<a class="btn pri big" href="${m}" target="_blank" rel="noopener">${ic('nav')}Get directions</a>`:''}</div>`;
 }
 function renderContact(){
  const ph=p10(SHOP.sphone),m=mapsQ();
  $('#contact').innerHTML=`<div class="card"><h2>${esc(SHOP.shop||'GS TechCare')}</h2><p class="small" style="margin-top:-6px">Computer, laptop and printer service</p>
   ${ph.length===10?`<div class="ct">${ic('phone')}<div><b>Call us</b><span>${esc(SHOP.sphone)}</span></div><a class="btn pri" href="tel:+91${ph}">Call</a></div>
   <div class="ct">${ic('chat')}<div><b>WhatsApp</b><span>Send us a message or a photo</span></div><a class="btn" href="${waShop('Hello, I need help with my computer.')}" target="_blank" rel="noopener">Chat</a></div>`:''}
-  ${SHOP.addr?`<div class="ct">${ic('map')}<div><b>Visit our shop</b><span>${esc(SHOP.addr)}</span></div>${m?`<a class="btn" href="${m}" target="_blank" rel="noopener">Map</a>`:''}</div>`:''}
-  ${!ph&&!SHOP.addr?'<p class="small">Contact details will appear here soon.</p>':''}</div>
+  ${okMail(SHOP.email)?`<div class="ct">${ic('mail')}<div><b>Email</b><span>${esc(SHOP.email)}</span></div><a class="btn" href="mailto:${esc(SHOP.email)}">Write</a></div>`:''}
+  ${SHOP.addr||m?`<div class="ct">${ic('map')}<div><b>Visit our shop</b><span>${SHOP.addr?esc(SHOP.addr):'Open the map for directions'}</span></div>${m?`<a class="btn" href="${m}" target="_blank" rel="noopener">Directions</a>`:''}</div>`:''}
+  ${SHOP.gst?`<p class="small gst">GSTIN ${esc(SHOP.gst)}</p>`:''}
+  ${!ph&&!SHOP.addr&&!m&&!SHOP.email?'<p class="small">Contact details will appear here soon.</p>':''}</div>
   <div class="card"><h2>Share GS TechCare</h2><p class="small" style="margin-top:-6px">Know someone whose computer needs care? Send them this app.</p><button type="button" class="btn big" id="shareB" style="margin-top:12px">Share the app</button></div>`;
 }
 

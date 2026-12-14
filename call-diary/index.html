@@ -103,6 +103,35 @@ main{max-width:640px;margin:0 auto;padding:6px 16px calc(170px + env(safe-area-i
 .cust .ch b{font-size:21px;font-weight:800;display:block;line-height:1.25}
 .cust .ch span{color:var(--mute)}
 .sbar{position:sticky;top:0;background:var(--bg);padding:12px 0 6px;z-index:3}
+.sbar.dv #q{display:none}
+.segt{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:8px}
+.segt button{min-height:44px;border:0;border-radius:10px;background:transparent;font-weight:700;font-size:16px;color:var(--mute)}
+.segt button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.segt small{font-size:13px;font-weight:600;opacity:.75}
+.kl{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-top:8px}
+.lt{margin:0;padding:5px 14px;font-size:13px;font-weight:800;color:var(--brand);background:var(--soft)}
+.kr{display:flex;align-items:center;border-bottom:1px solid var(--line)}.kr:last-child{border-bottom:0}
+.kb{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:10px 4px 10px 14px;border:0;background:none;text-align:start;color:inherit;min-height:62px;font:inherit}
+.av{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--brand);font-weight:800;font-size:15px}
+.av.amc{background:var(--brand);color:#fff}
+.kb .tx{flex:1;min-width:0}
+.kb .tx b,.kb .tx span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kb .tx b{font-size:17px}.kb .tx span{color:var(--mute);font-size:14px}
+.kb .kn{flex:none;text-align:end;font-size:13px;color:var(--mute);line-height:1.35}
+.kb .kn em{display:block;font-style:normal;font-weight:700;color:var(--rink)}
+.kc{flex:none;width:52px;align-self:stretch;display:grid;place-items:center;color:var(--brand)}
+.kc .i{width:22px;height:22px}
+.back{border:0;background:none;color:var(--brand);font-weight:700;font-size:17px;padding:10px 0 0;min-height:44px}
+.kd{margin-top:4px}
+.kinfo{margin:10px 0 4px}
+.kinfo p{display:flex;gap:10px;margin:6px 0;line-height:1.45;overflow-wrap:anywhere}
+.kinfo .i{flex:none;width:20px;height:20px;color:var(--mute);margin-top:2px}
+.kacts{margin-top:12px}
+.kn2{width:100%;margin-top:10px;display:flex;align-items:center;justify-content:center;gap:8px}
+.sug{background:var(--card);border:1px solid var(--brand);border-radius:12px;margin:-6px 0 10px;overflow:hidden}
+.sug button{display:block;width:100%;text-align:start;border:0;border-bottom:1px solid var(--line);background:none;padding:9px 12px;color:inherit;min-height:50px;font:inherit}
+.sug button:last-child{border-bottom:0}
+.sug b{display:block;font-size:16px}.sug span{font-size:14px;color:var(--mute)}
 .tb{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 table{width:100%;border-collapse:collapse;font-size:15px}
 th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
@@ -252,9 +281,11 @@ summary{cursor:pointer;color:var(--mute);font-weight:600;min-height:40px;display
   <form class="sheet full" id="frm" novalidate autocomplete="off">
     <div class="sh"><h2 id="fT">New call</h2><button type="button" class="ib" id="fClose" aria-label="Close" data-ic="x"></button></div>
     <div class="sb" id="fBody">
+      <label>Customer name<input name="name" maxlength="80" autocomplete="off" placeholder="Type a name: saved customers show up"></label>
+      <div class="sug" id="nSug" hidden></div>
       <label>Mobile number<input name="phone" type="tel" inputmode="tel" maxlength="16" placeholder="98xxxxxxxx"></label>
+      <div class="sug" id="pSug" hidden></div>
       <p class="hint" id="oldCust" hidden></p>
-      <label>Customer name<input name="name" maxlength="80"></label>
       <label>Address<textarea name="addr" rows="2" maxlength="300"></textarea></label>
       <label>Google Maps link (optional)<input name="loc" type="url" inputmode="url" maxlength="600" placeholder="Paste the location link here"></label>
       <div class="row2 lrow"><button type="button" class="ghost sm" id="locPaste">Paste link</button><button type="button" class="ghost sm" id="locOpen">Open Google Maps</button></div>
@@ -316,7 +347,8 @@ const P={
  bars:'<path d="M5 20V11M11 20V5M17 20v-6M3 20h18"/>',
  gear:'<path d="M4 7h9M18 7h2M4 17h3M12 17h8"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="9.5" cy="17" r="2.5"/>',
  plus:'<path d="M12 5v14M5 12h14"/>',
- x:'<path d="M6 6l12 12M18 6L6 18"/>'
+ x:'<path d="M6 6l12 12M18 6L6 18"/>',
+ mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5L12 13l8.5-6.5"/>'
 };
 const ic=k=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[k]||P.other}</svg>`;
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -360,7 +392,7 @@ const cleanA=a=>({id:S(a.id),name:S(a.name),phone:S(a.phone),area:S(a.area).trim
 const cleanG=g=>({id:S(g.id),no:+g.no||0,name:S(g.name),phone:S(g.phone),area:S(g.area),mach:MK.includes(g.mach)?g.mach:'other',model:S(g.model),prob:S(g.prob),
  date:RD.test(g.date)?g.date:'',st:SK.includes(g.st)?g.st:'new',eng:S(g.eng),who:g.who==='friend'?'friend':'me',bill:Math.max(0,+g.bill||0),got:Math.max(0,+g.got||0),
  r:S(g.r),at:RD.test(g.at)?g.at:today(),by:S(g.by),t:+g.t||0,u:+g.u||0});
-const cleanK=k=>{const ph=p10(k.phone);return{id:ph,name:S(k.name).trim(),phone:ph,addr:S(k.addr).trim(),area:S(k.area).trim(),email:S(k.email).trim(),gst:S(k.gst).trim().toUpperCase(),src:S(k.src),u:+k.u||0}};
+const cleanK=k=>{const ph=p10(k.phone);return{id:ph,name:S(k.name).trim(),phone:ph,addr:S(k.addr).trim(),loc:okLoc(k.loc),area:S(k.area).trim(),email:S(k.email).trim(),gst:S(k.gst).trim().toUpperCase(),src:S(k.src),u:+k.u||0}};
 const cleanR=r=>({id:S(r.id),name:S(r.name),phone:S(r.phone),addr:S(r.addr),loc:okLoc(r.loc),mach:MK.includes(r.mach)?r.mach:'other',model:S(r.model),prob:S(r.prob),
  tags:(Array.isArray(r.tags)?r.tags:[]).map(S).slice(0,8),day:RD.test(r.day)?r.day:'',slot:S(r.slot),photos:(Array.isArray(r.photos)?r.photos:[]).filter(x=>typeof x==='string'&&x.startsWith('data:image/')).slice(0,2),
  st:['new','accepted','rejected','cancelled'].includes(r.st)?r.st:'new',rr:S(r.rr),callId:S(r.callId),t:+r.t||0,u:+r.u||0,
@@ -379,7 +411,7 @@ let D=CLOUD?null:load();
 const first=!CLOUD&&(!D||!Array.isArray(D.calls));
 if(CLOUD){D={v:2,seq:0,calls:[],amc:[],gone:[],req:[],cust:[],set:{},bk:''};try{D.bk=JSON.parse(localStorage.getItem(KC)||'{}').bk||''}catch(e){}}
 else if(first)D={v:2,seq:0,calls:[],amc:[],gone:[],cust:[],set:{},bk:''};
-D.set=Object.assign({me:'Me',friend:'Friend',shop:'',sphone:'',upi:'',war:0,addr:'',gst:''},D.set||{});
+D.set=Object.assign({me:'Me',friend:'Friend',shop:'',sphone:'',upi:'',war:0,addr:'',sloc:'',email:'',gst:''},D.set||{});
 if(D.set.me==='मी')D.set.me='Me';if(D.set.friend==='मित्र')D.set.friend='Friend';
 D.calls=D.calls.filter(c=>c&&c.id).map(clean);
 D.amc=(Array.isArray(D.amc)?D.amc:[]).filter(a=>a&&a.id).map(cleanA);
@@ -500,7 +532,7 @@ const msgDue=c=>`Hello ${c.name}, a gentle reminder that ${rs(bal(c))} is pendin
 const waLink=(ph,txt)=>`https://wa.me/${p10(ph)?wa(ph):''}?text=${encodeURIComponent(txt)}`;
 
 /* ---------- views ---------- */
-let tab='today',pf='all',sq='',sf='all',rm=today().slice(0,7);
+let tab='today',pf='all',sq='',sf='all',cv='cust',ck='',rm=today().slice(0,7);
 
 function card(c,mode){
  const o=isOpen(c),a=age(c),b=bal(c),pp=paid(c),wp=waitPart(c),w=warTill(c),t=today();
@@ -562,31 +594,99 @@ function amcCard(a){
  </article>`;
 }
 
+/* one entry per customer: the saved list, plus everyone who has a call or an AMC (by mobile number, else by name) */
+function custDir(){
+ const m=new Map(),F4=['name','phone','addr','loc','area'];
+ D.cust.forEach(k=>m.set(k.id,Object.assign({key:k.id,saved:k,calls:[],amc:null,last:''},k)));
+ const at=(o,ph)=>{const p=p10(ph),k=p.length===10?p:(o.name||'').trim()?'n:'+o.name.trim().toLowerCase():'';if(!k)return null;
+  if(!m.has(k))m.set(k,{key:k,saved:null,calls:[],amc:null,last:'',name:'',phone:p.length===10?p:S(ph).trim(),addr:'',loc:'',area:'',email:'',gst:'',src:''});return m.get(k)};
+ [...D.calls].sort((x,y)=>y.date.localeCompare(x.date)).forEach(c=>{const x=at(c,c.phone);if(!x)return;x.calls.push(c);if(!x.last)x.last=c.date;F4.forEach(f=>{if(!x[f]&&c[f])x[f]=c[f]})});
+ D.amc.forEach(a=>{const x=at(a,a.phone);if(!x)return;x.amc=a;F4.forEach(f=>{if(!x[f]&&a[f])x[f]=a[f]})});
+ return [...m.values()];
+}
+const kHit=(x,q,qd)=>!q||(qd.length>=3&&digits(x.phone).includes(qd))||[x.name,x.area,x.addr,x.email,...x.calls.map(c=>c.model)].join(' ').toLowerCase().includes(q);
+const ini=n=>(String(n||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('')||'?').toUpperCase();
 function vSearch(){
- return `<div class="sbar"><h2 class="vh" style="margin:0 0 6px">Customers and call history</h2><input id="q" type="search" enterkeyhint="search" placeholder="Mobile number, name or area" value="${esc(sq)}" aria-label="Search customers"></div><div id="sr"></div>`;
+ return `<div class="sbar"><h2 class="vh" style="margin:0 0 8px">Customers</h2><div class="segt" id="cvs" role="tablist"></div><input id="q" type="search" enterkeyhint="search" value="${esc(sq)}" aria-label="Search"></div><div id="sr"></div>`;
 }
 function sRes(){
  const box=$('#sr');if(!box)return;
- const q=sq.trim().toLowerCase(),qd=digits(q);
- const am=D.amc.filter(a=>!q||(qd.length>=3&&digits(a.phone).includes(qd))||[a.name,a.area,a.note].join(' ').toLowerCase().includes(q))
-  .sort((x,y)=>(nextVisit(x)||'9')<(nextVisit(y)||'9')?-1:1);
- const amcH=`<div class="subrow"><h3 class="sub">AMC contracts</h3>${isOwn()?'<button type="button" class="ghost sm" data-aact="new">+ Add AMC</button>':''}</div>${am.map(amcCard).join('')||(q?'':'<p class="lede">No AMC customers yet. An AMC (yearly contract) gives you fixed income every year.</p>')}`;
- if(!q){
-  const L=D.calls.filter(c=>sf==='all'||c.st===sf).sort((x,y)=>y.date.localeCompare(x.date)||y.no-x.no);
-  box.innerHTML=amcH+`<h3 class="sub">All calls</h3><div class="fl">${[['all','All'],...Object.entries(ST)].map(([k,v])=>`<button type="button" data-sf="${k}" class="${sf===k?'on':''}">${v}</button>`).join('')}</div>
-  <p class="lede">${pl(L.length,'call')}, newest first.${L.length>60?' Search by name or number to see older calls.':''}</p>${L.slice(0,60).map(c=>card(c)).join('')||empty('No calls yet.')}`;
+ const q=sq.trim().toLowerCase(),qd=digits(q),dir=custDir();
+ $('#cvs').innerHTML=[['cust','Customers',dir.length],['hist','Call history',D.calls.length]].map(([k,l,n2])=>`<button type="button" role="tab" data-kv="${k}" aria-selected="${cv===k}">${l} <small>${n(n2)}</small></button>`).join('');
+ $('#q').placeholder=cv==='cust'?'Search name, mobile or area':'Search calls: name, mobile, model';
+ if(ck&&!dir.some(d=>d.key===ck))ck='';
+ $('#q').closest('.sbar').classList.toggle('dv',cv==='cust'&&!!ck);
+ if(cv==='hist'){
+  const L=D.calls.filter(c=>(sf==='all'||c.st===sf)&&(!q||(qd.length>=3&&digits(c.phone).includes(qd))||[c.name,c.area,c.model,c.prob,c.addr,c.phone,...c.parts.map(p=>p.name)].join(' ').toLowerCase().includes(q)))
+   .sort((x,y)=>y.date.localeCompare(x.date)||y.no-x.no);
+  box.innerHTML=`<div class="fl">${[['all','All'],...Object.entries(ST)].map(([k,v])=>`<button type="button" data-sf="${k}" class="${sf===k?'on':''}">${v}</button>`).join('')}</div>
+  <p class="lede">${pl(L.length,'call')}${q?' found':''}, newest first.${L.length>60?' Search by name or number to find older calls.':''}</p>${L.slice(0,60).map(c=>card(c)).join('')||empty(q?'No call found. Try the last 4-5 digits of the number.':'No calls yet.')}`;
   return;
  }
- const L=D.calls.filter(c=>(qd.length>=3&&digits(c.phone).includes(qd))||[c.name,c.area,c.model,c.prob,c.addr,c.phone,...c.parts.map(p=>p.name)].join(' ').toLowerCase().includes(q));
- const g=new Map();L.forEach(c=>{const k=p10(c.phone)||'n:'+c.name.trim().toLowerCase();g.has(k)?g.get(k).push(c):g.set(k,[c])});
- const K=D.cust.filter(k=>!g.has(k.id)&&((qd.length>=3&&k.phone.includes(qd))||[k.name,k.area,k.addr,k.email].join(' ').toLowerCase().includes(q))).slice(0,40);
- const kH=K.length?`<h3 class="sub">Saved customers (no calls yet)</h3>${K.map(k=>`<section class="cust"><div class="ch"><b>${esc(k.name||'No name')}</b><span>${[k.phone,k.area,k.addr].filter(Boolean).map(esc).join(' · ')}</span></div>
-  <div class="row2 lrow"><a class="ghost sm btnl" href="tel:${tel(k.phone)}">${ic('phone')}Call</a><a class="ghost sm btnl" href="${waLink(k.phone,`Hello ${k.name},${sig()}`)}" target="_blank" rel="noopener">${ic('chat')}WhatsApp</a><button type="button" class="pri sm" data-kcall="${esc(k.id)}">New call</button></div></section>`).join('')}`:'';
- box.innerHTML=(am.length?amcH:'')+kH+(g.size?[...g.values()].map(cs=>{cs.sort((x,y)=>y.date.localeCompare(x.date));const f=cs[0];
-  const pp=sum(cs,paid),b=sum(cs,bal),wa=cs.filter(c=>warTill(c)>=today());
-  return `<section class="cust"><div class="ch"><b>${esc(f.name||'No name')}</b><span>${[f.phone,f.area,f.addr].filter(Boolean).map(esc).join(' · ')}</span></div>
-  <div class="kp"><div><b>${n(cs.length)}</b><span>Total calls</span></div><div><b>${rs(pp)}</b><span>Received</span></div><div${b?' class="hi"':''}><b>${rs(b)}</b><span>Due</span></div></div>
-  ${wa.length?`<p class="hint">Under warranty: ${wa.map(c=>`${MACH[c.mach]} ${esc(c.model)} till ${fd(warTill(c))}`).join(', ')}</p>`:''}${cs.map(c=>card(c)).join('')}</section>`}).join(''):(K.length?'':empty('Nothing found. Try the last 4-5 digits of the number.')));
+ const x=ck&&dir.find(d=>d.key===ck);
+ if(x)return box.innerHTML=custPage(x);
+ ck='';
+ const own=isOwn(),t=today();
+ const am=D.amc.filter(a=>!q||(qd.length>=3&&digits(a.phone).includes(qd))||[a.name,a.area,a.note].join(' ').toLowerCase().includes(q)).sort((x,y)=>(nextVisit(x)||'9')<(nextVisit(y)||'9')?-1:1);
+ const L=dir.filter(d=>kHit(d,q,qd)).sort((a,b)=>(!a.name)-(!b.name)||a.name.localeCompare(b.name,'en',{sensitivity:'base'}));
+ let lt='';const max=q?100:300;
+ const rows=L.slice(0,max).map(d=>{const l=(d.name[0]||'#').toUpperCase(),h=/[A-Z]/.test(l)?l:'#',hd=!q&&h!==lt?`<p class="lt">${h}</p>`:'';lt=h;
+  const due=sum(d.calls,bal);
+  return hd+`<div class="kr"><button type="button" class="kb" data-ck="${esc(d.key)}"><span class="av${d.amc&&amcState(d.amc)!=='expired'?' amc':''}">${esc(ini(d.name))}</span><span class="tx"><b>${esc(d.name||'No name')}</b><span>${[d.phone,d.area].filter(Boolean).map(esc).join(' · ')||'&nbsp;'}</span></span>
+  <span class="kn">${d.calls.length?pl(d.calls.length,'call'):'No calls'}${due?`<em>${rs(due)} due</em>`:''}</span></button>${p10(d.phone).length===10?`<a class="kc" href="tel:${tel(d.phone)}" aria-label="Call ${esc(d.name)}">${ic('phone')}</a>`:''}</div>`}).join('');
+ box.innerHTML=(own?`<div class="row2 lrow" style="margin-top:12px"><button type="button" class="pri sm" data-kadd>+ Add customer</button><button type="button" class="ghost sm" data-aact="new">+ Add AMC</button></div>`:'')
+  +`<h3 class="sub">${q?pl(L.length,'customer')+' found':'All customers · '+n(L.length)}</h3>`
+  +(rows?`<div class="kl">${rows}</div>${L.length>max?`<p class="lede">Showing ${n(max)} of ${n(L.length)}. Search to find the rest.</p>`:''}`
+   :empty(q?'Nothing found. Try the last 4-5 digits of the number.':own?'No customers yet. Add one, or import them from Vyapar in Settings.':'No customers yet.'))
+  +(am.length?`<h3 class="sub" id="amcS">AMC contracts · ${n(am.length)}</h3>${am.map(amcCard).join('')}`:'');
+}
+/* one customer: details, quick actions and all their calls */
+function custPage(x){
+ const cs=x.calls,pp=sum(cs,paid),b=sum(cs,bal),wa=cs.filter(c=>warTill(c)>=today()),ph=p10(x.phone).length===10,mu=mapUrl(x);
+ const info=[x.addr&&`<p>${ic('map')}<span>${esc(x.addr)}${x.area&&!x.addr.toLowerCase().includes(x.area.toLowerCase())?', '+esc(x.area):''}</span></p>`,
+  !x.addr&&x.area&&`<p>${ic('map')}<span>${esc(x.area)}</span></p>`,
+  x.email&&`<p>${ic('mail')}<span><a href="mailto:${esc(x.email)}">${esc(x.email)}</a></span></p>`,
+  x.gst&&`<p>${ic('bill')}<span>GSTIN ${esc(x.gst)}</span></p>`].filter(Boolean).join('');
+ return `<button type="button" class="back" data-ckb>‹ All customers</button>
+ <section class="cust kd"><div class="ch"><b>${esc(x.name||'No name')}</b><span>${esc(x.phone||'No mobile number')}${x.saved&&x.saved.src?' · from '+esc(x.saved.src):''}</span></div>
+ ${info?`<div class="kinfo">${info}</div>`:''}
+ <div class="acts kacts">${ph?`<a class="call" href="tel:${tel(x.phone)}">${ic('phone')}Call</a><a href="${waLink(x.phone,`Hello ${x.name},${sig()}`)}" target="_blank" rel="noopener">${ic('chat')}WhatsApp</a>`:'<span class="na">No number</span><span class="na"></span>'}${mu?`<a href="${mu}" target="_blank" rel="noopener">${ic('map')}Map</a>`:'<span class="na"></span>'}${isOwn()?`<button type="button" data-kedit="${esc(x.key)}">${ic('edit')}Edit</button>`:'<span class="na"></span>'}</div>
+ <button type="button" class="pri kn2" data-kcall="${esc(x.key)}">${ic('plus')}New call for ${esc(x.name?x.name.split(' ')[0]:'this customer')}</button>
+ ${cs.length?`<div class="kp"><div><b>${n(cs.length)}</b><span>Total calls</span></div><div><b>${rs(pp)}</b><span>Received</span></div><div${b?' class="hi"':''}><b>${rs(b)}</b><span>Due</span></div></div>`:''}
+ ${wa.length?`<p class="hint">Under warranty: ${wa.map(c=>`${MACH[c.mach]} ${esc(c.model)} till ${fd(warTill(c))}`).join(', ')}</p>`:''}
+ ${x.amc?amcCard(x.amc):''}
+ <h3 class="sub">Call history</h3>${cs.map(c=>card(c)).join('')||'<p class="lede">No calls yet.</p>'}</section>`;
+}
+/* add or edit a customer in the saved list (owner only); the mobile number is the key */
+function custSheet(x){
+ const v=x||{};
+ mini(head(x?'Edit customer':'Add customer')+`<div class="sb">
+ <label>Customer name<input id="kN" value="${esc(v.name)}" maxlength="80"></label>
+ <label>Mobile number<input id="kP" type="tel" inputmode="tel" value="${esc(v.phone)}" maxlength="16" placeholder="98xxxxxxxx"></label>
+ <label>Address<textarea id="kA" rows="2" maxlength="300">${esc(v.addr)}</textarea></label>
+ <label>Google Maps link (optional)<input id="kL" type="url" inputmode="url" value="${esc(v.loc)}" maxlength="600" placeholder="Paste the location link here"></label>
+ <div class="row2 lrow"><button type="button" class="ghost sm" data-kpaste>Paste link</button><button type="button" class="ghost sm" data-kmap>Open Google Maps</button></div>
+ <label>Area<input id="kR" list="areas" value="${esc(v.area)}" maxlength="60"></label>
+ <div class="two"><label>Email (optional)<input id="kE" type="email" inputmode="email" value="${esc(v.email)}" maxlength="80"></label><label>GSTIN (optional)<input id="kG" value="${esc(v.gst)}" maxlength="20"></label></div>
+ <p class="err" id="kErr" hidden></p>
+ <div class="row2">${x&&x.saved?'<button type="button" class="ghost danger" data-kdel>Remove</button>':''}<button type="button" class="pri" data-ksave>Save customer</button></div>
+ ${x&&x.calls&&x.calls.length?'<p class="small">Changes here are used for new calls. Old calls keep the details they were saved with.</p>':''}</div>`,
+ async e=>{
+  if(e.type!=='click')return;
+  const er=m=>{$('#kErr').textContent=m;$('#kErr').hidden=!m};
+  if(e.target.closest('[data-kpaste]')){try{const u=okLoc(await navigator.clipboard.readText());if(u){$('#kL').value=u;er('')}else er('This is not a Google Maps link. In Google Maps tap the place, then Share, then Copy link.')}catch(err){$('#kL').focus();toast('Long-press the box and tap Paste')}return}
+  if(e.target.closest('[data-kmap]')){const q=[$('#kA').value,$('#kR').value].map(s=>s.trim()).filter(Boolean).join(', ');window.open(q?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q):'https://www.google.com/maps','_blank','noopener');return}
+  if(e.target.closest('[data-kdel]'))return ask(`Remove ${esc(x.name||x.phone)} from the customer list? Their calls stay.`,'Remove',()=>{ck='';change(null,()=>{D.cust=D.cust.filter(k=>k!==x.saved)},'Customer removed')});
+  if(!e.target.closest('[data-ksave]'))return;
+  const g=id=>$(id).value.trim(),ph=p10(g('#kP'));
+  if(!g('#kN'))return er('Enter the customer name.');
+  if(ph.length!==10||!/^[6-9]/.test(ph))return er('Enter a 10-digit mobile number. The customer list is kept by mobile number.');
+  if(g('#kL')&&!okLoc(g('#kL')))return er('This is not a Google Maps link. In Google Maps tap the place, then Share, then Copy link.');
+  const other=D.cust.find(k=>k.id===ph&&(!x||k!==x.saved));
+  const k=cleanK(Object.assign({},other||{},x&&x.saved||{},{phone:ph,name:g('#kN'),addr:g('#kA').replace(/,?\s*\n\s*/g,', '),loc:g('#kL'),area:g('#kR'),email:g('#kE'),gst:g('#kG'),src:(x&&x.saved&&x.saved.src)||(other&&other.src)||'',u:Date.now()}));
+  ck=k.id;
+  change(null,()=>{D.cust=D.cust.filter(o=>o!==other&&!(x&&o===x.saved));D.cust.push(k)},x?'Customer saved':'Customer added');
+ });
 }
 
 function vMoney(){
@@ -688,7 +788,7 @@ function render(){
 }
 /* redraw after data changes without losing the search box focus */
 function refresh(){if(tab==='search'&&$('#q')&&READY){summary();notes();sRes()}else render()}
-function go(t){if(t===tab){render();scrollTo(0,0)}else location.replace('#'+t)}
+function go(t){if(t==='search')ck='';if(t===tab){render();scrollTo(0,0)}else location.replace('#'+t)}
 
 /* ---------- toast, small sheets ---------- */
 let tT;
@@ -748,14 +848,16 @@ async function shrink(file){
 let jsp=null;
 function loadPdf(){return jsp||(jsp=new Promise((res,rej)=>{const s=document.createElement('script');s.src='lib/jspdf.umd.min.js';s.onload=()=>res(window.jspdf.jsPDF);s.onerror=()=>{jsp=null;rej(new Error('pdf'))};document.head.append(s)}))}
 const Rs=x=>'Rs. '+n(x),fdl=s=>s?DSY.format(pdate(s)):'';
+/* shop address (up to 2 lines) and contact line under the shop name in the bill / receipt header */
+function shopSub(doc,T,W,M,gst){const w=W-2*M,L=[...(D.set.addr?doc.splitTextToSize(D.set.addr,w).slice(0,2):[]),...doc.splitTextToSize([D.set.sphone&&'Phone: '+D.set.sphone,D.set.email,gst&&D.set.gst&&'GSTIN: '+D.set.gst].filter(Boolean).join('   '),w).slice(0,1)].filter(Boolean);
+ if(L.length)T(L,M,L.length>2?17.6:19.5)}
 async function billPdf(c){
  const J=await loadPdf(),doc=new J({unit:'mm',format:'a5'}),W=148,M=12,RX=W-M;let y;
  const T=(t,x,yy,o)=>doc.text(String(t),x,yy,o),font=(st,sz)=>{doc.setFont('helvetica',st);doc.setFontSize(sz)};
  const page=need=>{if(y+need>196){doc.addPage();y=16}};
  doc.setFillColor(35,72,212);doc.rect(0,0,W,30,'F');doc.setTextColor(255,255,255);
  font('bold',16);T(D.set.shop||'Service bill',M,13);
- font('normal',9);const sub=[D.set.addr,D.set.sphone&&'Phone: '+D.set.sphone,D.set.gst&&'GSTIN: '+D.set.gst].filter(Boolean).join('   ');
- if(sub)T(doc.splitTextToSize(sub,W-2*M).slice(0,2),M,19.5);
+ font('normal',9);shopSub(doc,T,W,M,true);
  doc.setTextColor(22,24,31);y=41;
  font('bold',14);T('BILL',M,y);font('normal',10);T('Bill no. '+tkr(c),RX,y-5,{align:'right'});T('Date: '+fdl(c.doneAt||c.date),RX,y,{align:'right'});
  y+=9;
@@ -795,7 +897,7 @@ async function pickupPdf(c){
  const page=need=>{if(y+need>196){doc.addPage();y=16}};
  doc.setFillColor(35,72,212);doc.rect(0,0,W,30,'F');doc.setTextColor(255,255,255);
  font('bold',16);T(D.set.shop||'Service centre',M,13);
- font('normal',9);const sub=[D.set.addr,D.set.sphone&&'Phone: '+D.set.sphone].filter(Boolean).join('   ');if(sub)T(doc.splitTextToSize(sub,W-2*M).slice(0,2),M,19.5);
+ font('normal',9);shopSub(doc,T,W,M,false);
  doc.setTextColor(22,24,31);y=41;
  font('bold',13);T('MACHINE PICKUP RECEIPT',M,y);font('normal',10);T('Call no. '+tkr(c),RX,y-5,{align:'right'});T('Date: '+fdl(k.d),RX,y,{align:'right'});
  y+=9;
@@ -892,6 +994,7 @@ function csv(calls,name){
  if(download(text,name+'.csv','text/csv;charset=utf-8'))toast(`Excel file downloaded (${pl(rows.length,'call')})`);else toast('Could not create the file');
 }
 
+const TXS={sShop:'shop',sSph:'sphone',sAdr:'addr',sEm:'email',sGst:'gst'};let setT=0;
 function setSheet(){
  const dm=D.calls.filter(c=>c.demo).length+D.amc.filter(a=>a.demo).length,since=D.bk?dd(D.bk,today()):null,own=isOwn();
  const acct=CLOUD?`<h3 class="sub" style="margin-top:12px">Your account</h3>
@@ -901,11 +1004,16 @@ function setSheet(){
  ${own?`<h3 class="sub">Customer app: GS TechCare</h3><p class="small" style="margin:0">Customers book a service in GS TechCare and see its progress, the engineer's name and the bill. Share the link, or print the QR poster for the shop and bills. Android customers can also install it as an app.</p>
  <p class="small" style="overflow-wrap:anywhere">${esc(custUrl())}</p>
  <div class="btns"><button type="button" class="pri" id="cuReq">Customer requests${D.req.filter(r=>r.st==='new').length?' ('+D.req.filter(r=>r.st==='new').length+' new)':''}</button><button type="button" class="ghost" id="cuWa">Send link on WhatsApp</button><button type="button" class="ghost" id="cuCopy">Copy link</button><button type="button" class="ghost" id="cuQr">QR poster (PDF)</button></div>
- ${D.set.shop&&D.set.sphone?'':'<p class="small">Fill in the shop name and phone below: customers see them on the page.</p>'}`:''}`:'';
- const biz=own?`<h3 class="sub"${CLOUD?'':' style="margin-top:12px"'}>Your business (shown on bills)</h3>
+ <p class="small">Customers see the shop name, phone, address, map link, email and GSTIN from "Your business" below in their app.</p>`:''}`:'';
+ const biz=own?`<h3 class="sub"${CLOUD?'':' style="margin-top:12px"'}>Your business (shown on bills${CLOUD?' and in GS TechCare':''})</h3>
  <label>Shop / business name<input id="sShop" value="${esc(D.set.shop)}" maxlength="60" placeholder="e.g. Sai Computer Services"></label>
  <div class="two"><label>Shop phone<input id="sSph" type="tel" value="${esc(D.set.sphone)}" maxlength="16"></label><label>UPI ID<input id="sUpi" value="${esc(D.set.upi)}" maxlength="60" placeholder="name@okaxis"></label></div>
- <label>Shop address<input id="sAdr" value="${esc(D.set.addr)}" maxlength="120"></label>
+ <label>Shop address<textarea id="sAdr" rows="2" maxlength="200" placeholder="Shop no., building, road, area, city">${esc(D.set.addr)}</textarea></label>
+ <label>Shop location: Google Maps link<input id="sLoc" type="url" inputmode="url" value="${esc(D.set.sloc)}" maxlength="600" placeholder="Paste the shop's location link"></label>
+ <div class="row2 lrow"><button type="button" class="ghost sm" id="sLocP">Paste link</button><button type="button" class="ghost sm" id="sLocO">${D.set.sloc?'Check on map':'Open Google Maps'}</button></div>
+ <p class="err" id="sLocE" hidden>This is not a Google Maps link. In Google Maps tap your shop, then Share, then Copy link.</p>
+ <p class="small" style="margin:4px 0 0">With the link, customers get exact directions to the shop.</p>
+ <label>Shop email (optional)<input id="sEm" type="email" inputmode="email" value="${esc(D.set.email)}" maxlength="80" placeholder="name@gmail.com"></label>
  <label>GSTIN (optional)<input id="sGst" value="${esc(D.set.gst)}" maxlength="20"></label>
  ${CLOUD?'':`<label>Your name<input id="sMe" value="${esc(D.set.me)}" maxlength="30"></label>
  <label>Friend's name<input id="sFr" value="${esc(D.set.friend)}" maxlength="30"></label>`}
@@ -929,11 +1037,15 @@ function setSheet(){
  ${other}</div>`,
  e=>{
   const id=e.target.id;
+  /* typed text is kept as you type, so closing the sheet without leaving the box loses nothing */
+  if(e.type==='input'&&TXS[id]){D.set[TXS[id]]=id==='sAdr'?e.target.value.trim().replace(/,?\s*\n\s*/g,', '):e.target.value.trim();clearTimeout(setT);setT=setTimeout(save,800);return}
   if(e.type==='change'){
-   const v=e.target.value.trim();
+   const v=e.target.value.trim();clearTimeout(setT);
    if(id==='sShop'){D.set.shop=v;save();render()}
    if(id==='sSph'){D.set.sphone=v;save()}
-   if(id==='sAdr'){D.set.addr=v;save()}
+   if(id==='sAdr'){D.set.addr=v.replace(/,?\s*\n\s*/g,', ');save()}
+   if(id==='sEm'){D.set.email=v;save()}
+   if(id==='sLoc'){const u=okLoc(v);$('#sLocE').hidden=!v||!!u;if(u||!v){D.set.sloc=u;e.target.value=u;save()}}
    if(id==='sGst'){D.set.gst=v.toUpperCase();save()}
    if(id==='sUpi'){D.set.upi=v;save();render()}
    if(id==='sMe'){D.set.me=v||'Me';save();render()}
@@ -943,6 +1055,8 @@ function setSheet(){
    return;
   }
   const b=e.target.closest('button');if(!b)return;
+  if(b.id==='sLocP'){(async()=>{try{const u=okLoc(await navigator.clipboard.readText());if(u){$('#sLoc').value=u;$('#sLocE').hidden=true;D.set.sloc=u;save();toast('Shop location saved')}else $('#sLocE').hidden=false}catch(err){$('#sLoc').focus();toast('Long-press the box and tap Paste')}})();return}
+  if(b.id==='sLocO'){const u=okLoc($('#sLoc').value),q=[D.set.shop,$('#sAdr').value.trim()].filter(Boolean).join(', ');window.open(u||(q?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q):'https://www.google.com/maps'),'_blank','noopener');return}
   if(b.id==='bkShare')backup();
   if(b.id==='bkCopy')copyBk();
   if(b.id==='bkPaste')importText($('#bkTxt').value);
@@ -983,7 +1097,8 @@ function openForm(c,pre){
  $('#fT').textContent=c?`Edit details · ${tk(c)}`:(pre&&pre.amc?'AMC visit':pre&&pre.req?'Accept customer request':'New call');
  $('#delBtn').hidden=!c||!isOwn();$('#oldCust').hidden=true;$('#fErr').hidden=true;
  fOv.hidden=false;$('#fBody').scrollTop=0;
- if(!c&&!pre)setTimeout(()=>F.phone.focus(),60);
+ if(!c&&!pre)setTimeout(()=>F.name.focus(),60);
+ $('#nSug').hidden=$('#pSug').hidden=true;
  lookup();
 }
 $('#locPaste').onclick=async()=>{try{const t=await navigator.clipboard.readText();const u=okLoc(t);if(u){F.loc.value=u;$('#locErr').hidden=true;toast('Location link added')}else{$('#locErr').hidden=false}}
@@ -995,7 +1110,7 @@ function lookup(){
  const prev=k.length===10?D.calls.filter(c=>c!==ed&&p10(c.phone)===k).sort((x,y)=>y.date.localeCompare(x.date)):[];
  const am=k.length===10?D.amc.find(a=>p10(a.phone)===k&&amcState(a)!=='expired'):null;
  const sk=k.length===10?D.cust.find(x=>x.id===k):null;
- if(!prev.length&&!am&&sk){if(!ed)['name','addr','area'].forEach(x=>{if(!F[x].value)F[x].value=sk[x]||''});box.innerHTML=`<b>Saved customer: ${esc(sk.name||k)}</b>${sk.src?` (from ${esc(sk.src)})`:''}. No calls yet.`;box.hidden=false;return}
+ if(!prev.length&&!am&&sk){if(!ed)['name','addr','loc','area'].forEach(x=>{if(!F[x].value)F[x].value=sk[x]||''});box.innerHTML=`<b>Saved customer: ${esc(sk.name||k)}</b>${sk.src?` (from ${esc(sk.src)})`:''}. No calls yet.`;box.hidden=false;return}
  if(!prev.length&&!am){box.hidden=true;return}
  const f=prev[0]||am;
  if(!ed)['name','addr','loc','area'].forEach(x=>{if(!F[x].value)F[x].value=f[x]||''});
@@ -1006,7 +1121,26 @@ function lookup(){
   +(prev.length?'<br>'+prev.slice(0,3).map(c=>`${fd(c.date)} · ${MACH[c.mach]} ${esc(c.model)} · ${ST[c.st]}${bal(c)?' · due '+rs(bal(c)):''}${c.parts.length?' · parts: '+c.parts.map(p=>esc(p.name)).join(', '):''}`).join('<br>'):'');
  box.hidden=false;
 }
-F.phone.addEventListener('input',lookup);
+F.phone.addEventListener('input',()=>{lookup();sugP()});
+/* typing a name (or part of a number) on a new call lists matching customers; a tap fills in their details */
+const SGF=['name','phone','addr','loc','area'];let sgL=[];
+function sugBox(box,L){sgL=L;box.innerHTML=L.map((x,i)=>`<button type="button" data-sg="${i}"><b>${esc(x.name||'No name')}</b><span>${[x.phone,x.area||x.addr].filter(Boolean).map(esc).join(' · ')}${x.calls.length?' · '+pl(x.calls.length,'call'):''}</span></button>`).join('');box.hidden=!L.length}
+function sugN(){
+ const q=F.name.value.trim().toLowerCase(),box=$('#nSug');$('#pSug').hidden=true;
+ if(ed||q.length<2){box.hidden=true;return}
+ const L=custDir().filter(x=>x.name&&x.name.toLowerCase().includes(q)&&!(x.name.toLowerCase()===q&&p10(x.phone)&&p10(x.phone)===p10(F.phone.value)));
+ const rank=x=>{const n=x.name.toLowerCase();return n.startsWith(q)?0:n.split(/\s+/).some(w=>w.startsWith(q))?1:2};
+ sugBox(box,L.sort((a,b)=>rank(a)-rank(b)||(b.last||'').localeCompare(a.last||'')||a.name.localeCompare(b.name)).slice(0,6));
+}
+function sugP(){
+ const d=digits(F.phone.value),box=$('#pSug');$('#nSug').hidden=true;
+ if(ed||d.length<4||p10(d).length===10){box.hidden=true;return}
+ sugBox(box,custDir().filter(x=>digits(x.phone).includes(d)).slice(0,6));
+}
+F.name.addEventListener('input',sugN);
+$('#fBody').addEventListener('click',e=>{const b=e.target.closest('[data-sg]');if(!b)return;const x=sgL[+b.dataset.sg];if(!x)return;
+ SGF.forEach(k=>{if(x[k])F[k].value=x[k]});$('#nSug').hidden=$('#pSug').hidden=true;lookup();toast(x.name+' filled in')});
+frm.addEventListener('focusin',e=>{if(e.target.closest('.sug'))return;if(e.target!==F.name)$('#nSug').hidden=true;if(e.target!==F.phone)$('#pSug').hidden=true});
 $('#areaChips').addEventListener('click',e=>{const b=e.target.closest('[data-area]');if(b)F.area.value=b.dataset.area});
 $('#fClose').onclick=closeForm;
 frm.addEventListener('submit',e=>{
@@ -1408,9 +1542,9 @@ async function qrPoster(){
 
 /* ---------- team mode: Firebase sign-in, sync, ticket numbers, team, upload ---------- */
 let APP=null,AU=null,DB=null,UNS=[],numbering=false,setReady=false,LL=null,emu='';
-const syncC=new Map(),syncA=new Map(),syncG=new Map(),syncK=new Map(),SETK=['shop','sphone','upi','addr','gst','war'];
+const syncC=new Map(),syncA=new Map(),syncG=new Map(),syncK=new Map(),SETK=['shop','sphone','upi','addr','sloc','email','gst','war'];
 let syncS='',pubS='',pubReady=false;
-const pubO=()=>({shop:S(D.set.shop),sphone:S(D.set.sphone),addr:S(D.set.addr),upi:S(D.set.upi)}),pubJ=()=>JSON.stringify(pubO());
+const pubO=()=>({shop:S(D.set.shop),sphone:S(D.set.sphone),addr:S(D.set.addr),upi:S(D.set.upi),sloc:okLoc(D.set.sloc),email:S(D.set.email),gst:S(D.set.gst)}),pubJ=()=>JSON.stringify(pubO());
 const setO=()=>Object.fromEntries(SETK.map(k=>[k,k==='war'?+D.set.war||0:S(D.set[k])])),setJ=()=>JSON.stringify(setO());
 const cfgClean=()=>{const o=Object.assign({},CFG);delete o._emu;return o};
 const gate=$('#gate'),gin=$('#gin');
@@ -1537,7 +1671,7 @@ function start(){
  if(ROLE==='owner')on(FB.collection(DB,'deleted'),s=>{D.gone=mergeIn(D.gone,s,cleanG,syncG);refresh()});
  if(ROLE==='owner'){
   on(FB.collection(DB,'customers'),s=>{D.cust=mergeIn(D.cust,s,cleanK,syncK);refresh()});
-  on(FB.doc(DB,'meta','public'),d=>{pubS=JSON.stringify(Object.assign({shop:'',sphone:'',addr:'',upi:''},d.data()||{}));pubReady=true;sync()});
+  on(FB.doc(DB,'meta','public'),d=>{pubS=JSON.stringify(Object.assign({shop:'',sphone:'',addr:'',upi:'',sloc:'',email:'',gst:''},d.data()||{}));pubReady=true;sync()});
   on(FB.query(FB.collection(DB,'requests'),FB.where('t','>=',Date.now()-120*864e5)),s=>{const L=[];s.forEach(d=>L.push(cleanR(Object.assign({},d.data(),{id:d.id}))));D.req=L.sort((a,b)=>a.t-b.t);refresh()});
  }
 }
@@ -1677,7 +1811,12 @@ $('#main').addEventListener('click',e=>{
   return}
  const f=e.target.closest('[data-pf]');if(f){pf=f.dataset.pf;render();return}
  const s=e.target.closest('[data-sf]');if(s){sf=s.dataset.sf;sRes();return}
- const kc=e.target.closest('[data-kcall]');if(kc){const k=D.cust.find(x=>x.id===kc.dataset.kcall);if(k){amcFor=null;reqFor=null;openForm(null,{name:k.name,phone:k.phone,addr:k.addr,area:k.area})}return}
+ const kc=e.target.closest('[data-kcall]');if(kc){const k=custDir().find(x=>x.key===kc.dataset.kcall);if(k){amcFor=null;reqFor=null;openForm(null,{name:k.name,phone:k.phone,addr:k.addr,loc:k.loc,area:k.area})}return}
+ const cvb=e.target.closest("[data-kv]");if(cvb){cv=cvb.dataset.kv;ck='';sRes();scrollTo(0,0);return}
+ const cb=e.target.closest('[data-ck]');if(cb){ck=cb.dataset.ck;sRes();scrollTo(0,0);return}
+ if(e.target.closest('[data-ckb]')){ck='';sRes();scrollTo(0,0);return}
+ if(e.target.closest('[data-kadd]'))return custSheet(null);
+ const ke=e.target.closest('[data-kedit]');if(ke){const k=custDir().find(x=>x.key===ke.dataset.kedit);if(k)custSheet(k);return}
  const j=e.target.closest('[data-jump]');if(j){document.getElementById(j.dataset.jump)?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});return}
  const m=e.target.closest('[data-m]');if(m){const v=addM(rm+'-01',+m.dataset.m).slice(0,7);if(v<=today().slice(0,7)){rm=v;render()}return}
  if(e.target.closest('#csvM'))csv(D.calls.filter(c=>c.date.startsWith(rm)||c.doneAt.startsWith(rm)||c.pay.some(p=>p.d.startsWith(rm))),'call-diary-'+rm);
@@ -1691,7 +1830,7 @@ $('#notes').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if
  if(k==='bk')backup();
  if(k==='parts'){pf='parts';go('pending')}
  if(k==='ready'){pf='ready';go('pending')}
- if(k==='amc'){sq='';go('search')}
+ if(k==='amc'){sq='';cv='cust';go('search');setTimeout(()=>{const a=$('#amcS');if(a)scrollTo(0,a.getBoundingClientRect().top+scrollY-150)},80)}
  if(k==='mig')migSheet();
  if(k==='inst'&&bip){bip.prompt();bip=null;notes()}});
 $('#addBtn').onclick=()=>{amcFor=null;reqFor=null;openForm(null)};
@@ -1702,11 +1841,11 @@ addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h&&h!==tab)
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(!mOv.hidden)closeM();else if(!fOv.hidden)closeForm()}});
 /* Android app: the phone's Back button closes sheets first, then goes back to Today, then leaves */
 if(NATIVE&&Capacitor.Plugins.App)Capacitor.Plugins.App.addListener('backButton',()=>{
- if(!mOv.hidden)closeM();else if(!fOv.hidden)closeForm();else if(tab!=='today')go('today');else Capacitor.Plugins.App.exitApp()});
+ if(!mOv.hidden)closeM();else if(!fOv.hidden)closeForm();else if(tab==='search'&&ck){ck='';sRes();scrollTo(0,0)}else if(tab!=='today')go('today');else Capacitor.Plugins.App.exitApp()});
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;notes()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&fOv.hidden&&mOv.hidden&&tab!=='search')render()});
 /* new version on the server: reload once, so the phone app never keeps an old page */
-const APPV='14';
+const APPV='15';
 async function chkV(){try{if(!navigator.onLine)return;const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();
  if(!/^\d+$/.test(v)||v===APPV||sessionStorage.getItem('cdV')===v)return;if(!fOv.hidden||!mOv.hidden)return;sessionStorage.setItem('cdV',v);location.reload()}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkV()});
