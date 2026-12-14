@@ -49,15 +49,17 @@ service cloud.firestore {
     // cs is the status the customer sees; it is written by the owner, or by the engineer whose call it became.
     function cust() { return request.auth != null && request.auth.token.firebase.sign_in_provider == 'anonymous'; }
     function str(m, k, n) { return !(k in m) || (m[k] is string && m[k].size() <= n); }
-    function photoOk(l, i) { return l.size() <= i || (l[i] is string && l[i].size() < 300000); }
+    function photoOk(l, i) { return l.size() <= i || (l[i] is string && l[i].size() < 240000); }
     function reqOk() {
       let r = request.resource.data;
-      return r.keys().hasOnly(['id', 'uid', 'name', 'phone', 'addr', 'loc', 'mach', 'model', 'prob', 'tags', 'day', 'slot', 'photos', 'st', 't', 'u'])
+      return r.keys().hasOnly(['id', 'uid', 'name', 'phone', 'addr', 'loc', 'mach', 'model', 'prob', 'tags', 'day', 'slot', 'photos', 'its', 'st', 't', 'u'])
         && r.uid == request.auth.uid && r.st == 'new' && r.name is string && r.name.size() > 0 && r.name.size() <= 80
         && r.phone is string && r.phone.size() >= 10 && r.phone.size() <= 16
         && str(r, 'addr', 300) && str(r, 'loc', 600) && str(r, 'mach', 20) && str(r, 'model', 80) && str(r, 'prob', 500)
         && str(r, 'day', 10) && str(r, 'slot', 20) && (!('tags' in r) || (r.tags is list && r.tags.size() <= 8))
-        && (!('photos' in r) || (r.photos is list && r.photos.size() <= 2 && photoOk(r.photos, 0) && photoOk(r.photos, 1)));
+        && (!('photos' in r) || (r.photos is list && r.photos.size() <= 4 && photoOk(r.photos, 0) && photoOk(r.photos, 1)
+             && photoOk(r.photos, 2) && photoOk(r.photos, 3)))
+        && (!('its' in r) || (r.its is list && r.its.size() <= 20));
     }
     function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
     function rateOk() { let x = request.resource.data.rate; return x is map && x.s is int && x.s >= 1 && x.s <= 5 && str(x, 'txt', 300); }
@@ -71,6 +73,19 @@ service cloud.firestore {
           || (resource.data.get('cs', {}).get('st', '') == 'done' && !('rate' in resource.data) && changed().hasOnly(['rate', 'u']) && rateOk())))
         || (isEng() && 'callId' in resource.data && exists(callEng()) && get(callEng()).data.eng == em() && changed().hasOnly(['cs', 'u']));
       allow delete: if isOwner();
+    }
+
+    // Call photos (before / after / from the customer), one document each, so the admin and the engineer of the
+    // call both see them. Read one by one (by id); an engineer only for a call given to him.
+    function photoCall(c) { return /databases/$(database)/documents/calls/$(c); }
+    match /photos/{id} {
+      allow get: if isOwner() || (isEng() && exists(photoCall(resource.data.call)) && get(photoCall(resource.data.call)).data.eng == em());
+      allow list: if isOwner();
+      allow create: if (isOwner() || (isEng() && exists(photoCall(request.resource.data.call)) && get(photoCall(request.resource.data.call)).data.eng == em()))
+        && request.resource.data.id == id && request.resource.data.by == em() && request.resource.data.call is string
+        && request.resource.data.data is string && request.resource.data.data.size() < 900000 && request.resource.data.data.matches('data:image/.*');
+      allow update: if false;
+      allow delete: if isOwner() || (isEng() && resource.data.by == em());
     }
 
     // the customer list (imported from Vyapar / Excel / contacts): only admins see or change it
