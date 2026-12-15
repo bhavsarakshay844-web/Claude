@@ -124,6 +124,10 @@ tr.t td{font-weight:800;border-bottom:0}
 .inst{display:flex;gap:12px;align-items:center;background:var(--goldbg);border:1px solid var(--gold);border-radius:16px;padding:12px 14px;margin-top:14px}
 .inst img{width:44px;height:44px;border-radius:10px}.inst div{flex:1}.inst b{display:block}.inst span{font-size:14px;color:var(--mute)}
 .inst .btn{min-height:42px;font-size:15px}
+.pr{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:0 0 10px}
+.pr>div{flex:1;min-width:0}.pr b{display:block;overflow-wrap:anywhere}.pr span{display:block;font-size:14px;color:var(--mute);overflow-wrap:anywhere}
+.pr .pp{display:block;font-weight:800;font-size:16px;color:var(--ink);margin-top:4px}.pr .pp small{display:inline-block;font-size:12px;font-weight:800;color:var(--ok);background:var(--okbg);border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:1px}
+.pr .btn{min-height:42px;font-size:15px;flex:none;padding:8px 12px}.prq{margin:0 0 10px}
 /* contact */
 .ct{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.ct:last-child{border-bottom:0}
 .ct .i{width:24px;height:24px;color:var(--brand)}.ct div{flex:1}.ct b{display:block}.ct span{color:var(--mute);font-size:14px}
@@ -235,9 +239,9 @@ const okLoc=v=>{const m=String(v||'').match(/https?:\/\/[^\s"'<>]+/);if(!m)retur
 let tt=0;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3500)}
 
 /* ---------- Firebase ---------- */
-const APPV='9';
+const APPV='10';
 const CFG=window.FBCFG;let APP=null,AU=null,DB=null,USER=null,unsub=null;
-let SHOP={shop:'',sphone:'',addr:'',upi:'',sloc:'',email:'',gst:''},REQ=[],ready=false;
+let SHOP={shop:'',sphone:'',addr:'',upi:'',sloc:'',email:'',gst:''},REQ=[],ready=false,CAT=[],catAll=false,catQ='';
 function start(){
  if(!CFG||!window.FB){$('#f').innerHTML='<p class="err">This page is not set up yet. Please call the shop.</p>';return}
  const c=Object.assign({},CFG),emu=c._emu||'';delete c._emu;
@@ -246,6 +250,7 @@ function start(){
  DB=FB.initializeFirestore(APP,{});
  if(emu){FB.connectAuthEmulator(AU,'http://'+emu+':9099',{disableWarnings:true});FB.connectFirestoreEmulator(DB,emu,8080)}
  FB.onSnapshot(FB.doc(DB,'meta','public'),d=>{const x=d.data()||{};SHOP={};['shop','sphone','addr','upi','email','gst'].forEach(k=>SHOP[k]=String(x[k]||'').trim());SHOP.sloc=okLoc(x.sloc);shopUi();renderMine()},()=>{});
+ FB.onSnapshot(FB.doc(DB,'meta','catalog'),d=>{const x=d.data()||{};CAT=(Array.isArray(x.items)?x.items:[]).slice(0,300).filter(i=>i&&typeof i.n==='string'&&i.n.trim()).map(i=>({n:String(i.n).slice(0,80),d:String(i.d||'').slice(0,120),p:Math.max(0,+i.p||0),s:+i.s||0}));renderHome()},()=>{});
  FB.onAuthStateChanged(AU,u=>{USER=u;if(unsub){unsub();unsub=null}
   if(!u){REQ=[];ready=true;renderMine();return}
   unsub=FB.onSnapshot(FB.query(FB.collection(DB,'requests'),FB.where('uid','==',u.uid)),s=>{REQ=[];s.forEach(d=>REQ.push(Object.assign({},d.data(),{id:d.id})));REQ.sort((a,b)=>(b.t||0)-(a.t||0));ready=true;renderMine()},
@@ -277,12 +282,25 @@ function renderHome(){
   ${A.length?`<p class="sec">Your active requests</p>${A.slice(0,3).map(r=>{const[k,t]=statusOf(r);return `<button type="button" class="act" data-go="mine">${ic(r.mach)}<span class="tx"><b>${Array.isArray(r.its)&&r.its.length>1?r.its.length+' machines':esc(MACH[r.mach]||'Machine')+(r.model?' · '+esc(r.model):'')}</b><span>${esc(t)}${r.st==='accepted'&&(r.cs||{}).eng?' · '+esc(r.cs.eng):''}</span></span><span class="ref">${esc(ref(r))}</span></button>`}).join('')}`:''}
   <p class="sec">What do you need help with?</p>
   <div class="grid">${Object.entries(MACH).map(([k,l])=>`<button type="button" data-bm="${k}">${ic(k)}${k==='other'?'Other / network':l}</button>`).join('')}</div>
+  ${prods()}
   <p class="sec">Why GS TechCare</p>
   <div class="why">
    <div><span class="k">${ic('map')}</span><div><b>At your doorstep</b><span>Our engineer comes to your home or office. Bigger repairs at our workshop.</span></div></div>
    <div><span class="k"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span><div><b>Live status</b><span>See who is coming, when, and every step until it is done.</span></div></div>
    <div><span class="k"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><div><b>Clear bill and warranty</b><span>Every part and charge listed. Machines taken to the shop are noted down and signed for.</span></div></div>
   </div>${visit()}${inst}`;
+}
+/* products the shop lists (Call Diary > Business > Items > "Show in the GS TechCare app"); ordering is a WhatsApp message */
+const rs2=v=>'₹'+(+v||0).toLocaleString('en-IN',{maximumFractionDigits:2});
+function prodRows(){
+ const q=catQ.trim().toLowerCase(),L=catAll?CAT.filter(i=>!q||(i.n+' '+i.d).toLowerCase().includes(q)):CAT.slice(0,5),ph=p10(SHOP.sphone);
+ return L.map(i=>{const t=`Hello, I want to buy: ${i.n}${i.p?' ('+rs2(i.p)+')':''}. Is it available?`,w=waShop(t);
+   return `<div class="pr"><div><b>${esc(i.n)}</b>${i.d?`<span>${esc(i.d)}</span>`:''}<span class="pp">${i.p?rs2(i.p):'Price on request'}${i.s===1?'<small>In stock</small>':''}</span></div>${w?`<a class="btn" href="${w}" target="_blank" rel="noopener" aria-label="Order ${esc(i.n)} on WhatsApp">${ic('chat')}Order</a>`:ph.length===10?`<a class="btn" href="tel:+91${ph}">${ic('phone')}Call</a>`:''}</div>`}).join('')||'<p class="small">No product matches.</p>';
+}
+function prods(){
+ if(!CAT.length)return'';
+ return `<p class="sec">Products and accessories</p>${catAll&&CAT.length>8?`<input class="prq" id="catQ" type="search" aria-label="Search products" placeholder="Search products" value="${esc(catQ)}">`:''}
+  <div id="catL">${prodRows()}</div>${CAT.length>5?`<button type="button" class="btn" id="catB">${catAll?'Show fewer':'See all '+CAT.length+' products'}</button>`:''}`;
 }
 /* the shop's address with a directions button (exact pin when the shop saved its map link) */
 function visit(){
@@ -323,6 +341,7 @@ function xCards(){
   <fieldset><legend>What is the problem?</legend><div class="ch">${(TAGS[x.m]||TAGS.other).map(t=>`<button type="button" data-xt="${esc(t)}" data-j="${j}" aria-pressed="${x.tags.has(t)}">${esc(t)}</button>`).join('')}</div></fieldset>
   <label>Describe the problem <span class="opt">(optional)</span><textarea data-xf="prob" data-j="${j}" rows="2" maxlength="500">${esc(x.prob)}</textarea></label></div>`).join('');
 }
+$('#home').addEventListener('input',e=>{if(e.target.id==='catQ'){catQ=e.target.value;$('#catL').innerHTML=prodRows()}});
 $('#f').addEventListener('input',e=>{$('#fErr').hidden=true;const f=e.target.dataset&&e.target.dataset.xf;if(f&&ext[+e.target.dataset.j])ext[+e.target.dataset.j][f]=e.target.value});
 $('#f').addEventListener('click',e=>{
  $('#fErr').hidden=true;
@@ -487,6 +506,7 @@ document.addEventListener('click',async e=>{
  const bm=e.target.closest('[data-bm]');if(bm){if($('#f').hidden){$('#done').hidden=true;$('#f').hidden=false;resetForm()}mach=bm.dataset.bm;tags.clear();chips();return tab('book')}
  if(e.target.closest('#instB')&&bip){bip.prompt();try{await bip.userChoice}catch(err){}bip=null;renderHome();return}
  if(e.target.closest('#updB'))return chkV(true);
+ if(e.target.closest('#catB')){catAll=!catAll;catQ='';renderHome();return}
  if(e.target.closest('#shareB')){const url=new URL('./',location.href).href,text=`GS TechCare${SHOP.shop?' by '+SHOP.shop:''}: book a computer, laptop or printer service at your doorstep and follow it live.`;
   try{if(navigator.share){await navigator.share({title:'GS TechCare',text,url});return}}catch(err){if(err&&err.name==='AbortError')return}
   location.href='https://wa.me/?text='+encodeURIComponent(text+'\n'+url)}

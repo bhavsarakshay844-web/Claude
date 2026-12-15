@@ -48,6 +48,13 @@ header .hb svg.i{width:25px;height:25px}.hb[hidden]{display:none!important}
 .cnt>b{font-size:clamp(44px,13vw,52px);line-height:1;font-weight:800}
 .cnt>span{font-size:17px;line-height:1.35}
 .cnt em{font-style:normal;display:inline-block;margin-top:3px;background:#fff;color:#c4261b;padding:0 8px;border-radius:6px;font-weight:700;font-size:16px}
+.efb{display:flex;gap:8px;overflow-x:auto;margin:12px -16px 2px;padding:0 16px 2px;scrollbar-width:none}
+.efb button{flex:none;display:flex;align-items:center;gap:7px;min-height:42px;padding:4px 13px 4px 5px;border-radius:99px;border:1px solid rgba(255,255,255,.32);background:rgba(255,255,255,.1);color:#fff;font-weight:700;font-size:15px;white-space:nowrap}
+.efb button>.i{width:20px;height:20px;margin-left:6px}
+.efb .av{width:31px;height:31px;border-radius:50%;background:rgba(255,255,255,.22);display:grid;place-items:center;font-size:12px;font-weight:800;letter-spacing:.3px}
+.efb small{font-size:13px;font-weight:800;opacity:.8;margin-left:1px}
+.efb button[aria-pressed=true]{background:#fff;color:#10193a;border-color:#fff}
+.efb button[aria-pressed=true] .av{background:var(--brand);color:#fff}.efb button[aria-pressed=true] small{opacity:1;color:var(--brand)}
 .hch{display:flex;gap:8px;overflow-x:auto;margin:14px -16px 0;padding:0 16px;scrollbar-width:none}
 .hch a{flex:none;color:#fff;text-decoration:none;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);border-radius:99px;padding:7px 13px;font-size:14px;font-weight:600;white-space:nowrap}
 #notes{padding:0 16px}
@@ -451,7 +458,22 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const CFG=window.FBCFG||null,CLOUD=!!CFG,KF='callDiary.fb',KC='callDiary.cloud';
 let ok=true;
 function load(){try{const s=localStorage.getItem(K);return s?JSON.parse(s):null}catch(e){ok=false;return null}}
+/* every call's customer goes into the customer list (by mobile number) when not there yet; blank details are filled in.
+   Done by the admin's phone (engineers cannot see the list), and in team mode only once the list has come from the server. */
+let custReady=!CLOUD;
+function autoCust(){
+ if(!custReady||!isOwn())return false;
+ const m=new Map(D.cust.map(k=>[k.id,k]));let ch=false;
+ [...D.calls].sort((a,b)=>b.date.localeCompare(a.date)).forEach(c=>{
+  if(c.demo)return;const ph=p10(c.phone);if(ph.length!==10||!/^[6-9]/.test(ph))return;
+  const k=m.get(ph);
+  if(!k){const x=cleanK({phone:ph,name:c.name,addr:c.addr,loc:c.loc,area:c.area,src:'Service call',u:Date.now()});D.cust.push(x);m.set(ph,x);ch=true;return}
+  let f=false;['name','addr','loc','area'].forEach(q=>{if(!k[q]&&c[q]){const v=q==='loc'?okLoc(c[q]):S(c[q]).trim();if(v){k[q]=v;f=true}}});
+  if(f){k.u=Date.now();ch=true}});
+ return ch;
+}
 function save(){
+ try{autoCust()}catch(e){}
  if(window.bzAfterSave)try{bzAfterSave()}catch(e){}
  if(CLOUD){try{localStorage.setItem(KC,JSON.stringify({bk:D.bk}))}catch(e){}return sync()}
  try{localStorage.setItem(K,JSON.stringify(D));ok=true}catch(e){ok=false}
@@ -542,12 +564,16 @@ function people(){
  D.calls.forEach(c=>{if(c.eng&&!ks.includes(c.eng)&&!(TEAM[c.eng]&&TEAM[c.eng].nc&&!isOpen(c)))ks.push(c.eng)});
  return ks.map(k=>[k,nameOf(k)]);
 }
+/* the person filter in the header: All calls, or one engineer's calls (admin, or both people on one phone) */
+const efList=()=>{if(CLOUD&&ROLE!=='owner')return null;const P=people();return P.length>1?P:null};
+const efK=()=>{const P=efList();return P&&P.some(p=>p[0]===ef)?ef:'all'};
+const EC=()=>{const k=efK();return k==='all'?D.calls:D.calls.filter(c=>key(c)===k)};
 /* case number: GS + date the case was raised (DDMMYYYY) + _ + one running serial shared by Call Diary and GS TechCare, e.g. GS14122026_13 */
 const cid=(no,d)=>'GS'+(/^\d{4}-\d\d-\d\d$/.test(d||'')?d.slice(8,10)+d.slice(5,7)+d.slice(0,4):'')+'_'+no;
 const tk=c=>c.no?cid(c.no,c.nd||c.date):'New',tkr=c=>c.no?cid(c.no,c.nd||c.date):'new';
 const warTill=c=>c.st==='done'&&c.war&&c.doneAt?addD(c.doneAt,c.war):'';
 const waitPart=c=>isOpen(c)?c.parts.filter(p=>!p.got):[];
-const todayList=()=>D.calls.filter(c=>isOpen(c)&&c.st!=='ready'&&(!c.fu||c.fu<=today()));
+const todayList=()=>EC().filter(c=>isOpen(c)&&c.st!=='ready'&&(!c.fu||c.fu<=today()));
 const pays=()=>D.calls.flatMap(c=>c.pay.map(p=>({a:p.a,d:p.d,m:p.m,c})));
 const ageTxt=a=>a===0?'Today':a===1?'Yesterday':n(a)+' days';
 const byId=id=>D.calls.find(c=>c.id===id);
@@ -596,7 +622,7 @@ const msgDue=c=>`Hello ${c.name}, a gentle reminder that ${rs(bal(c))} is pendin
 const waLink=(ph,txt)=>`https://wa.me/${p10(ph)?wa(ph):''}?text=${encodeURIComponent(txt)}`;
 
 /* ---------- views ---------- */
-let tab='today',pf='all',sq='',sf='all',cv='cust',ck='',rm=today().slice(0,7);
+let tab='today',pf='all',sq='',sf='all',cv='cust',ck='',rm=today().slice(0,7),ef=(()=>{try{return localStorage.getItem('callDiary.ef')||'all'}catch(e){return'all'}})();
 
 function card(c,mode){
  const o=isOpen(c),a=age(c),b=bal(c),pp=paid(c),wp=waitPart(c),w=warTill(c),t=today();
@@ -622,7 +648,7 @@ function card(c,mode){
 }
 
 function vToday(){
- const t=today(),L=todayList(),later=D.calls.filter(c=>isOpen(c)&&c.fu>t).length,dn=D.calls.filter(c=>c.doneAt===t).length;
+ const t=today(),L=todayList(),later=EC().filter(c=>isOpen(c)&&c.fu>t).length,dn=EC().filter(c=>c.doneAt===t).length;
  const g={};L.forEach(c=>{const k=c.area||'No area';(g[k]=g[k]||[]).push(c)});
  const A=Object.keys(g).sort((x,y)=>g[y].length-g[x].length||x.localeCompare(y));
  let h=`<h2 class="vh">Today's work</h2><p class="lede">${L.length?`${pl(L.length,'call')} in ${pl(A.length,'area')}. Finish every call in one area before moving to the next.`:'Nothing left to visit today.'}${dn?` ${pl(dn,'call')} completed today.`:''}${later?` ${pl(later,'call')} scheduled for later ${later===1?'is':'are'} under <a href="#pending">Pending</a>.`:''}</p>`;
@@ -633,10 +659,10 @@ function vToday(){
 }
 
 function vPending(){
- const O=D.calls.filter(isOpen),t=today();
+ const O=EC().filter(isOpen),t=today();
  const f={all:()=>1,'7':c=>age(c)>7,'30':c=>age(c)>30,parts:c=>c.st==='parts'||waitPart(c).length>0,ready:c=>c.st==='ready',shop:c=>!!(c.pick&&!c.drop),later:c=>c.fu>t};
  const lab={all:'All','7':'7+ days','30':'30+ days',parts:'Waiting for part',ready:'Work finished',shop:'Machine at shop',later:'Scheduled later'},ks=['all','7','30','parts','ready','shop'];
- const ppl=people();if(ppl.length>1)ppl.forEach(([k,nm],i)=>{const id='p'+i;f[id]=c=>key(c)===k;lab[id]=nm;ks.push(id)});ks.push('later');
+ ks.push('later');
  if(!f[pf])pf='all';
  const L=O.filter(f[pf]).sort((x,y)=>age(y)-age(x));
  return `<h2 class="vh">Pending calls</h2><p class="lede">Oldest first. Calls older than 7 days turn yellow, older than 30 days turn red.</p>
@@ -676,12 +702,12 @@ function vSearch(){
 function sRes(){
  const box=$('#sr');if(!box)return;
  const q=sq.trim().toLowerCase(),qd=digits(q),dir=custDir();
- $('#cvs').innerHTML=[['cust','Customers',dir.length],['hist','Call history',D.calls.length]].map(([k,l,n2])=>`<button type="button" role="tab" data-kv="${k}" aria-selected="${cv===k}">${l} <small>${n(n2)}</small></button>`).join('');
+ $('#cvs').innerHTML=[['cust','Customers',dir.length],['hist','Call history',EC().length]].map(([k,l,n2])=>`<button type="button" role="tab" data-kv="${k}" aria-selected="${cv===k}">${l} <small>${n(n2)}</small></button>`).join('');
  $('#q').placeholder=cv==='cust'?'Search name, mobile or area':'Search calls: name, mobile, model';
  if(ck&&!dir.some(d=>d.key===ck))ck='';
  $('#q').closest('.sbar').classList.toggle('dv',cv==='cust'&&!!ck);
  if(cv==='hist'){
-  const L=D.calls.filter(c=>(sf==='all'||c.st===sf)&&(!q||(qd.length>=3&&digits(c.phone).includes(qd))||[c.name,c.area,c.prob,c.addr,c.phone,tk(c),...c.its.map(i=>i.model+' '+i.sn),...c.parts.map(p=>p.name)].join(' ').toLowerCase().includes(q)))
+  const L=EC().filter(c=>(sf==='all'||c.st===sf)&&(!q||(qd.length>=3&&digits(c.phone).includes(qd))||[c.name,c.area,c.prob,c.addr,c.phone,tk(c),...c.its.map(i=>i.model+' '+i.sn),...c.parts.map(p=>p.name)].join(' ').toLowerCase().includes(q)))
    .sort((x,y)=>y.date.localeCompare(x.date)||y.no-x.no);
   box.innerHTML=`<div class="fl">${[['all','All'],...Object.entries(ST)].map(([k,v])=>`<button type="button" data-sf="${k}" class="${sf===k?'on':''}">${v}</button>`).join('')}</div>
   <p class="lede">${pl(L.length,'call')}${q?' found':''}, newest first.${L.length>60?' Search by name or number to find older calls.':''}</p>${L.slice(0,60).map(c=>card(c)).join('')||empty(q?'No call found. Try the last 4-5 digits of the number.':'No calls yet.')}`;
@@ -755,8 +781,8 @@ function custSheet(x){
 
 function vMoney(){
  const t=today(),mo=t.slice(0,7);
- const L=D.calls.filter(c=>bal(c)>0).sort((x,y)=>bal(y)-bal(x));
- const tot=sum(L,bal),Pa=pays(),Pt=Pa.filter(p=>p.d===t),Pm=Pa.filter(p=>p.d.startsWith(mo));
+ const L=EC().filter(c=>bal(c)>0).sort((x,y)=>bal(y)-bal(x));
+ const tot=sum(L,bal),Pa=EC().flatMap(c=>c.pay.map(p=>({a:p.a,d:p.d,m:p.m,c}))),Pt=Pa.filter(p=>p.d===t),Pm=Pa.filter(p=>p.d.startsWith(mo));
  const rec=Pa.filter(p=>p.a).sort((x,y)=>y.d.localeCompare(x.d)).slice(0,10);
  const by=(A,m)=>sum(A.filter(p=>p.m===m),p=>p.a);
  return `<h2 class="vh">Money</h2>
@@ -808,8 +834,10 @@ function vReport(){
 }
 
 function summary(){
- const O=D.calls.filter(isOpen),m=O.filter(c=>age(c)>30).length,w=O.filter(c=>age(c)>7).length,due=sum(D.calls,bal),ad=amcDue().length;
- $('#sum').innerHTML=`<div class="cnt"><b>${n(O.length)}</b><span>${O.length===1?'call':'calls'} pending${m?`,<br><em>${n(m)} older than a month</em>`:''}</span></div>
+ const C=EC(),O=C.filter(isOpen),m=O.filter(c=>age(c)>30).length,w=O.filter(c=>age(c)>7).length,due=sum(C,bal),ad=amcDue().length,P=efList(),k=efK();
+ const fn=nm=>{const f=String(nm).split(' ')[0];return P.filter(p=>String(p[1]).split(' ')[0]===f).length>1?nm:f};
+ const bar=P?`<div class="efb" role="group" aria-label="Show the calls of">${[['all','All'],...P].map(([k2,nm])=>`<button type="button" data-ef="${esc(k2)}" aria-pressed="${k===k2}">${k2==='all'?ic('users'):`<span class="av">${esc(ini(nm))}</span>`}${esc(k2==='all'?'All calls':fn(nm))}<small>${n((k2==='all'?D.calls:D.calls.filter(c=>key(c)===k2)).filter(isOpen).length)}</small></button>`).join('')}</div>`:'';
+ $('#sum').innerHTML=bar+`<div class="cnt"><b>${n(O.length)}</b><span>${O.length===1?'call':'calls'} pending${k!=='all'?' · '+esc(fn(nameOf(k))):''}${m?`,<br><em>${n(m)} older than a month</em>`:''}</span></div>
  <div class="hch"><a href="#today">To visit today: ${n(todayList().length)}</a><a href="#pending" data-pf="7">Over 7 days: ${n(w)}</a><a href="#money">Money due: ${rs(due)}</a>${ad?`<a href="#search">AMC visits due: ${n(ad)}</a>`:''}</div>`;
  $('#bdP').textContent=m?n(m):'';
  $('#bdA').textContent=ad+amcEnding().length?n(ad+amcEnding().length):'';
@@ -1904,7 +1932,7 @@ async function becomeOwner(b){
  }catch(e){unbusy(b);gErr('#oErr',e&&e.code==='permission-denied'?'Someone else already set up this Call Diary as owner.':authMsg(e))}
 }
 function stop(){
- UNS.forEach(f=>{try{f()}catch(e){}});UNS=[];READY=false;if(window.bzStop)bzStop();setReady=false;ROLE='';TEAM={};
+ UNS.forEach(f=>{try{f()}catch(e){}});UNS=[];READY=false;custReady=false;if(window.bzStop)bzStop();setReady=false;ROLE='';TEAM={};
  D.calls=[];D.amc=[];D.gone=[];D.req=[];D.cust=[];syncC.clear();syncA.clear();syncG.clear();syncK.clear();syncS='';pubS='';pubReady=false;
 }
 /* keep the same objects (open sheets hold them), take the server's values */
@@ -1922,11 +1950,11 @@ function start(){
  on(FB.collection(DB,'team'),s=>{TEAM={};s.forEach(d=>{const x=d.data();TEAM[d.id]={name:S(x.name)||d.id.split('@')[0],role:x.role==='owner'?'owner':'eng',nc:!!x.nc}});refresh()});
  on(FB.doc(DB,'meta','settings'),d=>{if(setReady&&d.metadata.hasPendingWrites)return;/* our own save coming back: this phone already has newer values */const x=d.data()||{};SETK.forEach(k=>{if(x[k]!=null)D.set[k]=k==='war'?+x[k]||0:S(x[k])});syncS=setJ();setReady=true;refresh()});
  on(ROLE==='owner'?FB.collection(DB,'calls'):FB.query(FB.collection(DB,'calls'),FB.where('eng','==',ME)),s=>{
-  const firstLoad=!READY;D.calls=mergeIn(D.calls,s,clean,syncC);READY=true;refresh();if(firstLoad)assignNos()});
+  const firstLoad=!READY;D.calls=mergeIn(D.calls,s,clean,syncC);READY=true;refresh();if(firstLoad)assignNos();if(autoCust())save()});
  on(FB.collection(DB,'amc'),s=>{D.amc=mergeIn(D.amc,s,cleanA,syncA);refresh()});
  if(ROLE==='owner')on(FB.collection(DB,'deleted'),s=>{D.gone=mergeIn(D.gone,s,cleanG,syncG);refresh()});
  if(ROLE==='owner'){
-  on(FB.collection(DB,'customers'),s=>{D.cust=mergeIn(D.cust,s,cleanK,syncK);refresh()});
+  UNS.push(FB.onSnapshot(FB.collection(DB,'customers'),{includeMetadataChanges:true},s=>{D.cust=mergeIn(D.cust,s,cleanK,syncK);if(!s.metadata.fromCache&&!custReady){custReady=true;if(autoCust())save()}refresh()},fail));
   on(FB.doc(DB,'meta','public'),d=>{pubS=JSON.stringify(Object.assign({shop:'',sphone:'',addr:'',upi:'',sloc:'',email:'',gst:''},d.data()||{}));pubReady=true;sync()});
   on(FB.query(FB.collection(DB,'requests'),FB.where('t','>=',Date.now()-120*864e5)),s=>{const L=[];s.forEach(d=>L.push(cleanR(Object.assign({},d.data(),{id:d.id}))));D.req=L.sort((a,b)=>a.t-b.t);refresh()});
  }
@@ -2083,7 +2111,8 @@ $('#main').addEventListener('click',e=>{
 });
 $('#main').addEventListener('input',e=>{if(e.target.id==='q'){sq=e.target.value;sRes()}});
 $('#main').addEventListener('change',e=>{if(e.target.id==='rm'&&/^\d{4}-\d\d$/.test(e.target.value)){rm=e.target.value;render()}});
-$('#sum').addEventListener('click',e=>{const a=e.target.closest('[data-pf]');if(a)pf=a.dataset.pf});
+$('#sum').addEventListener('click',e=>{const a=e.target.closest('[data-pf]');if(a)pf=a.dataset.pf;
+ const b=e.target.closest('[data-ef]');if(b){ef=b.dataset.ef;try{localStorage.setItem('callDiary.ef',ef)}catch(x){}render();b.blur()}});
 $('#notes').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;const k=b.dataset.n;
  if(k==='req')return reqSheet();
  if(k==='demo')ask('Remove the sample data? Calls you added will stay.','Remove',rmDemo);
@@ -2105,7 +2134,7 @@ if(NATIVE&&Capacitor.Plugins.App)Capacitor.Plugins.App.addListener('backButton',
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;notes()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&fOv.hidden&&mOv.hidden&&tab!=='search')render()});
 /* new version on the server: reload once, so the phone app never keeps an old page */
-const APPV='22';
+const APPV='23';
 /* asks the server for its version; if it is newer, reloads from a fresh address (no cache can serve the old page).
    Tries again a minute later if the reload still got the old copy, up to 4 times per app session. */
 async function chkV(force){try{
@@ -2148,7 +2177,7 @@ const cleanPay=p=>({a:pos(p.a),d:RD.test(p.d)?p.d:today(),m:PMODE.some(x=>x[0]==
 const cleanParty=p=>(p=p||{},{name:S(p.name).slice(0,100),phone:S(p.phone).slice(0,16),addr:S(p.addr).slice(0,300),gstin:S(p.gstin).trim().toUpperCase().slice(0,15),st:IV.STATES[S(p.st)]?S(p.st):''});
 const cleanItem=x=>({id:S(x.id),name:S(x.name).trim().slice(0,80),kind:x.kind==='service'?'service':'part',hsn:S(x.hsn).trim().slice(0,10),unit:S(x.unit).trim().slice(0,8)||'pcs',
  g:GR.includes(+x.g)?+x.g:18,price:pos(x.price),cost:pos(x.cost),op:num(x.op),low:pos(x.low),ser:!!x.ser,
- adj:(Array.isArray(x.adj)?x.adj:[]).slice(-300).map(a=>({d:RD.test(a.d)?a.d:today(),q:num(a.q),note:S(a.note).slice(0,100)})),u:+x.u||0});
+ adj:(Array.isArray(x.adj)?x.adj:[]).slice(-300).map(a=>({d:RD.test(a.d)?a.d:today(),q:num(a.q),note:S(a.note).slice(0,100)})),web:!!x.web,wd:S(x.wd).trim().slice(0,120),u:+x.u||0});
 const cleanInv=x=>({id:S(x.id),kind:['gst','bill','quote'].includes(x.kind)?x.kind:'gst',tax:!!x.tax,no:S(x.no),seq:+x.seq||0,fy:S(x.fy),date:RD.test(x.date)?x.date:today(),valid:RD.test(x.valid)?x.valid:'',
  case:S(x.case),call:S(x.call),incl:x.incl!==false,party:cleanParty(x.party),shop:Object.assign({},x.shop||{}),lines:(Array.isArray(x.lines)?x.lines:[]).slice(0,200).map(cleanLine),
  pay:(Array.isArray(x.pay)?x.pay:[]).filter(p=>p&&+p.a>0).map(cleanPay),note:S(x.note).slice(0,500),st:x.st==='cancel'?'cancel':'ok',conv:S(x.conv),from:S(x.from),pub:S(x.pub),csig:okSig(x.csig)?x.csig:'',
@@ -2164,12 +2193,22 @@ const bzSet=(k,L)=>{BZ[k]=L;if(!CLOUD)D.bz[k]=L};
 function bzPut(k,x){
  x.u=Date.now();const L=BZ[k],i=L.findIndex(y=>y.id===x.id);if(i<0)L.push(x);else L[i]=x;
  if(CLOUD){if(DB)FB.setDoc(FB.doc(DB,k,x.id),CL[k](x)).catch(e=>toast(e&&e.code==='permission-denied'?'Not allowed: only the admin can do that.':'Could not save to the server ('+((e&&e.code)||'error')+')'))}else save();
+ if(k!=='exps')catPub(k==='items');
 }
-function bzDel(k,id){bzSet(k,BZ[k].filter(x=>x.id!==id));if(CLOUD){if(DB)FB.deleteDoc(FB.doc(DB,k,id)).catch(()=>{})}else save()}
+function bzDel(k,id){bzSet(k,BZ[k].filter(x=>x.id!==id));if(CLOUD){if(DB)FB.deleteDoc(FB.doc(DB,k,id)).catch(()=>{})}else save();if(k!=='exps')catPub(k==='items')}
+/* the products the admin marks "show in GS TechCare" go to meta/catalog, which the customer app reads (anyone may read it) */
+let catT=0,catJ=null,catF=false;
+const catList=()=>BZ.items.filter(x=>x.web&&x.name).sort((a,b)=>a.name.localeCompare(b.name)).slice(0,300).map(x=>({n:x.name,d:x.wd,p:x.price,s:x.kind==='service'?2:stockOf(x)>0?1:0}));
+function catPub(force){
+ if(!CLOUD||!DB||ROLE!=='owner')return;catF=catF||!!force;clearTimeout(catT);
+ catT=setTimeout(async()=>{const f=catF;catF=false;try{const L=catList(),j=JSON.stringify(L),R=FB.doc(DB,'meta','catalog');
+  if(catJ===null){const d=await FB.getDoc(R);catJ=JSON.stringify(d.exists()&&Array.isArray(d.data().items)?d.data().items:[])}
+  if(j===catJ||(!f&&!L.length))return;catJ=j;await FB.setDoc(R,{items:L,t:Date.now()})}catch(e){catJ=null}},1500);
+}
 /* team mode: the admin gets everything, an engineer only the item list (to pick parts) */
 function bzStart(on){
  bzOn=true;const own=ROLE==='owner';
- (own?BZK:['items']).forEach(k=>on(FB.collection(DB,k),s=>{bzSet(k,mergeIn(BZ[k],s,CL[k],bzSync[k]));if(k==='invs')bzPending()}));
+ (own?BZK:['items']).forEach(k=>on(FB.collection(DB,k),s=>{bzSet(k,mergeIn(BZ[k],s,CL[k],bzSync[k]));if(k==='invs')bzPending();if(k!=='exps')catPub()}));
  setTimeout(bzPending,1500);
 }
 /* the backup file carries the business records too; restoring merges them (newer wins) */
@@ -2179,7 +2218,7 @@ function bzImport(x){
  BZK.forEach(k=>(Array.isArray(x[k])?x[k]:[]).forEach(r=>{if(!r||!r.id)return;const y=CL[k](r),o=BZ[k].find(z=>z.id===y.id);if(!o||y.u>o.u){const L=BZ[k],i=L.indexOf(o);if(i<0)L.push(y);else L[i]=y;if(CLOUD&&DB)FB.setDoc(FB.doc(DB,k,y.id),y).catch(()=>{})}}));
  if(!CLOUD&&x.no&&typeof x.no==='object')Object.entries(x.no).forEach(([k,v])=>{if(+v>(D.bz.no[k]||0))D.bz.no[k]=+v});
 }
-function bzStop(){bzOn=false;BZK.forEach(k=>{bzSet(k,[]);bzSync[k].clear()});bzCU.clear()}
+function bzStop(){bzOn=false;clearTimeout(catT);catJ=null;catF=false;BZK.forEach(k=>{bzSet(k,[]);bzSync[k].clear()});bzCU.clear()}
 
 /* ---------- settings ---------- */
 Object.entries({ipx:'INV',bpx:'BL',qpx:'QT',bdef:'',sac:'998713',sg:'18',phsn:'8473',pg:'18',bnk:'',terms:'1. Goods once sold will not be taken back.\n2. Warranty as per the manufacturer / as written on the bill.\n3. Subject to local jurisdiction.',sign:'',qr:'1'}).forEach(([k,v])=>{if(D.set[k]==null)D.set[k]=v});
@@ -2351,13 +2390,14 @@ function bzHome(){
   ${row('l-party','Party balances','Who owes how much, with each bill','users')}
   ${row('rep','Reports','Sales, GST (GSTR-1 / 3B), stock, profit, Excel','bars')}
   ${row('set','Business settings','GSTIN, bill numbers, bank, terms, UPI code','gear')}
+  ${row('gov','GST websites','File returns, check a GSTIN, e-way bill, e-invoice','map')}
   <p class="small">Bills made from finished cases are here too. Data is ${CLOUD?'saved on the team server and only the admins see it':'saved on this phone'}.</p></div>`,
  e=>{if(e.type!=='click')return;const b=e.target.closest('[data-bz]');if(b)bzGo(b.dataset.bz)},true);
 }
 function bzGo(k){
  if(k.startsWith('new-')){const t=k.slice(4);if(['gst','bill','quote'].includes(t))return invEdit(null,t);if(t==='pur')return purEdit(null);if(t==='exp')return expEdit(null);if(t==='item')return itemEdit(null)}
  if(k.startsWith('l-')){const t=k.slice(2);if(['gst','bill','quote'].includes(t))return invList(t);if(t==='item')return itemList();if(t==='pur')return purList();if(t==='exp')return expList();if(t==='party')return partyList()}
- if(k==='rep')return repSheet();if(k==='set')return bzSettings();
+ if(k==='rep')return repSheet();if(k==='set')return bzSettings();if(k==='gov')return govSheet();
  bzHome();
 }
 const backB=(l)=>`<button type="button" class="ghost" style="flex:1" data-bk>${l||'Back'}</button>`;
@@ -2391,6 +2431,8 @@ function invView(v){
    ${k.roff?`<tr class="s"><td>Round off</td><td class="n">${k.roff<0?'−':''}${m2(Math.abs(k.roff))}</td></tr>`:''}<tr class="t"><td>Total</td><td class="n">${m2(k.total)}</td></tr></table>
   ${q?'':`<h3 class="sub">Payments received (${v.pay.length})</h3>${v.pay.length?`<table class="bztb">${v.pay.map((p,i)=>`<tr><td>${fd(p.d)} · ${mode(p.m)}</td><td class="n">${m2(p.a)}${!c&&isOwn()?` <button type="button" class="xb" data-unpay="${i}" aria-label="Remove payment">×</button>`:''}</td></tr>`).join('')}</table>`:'<p class="small">No payment yet.</p>'}
    ${k.due&&v.st!=='cancel'?`<div class="btns"><button type="button" class="ghost" data-pay>+ Record payment</button></div>`:''}`}
+  ${v.kind!=='quote'&&v.st!=='cancel'&&goodsVal(k)>50000?`<p class="note w" style="margin-top:12px"><span>Goods worth ${m2(goodsVal(k))} on this bill: to transport them, an <b>e-way bill</b> is needed.</span></p>
+   <div class="btns"><button type="button" class="ghost" data-ewb>Copy e-way bill details</button><a class="ghost btnl" href="https://ewaybillgst.gov.in" target="_blank" rel="noopener">Open e-way bill site</a></div>`:''}
   <h3 class="sub">Send</h3>${invShareBtns(v)}
   <h3 class="sub">More</h3><div class="btns">
    ${c?`<button type="button" class="ghost" data-case>Open case ${esc(tk(c))}</button><button type="button" class="ghost" data-cedit>Edit the bill (in the case)</button>`:v.st!=='cancel'?`<button type="button" class="ghost" data-edit>Edit</button>`:''}
@@ -2400,6 +2442,7 @@ function invView(v){
    ${q?`<button type="button" class="ghost danger" data-del>Delete quotation</button>`:''}</div>
   <div class="row2">${backB('All '+KTS[v.kind].toLowerCase())}</div></div>`,
  e=>{if(e.type!=='click')return;if(invShareEv(e,v))return;
+  if(e.target.closest('[data-ewb]')){const t=ewbText(v);(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Copied. Paste it next to the e-way bill form.'),()=>download(t,'eway-'+v.no.replace(/[^A-Za-z0-9-]+/g,'-')+'.txt','text/plain'));return}
   if(e.target.closest('[data-bk]'))return invList(v.kind);
   if(e.target.closest('[data-case]'))return callView(c);
   if(e.target.closest('[data-cedit]'))return billEdit(c);
@@ -2501,7 +2544,7 @@ function invEdit(v0,kind,copy){
   if(!x.lines.length)return err('Add at least one item.');
   if(x.lines.some(l=>!l.n))return err('Every line needs an item name.');
   if(x.lines.some(l=>l.q<=0))return err('Quantity must be more than 0.');
-  if(IV.taxed(x)&&x.party.gstin&&!IV.okGstin(x.party.gstin))return err('The customer GSTIN is not valid (15 characters, e.g. 27ABCDE1234F1Z5).');
+  if(IV.taxed(x)&&x.party.gstin&&!IV.okGstin(x.party.gstin))return err('Customer GSTIN: '+IV.gstinErr(x.party.gstin));
   if(kind==='gst'&&!IV.okGstin(D.set.gst))return err('Add your shop GSTIN in Business settings first.');
   const b=t.closest('[data-save]');b.disabled=true;
   try{
@@ -2537,7 +2580,7 @@ function itemHist(x){
 function itemView(x){
  if(!x)return itemList();const st=stockOf(x),H=itemHist(x),sns=x.ser?serialsIn(x):[];
  mini(head(esc(x.name))+`<div class="sb"><div class="bzk"><div class="${x.kind==='part'&&x.low&&st<=x.low?'hi':''}"><b>${x.kind==='part'?n(st)+' '+esc(x.unit):'Service'}</b><span>In stock</span></div><div><b>${m2(x.price)}</b><span>Sale price</span></div><div><b>${m2(x.cost)}</b><span>Purchase price</span></div></div>
-  <p class="small">${x.hsn?'HSN/SAC '+esc(x.hsn)+' · ':''}GST ${x.g}%${x.kind==='part'&&x.low?` · low-stock alert at ${n(x.low)}`:''}${x.kind==='part'?` · stock value ${m2(Math.max(0,st)*x.cost)}`:''}</p>
+  <p class="small">${x.hsn?'HSN/SAC '+esc(x.hsn)+' · ':''}GST ${x.g}%${x.kind==='part'&&x.low?` · low-stock alert at ${n(x.low)}`:''}${CLOUD&&x.web?' · shown in GS TechCare':''}${x.kind==='part'?` · stock value ${m2(Math.max(0,st)*x.cost)}`:''}</p>
   ${x.ser?`<h3 class="sub">Serial numbers in stock (${sns.length})</h3><p class="small">${sns.length?sns.map(esc).join(', '):'None recorded.'}</p>`:''}
   <div class="btns">${x.kind==='part'?'<button type="button" class="ghost" data-adj>Adjust stock (+ / −)</button><button type="button" class="ghost" data-pur>+ Purchase / stock in</button>':''}<button type="button" class="ghost" data-edit>Edit item</button>${H.length?'':'<button type="button" class="ghost danger" data-del>Delete item</button>'}</div>
   ${x.kind==='part'?`<h3 class="sub">Stock history</h3>${H.length?`<table class="bztb">${H.slice(0,200).map(h=>`<tr><td>${h.d?fd(h.d)+' · ':''}${esc(h.l)}</td><td class="n ${h.q<0?'bad':'ok'}">${h.q>0?'+':''}${n(h.q)}</td></tr>`).join('')}</table>`:'<p class="small">No movement yet.</p>'}`:''}
@@ -2564,13 +2607,15 @@ function itemEdit(x0,back){
   <div class="two"><label>Unit<input id="itU" value="${esc(x.unit)}" maxlength="8" placeholder="pcs"></label><label>Opening stock<input id="itO" type="number" inputmode="decimal" step="any" value="${x.op||''}"></label></div>
   <label>Alert me when stock is at or below<input id="itL" type="number" inputmode="decimal" min="0" step="any" value="${x.low||''}" placeholder="e.g. 2"></label>
   <label class="chk"><input type="checkbox" id="itS"${x.ser?' checked':''}>Keep serial numbers for this item</label>
+  ${CLOUD?`<label class="chk"><input type="checkbox" id="itW"${x.web?' checked':''}>Show in the GS TechCare app: customers see it under Products and can order it on WhatsApp</label>
+  <label>Short line for customers<input id="itD" value="${esc(x.wd)}" maxlength="120" placeholder="e.g. Original HP, 1 year warranty"></label>`:''}
   <p class="small">Common codes: computer parts 8473, printers and cartridges 8443, laptops / computers 8471, monitors 8528, cables 8544, repair service 998713.</p>
   <p class="err" id="itE" hidden></p>
   <div class="row2">${backB()}<button type="button" class="pri" data-ok>Save item</button></div></div>`,
  e=>{if(e.type!=='click')return;if(e.target.closest('[data-bk]'))return back?back():x0?itemView(x0):itemList();if(!e.target.closest('[data-ok]'))return;
   const g=id=>$(id).value.trim(),nm=g('#itN');if(!nm){const p=$('#itE');p.textContent='Write the item name.';p.hidden=false;return}
   const dup=itemByName(nm);if(dup&&dup.id!==x.id){const p=$('#itE');p.textContent='An item with this name already exists.';p.hidden=false;return}
-  Object.assign(x,{name:nm,kind:(mS.querySelector('input[name=itK]:checked')||{}).value==='service'?'service':'part',hsn:g('#itH'),g:+g('#itG'),price:pos(g('#itP')),cost:pos(g('#itC')),unit:g('#itU')||'pcs',op:num(g('#itO')),low:pos(g('#itL')),ser:$('#itS').checked});
+  Object.assign(x,{name:nm,kind:(mS.querySelector('input[name=itK]:checked')||{}).value==='service'?'service':'part',hsn:g('#itH'),g:+g('#itG'),price:pos(g('#itP')),cost:pos(g('#itC')),unit:g('#itU')||'pcs',op:num(g('#itO')),low:pos(g('#itL')),ser:$('#itS').checked,web:CLOUD?$('#itW').checked:x.web,wd:CLOUD?g('#itD'):x.wd});
   if(!x.id)x.id=uid();bzPut('items',cleanItem(x));toast('Item saved');back?back():itemView(itemBy(x.id))},true);
  mS.querySelector(`input[name=itK][value=${x.kind}]`).checked=true;
 }
@@ -2678,7 +2723,9 @@ function repData(pk){
  const out={taxable:sum(gst,x=>x.k.taxable),cgst:sum(gst,x=>x.k.cgst),sgst:sum(gst,x=>x.k.sgst),igst:sum(gst,x=>x.k.igst)};
  const sales=sum(K,x=>x.k.total),salesNet=sum(K,x=>x.k.taxable),callInc=sum(calls,c=>total(c)),purNet=itc.taxable,expT=sum(exp,x=>x.a);
  const partsCost=sum(calls,c=>sum(c.parts,p=>p.cost));
- return{a,b,K,gst,pur,exp,calls,rates:Object.values(rates).sort((x,y)=>x.g-y.g),itc,out,sales,salesNet,callInc,purNet,expT,partsCost,
+ const nil=sum(gst,x=>sum(x.k.lines.filter(l=>!l.g),l=>l.amt)),nong=sum(K.filter(x=>x.v.kind==='bill'),x=>x.k.total);
+ const docs=BZ.invs.filter(v=>v.kind==='gst'&&inP(v.date));
+ return{a,b,K,gst,pur,exp,calls,nil,nong,docs,rates:Object.values(rates).sort((x,y)=>x.g-y.g),itc,out,sales,salesNet,callInc,purNet,expT,partsCost,
   recv:sum(K,x=>x.k.paid),due:sum(K,x=>x.k.due),profit:salesNet+callInc-purNet-partsCost-expT};
 }
 function repSheet(pk){
@@ -2688,20 +2735,25 @@ function repSheet(pk){
  mini(head('Reports')+`<div class="sb"><div class="seg" style="margin-top:12px">${PER.map(([k,l])=>`<label><input type="radio" name="rpP" value="${k}"${k===pk?' checked':''}><span>${l}</span></label>`).join('')}</div>
   <p class="small">${pk==='all'?'All dates':`${IV.fdate(R.a)} to ${IV.fdate(R.b)}`}</p>
   <h3 class="sub">Sales</h3><div class="bzk bzk4"><div><b>${m2(R.sales)}</b><span>Bills (${R.K.length})</span></div><div><b>${m2(R.recv)}</b><span>Received</span></div><div class="${R.due?'hi':''}"><b>${m2(R.due)}</b><span>Due</span></div><div><b>${rs(R.callInc)}</b><span>Cases without bill (${R.calls.length})</span></div></div>
-  <h3 class="sub">GST (for GSTR-1 and GSTR-3B)</h3>
-  <table class="bztb"><tr class="s"><td><b>Output tax (sales)</b></td><td class="n">Taxable ${m2(R.out.taxable)}</td></tr>
-   ${R.rates.map(r=>`<tr><td>GST ${r.g}%: taxable ${m2(r.taxable)}</td><td class="n">${r.igst?'IGST '+m2(r.igst):`CGST ${m2(r.cgst)} + SGST ${m2(r.sgst)}`}</td></tr>`).join('')||'<tr><td>No GST invoices</td><td></td></tr>'}
-   <tr class="s"><td><b>Input tax (purchases)</b></td><td class="n">CGST ${m2(R.itc.cgst)} · SGST ${m2(R.itc.sgst)}${R.itc.igst?' · IGST '+m2(R.itc.igst):''}</td></tr>
-   <tr class="t"><td>GST to pay (approx.)</td><td class="n">${m2(payC+payS+payI)}</td></tr></table>
-  <p class="small">CGST ${m2(payC)} · SGST ${m2(payS)}${payI?' · IGST '+m2(payI):''}. Input tax is set off against output tax; your CA files the returns from the Excel files below.</p>
+  <h3 class="sub">GSTR-3B (the numbers to fill)</h3>
+  <table class="bztb"><tr><td><b>3.1(a) Outward taxable supplies</b><small>Taxable value ${m2(R.out.taxable-R.nil)}</small></td><td class="n">${R.out.igst?'IGST '+m2(R.out.igst)+'<br>':''}CGST ${m2(R.out.cgst)}<br>SGST ${m2(R.out.sgst)}</td></tr>
+   ${R.nil?`<tr><td><b>3.1(c) Nil rated / exempted</b><small>0% lines on GST invoices</small></td><td class="n">${m2(R.nil)}</td></tr>`:''}
+   <tr><td><b>4(A)(5) All other ITC</b><small>GST on purchases with the supplier's GSTIN</small></td><td class="n">${R.itc.igst?'IGST '+m2(R.itc.igst)+'<br>':''}CGST ${m2(R.itc.cgst)}<br>SGST ${m2(R.itc.sgst)}</td></tr>
+   <tr class="t"><td>GST to pay in cash (approx.)</td><td class="n">${m2(payC+payS+payI)}</td></tr></table>
+  <p class="small">CGST ${m2(payC)} · SGST ${m2(payS)}${payI?' · IGST '+m2(payI):''}. Input tax is set off against output tax. Check with your CA before filing.${R.nong?` Bills without GST in this period: ${m2(R.nong)} (not in these numbers).`:''}</p>
+  <h3 class="sub">GSTR-1 (rate-wise)</h3>
+  <table class="bztb">${R.rates.map(r=>`<tr><td>GST ${r.g}%: taxable ${m2(r.taxable)}</td><td class="n">${r.igst?'IGST '+m2(r.igst):`CGST ${m2(r.cgst)} + SGST ${m2(r.sgst)}`}</td></tr>`).join('')||'<tr><td>No GST invoices</td><td></td></tr>'}
+   <tr class="s"><td>Invoices issued (Table 13)</td><td class="n">${n(R.docs.length)}${R.docs.some(v=>v.st==='cancel')?` · ${n(R.docs.filter(v=>v.st==='cancel').length)} cancelled`:''}</td></tr></table>
   <h3 class="sub">Profit (rough)</h3><table class="bztb"><tr><td>Sales without GST</td><td class="n">${m2(R.salesNet)}</td></tr><tr><td>Cases without bill</td><td class="n">${rs(R.callInc)}</td></tr>
    <tr><td>− Purchases (without GST)</td><td class="n">${m2(R.purNet)}</td></tr><tr><td>− Parts cost written in cases</td><td class="n">${rs(R.partsCost)}</td></tr><tr><td>− Expenses</td><td class="n">${m2(R.expT)}</td></tr>
    <tr class="t"><td>Profit</td><td class="n ${R.profit<0?'bad':''}">${R.profit<0?'−':''}${m2(Math.abs(R.profit))}</td></tr></table>
   <h3 class="sub">Stock now</h3><p class="small">${pl(st.length,'part')} · value ${m2(sum(st,s=>Math.max(0,s.q)*s.x.cost))} at purchase price${lowStock().length?` · <b class="bad">low: ${lowStock().map(x=>esc(x.name)).join(', ')}</b>`:''}</p>
   <h3 class="sub">Excel files (CSV)</h3><div class="btns">
    <button type="button" class="ghost" data-x="sales">Sales register (all bills)</button><button type="button" class="ghost" data-x="items">Sales item-wise (with serial nos.)</button>
-   <button type="button" class="ghost" data-x="b2b">GSTR-1: B2B invoices</button><button type="button" class="ghost" data-x="b2c">GSTR-1: B2C summary</button><button type="button" class="ghost" data-x="hsn">GSTR-1: HSN summary</button>
+   <button type="button" class="ghost" data-x="b2b">GSTR-1: B2B invoices</button><button type="button" class="ghost" data-x="b2c">GSTR-1: B2C small (b2cs)</button><button type="button" class="ghost" data-x="b2cl">GSTR-1: B2C large (b2cl)</button>
+   <button type="button" class="ghost" data-x="hsnb">GSTR-1: HSN summary B2B</button><button type="button" class="ghost" data-x="hsnc">GSTR-1: HSN summary B2C</button><button type="button" class="ghost" data-x="docs">GSTR-1: Documents issued</button>
    <button type="button" class="ghost" data-x="pur">Purchase register</button><button type="button" class="ghost" data-x="exp">Expenses</button><button type="button" class="ghost" data-x="stock">Stock summary</button></div>
+  <p class="small">The GSTR-1 files have the same columns as the government's GSTR-1 offline tool, so your CA can import them.</p>
   <div class="row2">${backB('Business')}</div></div>`,
  e=>{if(e.type==='change'&&e.target.name==='rpP')return repSheet(e.target.value);if(e.type!=='click')return;if(e.target.closest('[data-bk]'))return bzHome();const b=e.target.closest('[data-x]');if(b)repCsv(b.dataset.x,R,pk)},true);
 }
@@ -2716,12 +2768,19 @@ function repCsv(x,R,pk){
   R.K.sort((a,b)=>a.v.date.localeCompare(b.v.date)||a.v.seq-b.v.seq).map(({v,k})=>[v.date,v.no,KT[v.kind],v.party.name,v.party.phone,v.party.gstin,pos({k}),v.case,f(k.taxable),f(k.cgst),f(k.sgst),f(k.igst),f(k.roff),f(k.total),f(k.paid),f(k.due)]));
  if(x==='items')return csvDl('Sales-items-'+tag,['Date','Number','Customer','Item','Description','Serial nos.','HSN/SAC','Qty','Rate','Discount %','Taxable','GST %','Tax','Amount'],
   R.K.flatMap(({v,k})=>k.lines.map(l=>[v.date,v.no,v.party.name,l.n,l.d,l.sn,l.hsn,l.q,f(l.r),l.ds,f(l.taxable),l.g,f(l.gt),f(l.amt)])));
- if(x==='b2b')return csvDl('GSTR1-B2B-'+tag,['GSTIN of recipient','Receiver name','Invoice number','Invoice date','Invoice value','Place of supply','Reverse charge','Invoice type','Rate','Taxable value','Cess amount'],
-  R.gst.filter(({v})=>IV.okGstin(v.party.gstin)).flatMap(({v,k})=>k.summary.map(s=>[v.party.gstin,v.party.name,v.no,IV.fdate(v.date),f(k.total),pos({k}),'N','Regular B2B',s.g,f(s.taxable),'0.00'])));
- if(x==='b2c'){const m={};R.gst.filter(({v})=>!IV.okGstin(v.party.gstin)).forEach(({k})=>k.summary.forEach(s=>{const key=pos({k})+'|'+s.g;m[key]=m[key]||{p:pos({k}),g:s.g,t:0,c:0,s:0,i:0};m[key].t+=s.taxable;m[key].c+=s.cgst;m[key].s+=s.sgst;m[key].i+=s.igst}));
-  return csvDl('GSTR1-B2C-'+tag,['Type','Place of supply','Rate','Taxable value','CGST','SGST','IGST','Cess amount'],Object.values(m).map(r=>['OE',r.p,r.g,f(r.t),f(r.c),f(r.s),f(r.i),'0.00']))}
- if(x==='hsn'){const m={};R.gst.forEach(({k})=>k.lines.forEach(l=>{const key=(l.hsn||'-')+'|'+l.g;const r=m[key]=m[key]||{h:l.hsn,g:l.g,u:l.u||'NOS',q:0,v:0,t:0,c:0,s:0,i:0};r.q+=l.q;r.v+=l.amt;r.t+=l.taxable;if(k.inter)r.i+=l.gt;else{r.c+=l.gt/2;r.s+=l.gt/2}}));
-  return csvDl('GSTR1-HSN-'+tag,['HSN','Description','UQC','Total quantity','Total value','Rate','Taxable value','Integrated tax','Central tax','State/UT tax','Cess'],Object.values(m).map(r=>[r.h,'',String(r.u).toUpperCase(),r.q,f(r.v),r.g,f(r.t),f(r.i),f(r.c),f(r.s),'0.00']))}
+ const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],gd=d=>`${d.slice(8,10)}-${MON[+d.slice(5,7)-1]}-${d.slice(2,4)}`;/* 15-Dec-26, as the offline tool wants */
+ const b2b=({v})=>IV.okGstin(v.party.gstin),large=({v,k})=>!b2b({v})&&k.inter&&k.total>100000;
+ if(x==='b2b')return csvDl('GSTR1-b2b-'+tag,['GSTIN/UIN of Recipient','Receiver Name','Invoice Number','Invoice date','Invoice Value','Place Of Supply','Reverse Charge','Applicable % of Tax Rate','Invoice Type','E-Commerce GSTIN','Rate','Taxable Value','Cess Amount'],
+  R.gst.filter(b2b).flatMap(({v,k})=>k.summary.map(s=>[v.party.gstin,v.party.name,v.no,gd(v.date),f(k.total),pos({k}),'N','','Regular B2B','',s.g,f(s.taxable),'0.00'])));
+ if(x==='b2cl')return csvDl('GSTR1-b2cl-'+tag,['Invoice Number','Invoice date','Invoice Value','Place Of Supply','Applicable % of Tax Rate','Rate','Taxable Value','Cess Amount','E-Commerce GSTIN'],
+  R.gst.filter(large).flatMap(({v,k})=>k.summary.map(s=>[v.no,gd(v.date),f(k.total),pos({k}),'',s.g,f(s.taxable),'0.00',''])));
+ if(x==='b2c'){const m={};R.gst.filter(z=>!b2b(z)&&!large(z)).forEach(({k})=>k.summary.forEach(s=>{const key=pos({k})+'|'+s.g;m[key]=m[key]||{p:pos({k}),g:s.g,t:0};m[key].t+=s.taxable}));
+  return csvDl('GSTR1-b2cs-'+tag,['Type','Place Of Supply','Rate','Applicable % of Tax Rate','Taxable Value','Cess Amount','E-Commerce GSTIN'],Object.values(m).map(r=>['OE',r.p,r.g,'',f(r.t),'0.00','']))}
+ if(x==='hsnb'||x==='hsnc'){const uqc=l=>/^99/.test(String(l.hsn||''))?'NA':({pcs:'NOS-NUMBERS',nos:'NOS-NUMBERS',no:'NOS-NUMBERS',kg:'KGS-KILOGRAMS',mtr:'MTR-METERS',m:'MTR-METERS',box:'BOX-BOX',set:'SET-SETS',pair:'PRS-PAIRS',roll:'ROL-ROLLS'})[String(l.u||'nos').toLowerCase()]||'OTH-OTHERS';
+  const m={};R.gst.filter(z=>x==='hsnb'?b2b(z):!b2b(z)).forEach(({k})=>k.lines.forEach(l=>{const key=(l.hsn||'-')+'|'+l.g+'|'+uqc(l);const r=m[key]=m[key]||{h:l.hsn,d:l.n,g:l.g,u:uqc(l),q:0,v:0,t:0,c:0,s:0,i:0};r.q+=l.q;r.v+=l.amt;r.t+=l.taxable;if(k.inter)r.i+=l.gt;else{r.c+=l.gt/2;r.s+=l.gt/2}}));
+  return csvDl('GSTR1-hsn('+(x==='hsnb'?'b2b':'b2c')+')-'+tag,['HSN','Description','UQC','Total Quantity','Total Value','Rate','Taxable Value','Integrated Tax Amount','Central Tax Amount','State/UT Tax Amount','Cess Amount'],Object.values(m).map(r=>[r.h,r.d,r.u,r.q,f(r.v),r.g,f(r.t),f(r.i),f(r.c),f(r.s),'0.00']))}
+ if(x==='docs'){const g={};R.docs.forEach(v=>{const k=v.no.replace(/\/\d+$/,'');(g[k]=g[k]||[]).push(v)});
+  return csvDl('GSTR1-docs-'+tag,['Nature of Document','Sr. No. From','Sr. No. To','Total Number','Cancelled'],Object.values(g).map(L=>{L.sort((a,b)=>a.seq-b.seq);return['Invoices for outward supply',L[0].no,L[L.length-1].no,L.length,L.filter(v=>v.st==='cancel').length]}))}
  if(x==='pur')return csvDl('Purchases-'+tag,['Date','Supplier','Supplier GSTIN','Supplier bill no.','Items','Serial nos.','Taxable','CGST','SGST','IGST','Total','Paid','To pay'],
   R.pur.map(({p,k})=>[p.date,p.sup.name,p.sup.gstin,p.bno,p.lines.map(l=>`${l.n} x${l.q}`).join('; '),p.lines.map(l=>l.sn).filter(Boolean).join('; '),f(k.taxable),f(k.cgst),f(k.sgst),f(k.igst),f(k.total),f(k.paid),f(k.due)]));
  if(x==='exp')return csvDl('Expenses-'+tag,['Date','Type','Amount','Paid by','Note'],R.exp.map(e=>[e.date,e.cat,f(e.a),mode(e.m),e.note]));
@@ -2730,11 +2789,34 @@ function repCsv(x,R,pk){
 }
 
 /* ---------- business settings ---------- */
+/* ---------- government GST websites (they need your own GST login; the app gives the numbers and files) ---------- */
+const GOVL=[['https://www.gst.gov.in','GST portal: file GSTR-1 and GSTR-3B','Log in with your GST user name, password and the OTP on the registered mobile. Upload or type the numbers from Reports, or give the Excel files to your CA.'],
+ ['https://services.gst.gov.in/services/searchtp','Check a GSTIN','Shows the legal name, address and whether the GSTIN is active. No login needed (type the code shown).'],
+ ['https://ewaybillgst.gov.in','E-way bill','Needed only when you transport goods (not services) worth more than ₹50,000 in one bill. Free, with your GST login. The app copies the bill details for you.'],
+ ['https://einvoice1.gst.gov.in','E-invoice (IRN)','Needed only when the yearly turnover is more than ₹5 crore. Below that, the normal tax invoice from this app is enough.']];
+function govSheet(){
+ mini(head('GST websites')+`<div class="sb"><p class="lede" style="margin-top:12px">These are the government's own sites. They open in the browser and need your GST login; nobody else can file for you without it.</p>
+  ${GOVL.map(([u,t,d])=>`<a class="bzr" href="${u}" target="_blank" rel="noopener">${ic('map')}<span><b>${t}</b><small>${d}</small></span>${ic('chev')}</a>`).join('')}
+  <div class="row2">${backB('Business')}</div></div>`,
+ e=>{if(e.type==='click'&&e.target.closest('[data-bk]'))bzHome()},true);
+}
+/* goods (not services) on a bill: an e-way bill is needed to transport them when they are worth more than Rs 50,000 */
+const goodsVal=k=>sum(k.lines.filter(l=>!/^99/.test(String(l.hsn||''))),l=>l.amt);
+function ewbText(v){
+ const k=IV.calc(v),S0=v.shop||{},L=['E-WAY BILL DETAILS','',`Document: ${v.kind==='gst'?'Tax Invoice':'Bill'} ${v.no}, date ${IV.fdate(v.date)}`,'Transaction: Outward supply',
+  '',`From (supplier): ${S0.name||''}`,`GSTIN: ${S0.gstin||''}`,`Address: ${S0.addr||''}`,
+  '',`To (recipient): ${v.party.name||''}`,`GSTIN: ${v.party.gstin||'URP (unregistered)'}`,`Address: ${v.party.addr||''}`,`Place of supply: ${k.partySt?k.partySt+' - '+IV.STATES[k.partySt]:''}`,'','Goods:'];
+ k.lines.filter(l=>!/^99/.test(String(l.hsn||''))).forEach((l,i)=>L.push(`${i+1}. ${l.n} · HSN ${l.hsn||'-'} · qty ${l.q} ${l.u||'NOS'} · taxable ₹${IV.money(l.taxable)} · GST ${l.g}%`));
+ L.push('',`Taxable value: ₹${IV.money(sum(k.lines.filter(l=>!/^99/.test(String(l.hsn||''))),l=>l.taxable))}`);
+ if(k.tax)L.push(k.inter?`IGST: ₹${IV.money(k.igst)}`:`CGST: ₹${IV.money(k.cgst)}  SGST: ₹${IV.money(k.sgst)}`);
+ L.push(`Total invoice value: ₹${IV.money(k.total)}`,'','Transport: vehicle number / transporter ID and distance (km) are filled on the e-way bill site.');
+ return L.join('\n');
+}
 function bzSettings(){
  const g=k=>esc(D.set[k]||'');
  mini(head('Business settings')+`<div class="sb">
-  <label style="margin-top:12px">Your GSTIN<input id="bsG" value="${g('gst')}" maxlength="15" style="text-transform:uppercase" placeholder="e.g. 27ABCDE1234F1Z5"></label>
-  <p class="small" id="bsGs">${IV.okGstin(D.set.gst)?`State: ${esc(IV.STATES[IV.stOf(D.set.gst)])} (${IV.stOf(D.set.gst)}). Customers in this state get CGST + SGST, others IGST.`:'Needed for GST invoices.'}</p>
+  <label style="margin-top:12px">Your GSTIN<input id="bsG" value="${g('gst')}" maxlength="15" style="text-transform:uppercase" placeholder="15 characters, e.g. 27ABCDE1234F1Z0"></label>
+  <p class="small" id="bsGs">${IV.okGstin(D.set.gst)?`State: ${esc(IV.STATES[IV.stOf(D.set.gst)])} (${IV.stOf(D.set.gst)}). Customers in this state get CGST + SGST, others IGST.`:'Needed for GST invoices.'} <a href="https://services.gst.gov.in/services/searchtp" target="_blank" rel="noopener">Check a GSTIN on the GST website</a></p>
   <h3 class="sub">Bill numbers</h3><p class="small" style="margin:0">Each series starts again at 1 every financial year (April), as GST asks: ${esc(pfx('gst'))}/${IV.fyOf(today())}/1, 2, 3…</p>
   <div class="two"><label>GST invoice<input id="bsI" value="${g('ipx')}" maxlength="5"></label><label>Bill (no GST)<input id="bsB" value="${g('bpx')}" maxlength="5"></label></div>
   <label>Quotation<input id="bsQ" value="${g('qpx')}" maxlength="5"></label>
@@ -2751,7 +2833,7 @@ function bzSettings(){
   <p class="err" id="bsE" hidden></p>
   <div class="row2">${backB('Business')}<button type="button" class="pri" data-ok>Save</button></div></div>`,
  e=>{if(e.type!=='click')return;if(e.target.closest('[data-bk]'))return bzHome();if(!e.target.closest('[data-ok]'))return;
-  const v=id=>$(id).value.trim(),gst=v('#bsG').toUpperCase();if(gst&&!IV.okGstin(gst)){const p=$('#bsE');p.textContent='This GSTIN is not valid (15 characters, e.g. 27ABCDE1234F1Z5).';p.hidden=false;return}
+  const v=id=>$(id).value.trim(),gst=v('#bsG').toUpperCase();if(gst&&!IV.okGstin(gst)){const p=$('#bsE');p.textContent=IV.gstinErr(gst);p.hidden=false;return}
   Object.assign(D.set,{gst,ipx:v('#bsI')||'INV',bpx:v('#bsB')||'BL',qpx:v('#bsQ')||'QT',bdef:(mS.querySelector('input[name=bsD]:checked')||{}).value||'',sac:v('#bsS'),sg:v('#bsSg'),phsn:v('#bsH'),pg:v('#bsPg'),incl:$('#bsIn').checked?'1':'0',
    bnk:v('#bsK'),qr:$('#bsQr').checked?'1':'0',sign:v('#bsN'),terms:$('#bsT').value.trim()});
   save();toast('Business settings saved');bzHome()},true);
@@ -2766,6 +2848,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .bzg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .bzt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:84px;border:1px solid var(--line);border-radius:14px;background:var(--card);font-weight:700;font-size:14px;line-height:1.2;text-align:center;padding:8px 4px}
 .bzt .i{width:26px;height:26px;color:var(--brand)}
+a.bzr{text-decoration:none;color:inherit}
 .bzr,.bzi{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px 12px;margin-top:8px}
 .bzr>.i{width:24px;height:24px;color:var(--brand)}.bzr>.i:last-child{width:18px;height:18px;color:var(--mute)}
 .bzr span,.bzi span{flex:1;min-width:0}.bzr b,.bzi b{display:block}.bzr small,.bzi small{display:block;color:var(--mute);font-size:13px;overflow-wrap:anywhere}

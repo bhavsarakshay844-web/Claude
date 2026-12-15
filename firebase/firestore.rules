@@ -25,6 +25,8 @@ service cloud.firestore {
     match /meta/settings { allow read: if member(); allow write: if isOwner(); }
     // shop name, phone, address and UPI for the customer page: anyone may read
     match /meta/public { allow read: if true; allow write: if isOwner(); }
+    // the products the shop shows in GS TechCare: anyone may read
+    match /meta/catalog { allow read: if true; allow write: if isOwner(); }
     // one running case number for Call Diary and GS TechCare; a customer may only take the next one
     match /meta/counter  {
       allow read, write: if member();

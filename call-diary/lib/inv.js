@@ -16,7 +16,15 @@
     '35': 'Andaman and Nicobar Islands', '36': 'Telangana', '37': 'Andhra Pradesh', '38': 'Ladakh', '97': 'Other Territory'
   };
   const stOf = g => { const s = String(g || '').trim().slice(0, 2); return STATES[s] ? s : ''; };
-  const okGstin = g => /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(String(g || '').trim().toUpperCase());
+  /* GSTIN: 15 characters in the right pattern, and the last one is the check character of the first 14 (catches typing mistakes) */
+  const C36 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  const gstinCheck = g => { let s = 0; for (let i = 0; i < 14; i++) { const p = C36.indexOf(g[i]) * (i % 2 ? 2 : 1); s += Math.floor(p / 36) + p % 36; } return C36[(36 - s % 36) % 36]; };
+  const gstinFmt = g => /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(String(g || '').trim().toUpperCase());
+  const okGstin = g => { const x = String(g || '').trim().toUpperCase(); return gstinFmt(x) && gstinCheck(x) === x[14]; };
+  /* why a GSTIN is refused, in words */
+  const gstinErr = g => { const x = String(g || '').trim().toUpperCase(); if (!x) return ''; if (x.length !== 15) return 'A GSTIN has 15 characters; this one has ' + x.length + '.';
+    if (!gstinFmt(x)) return 'This is not a GSTIN (e.g. 27ABCDE1234F1Z5: 2-digit state code, PAN, 1, Z, check character).';
+    if (gstinCheck(x) !== x[14]) return 'This GSTIN has a typing mistake: its last character should be ' + gstinCheck(x) + '. Check the number.'; return ''; };
   /* Indian financial year, April to March: 2026-12-15 -> "26-27" */
   const fyOf = d => { const y = +String(d).slice(0, 4), m = +String(d).slice(5, 7), s = m >= 4 ? y : y - 1; return String(s % 100).padStart(2, '0') + '-' + String((s + 1) % 100).padStart(2, '0'); };
   const TITLE = { gst: 'TAX INVOICE', bill: 'BILL', quote: 'QUOTATION' };
@@ -182,5 +190,5 @@
     return doc.output('blob');
   }
 
-  G.GSInv = { STATES, stOf, okGstin, fyOf, TITLE, taxed, calc, words, money, fdate, pdf, r2 };
+  G.GSInv = { STATES, stOf, okGstin, gstinErr, fyOf, TITLE, taxed, calc, words, money, fdate, pdf, r2 };
 })(window);
