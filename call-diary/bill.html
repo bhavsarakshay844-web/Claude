@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Your bill</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0f1f52">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;700;800&display=swap">
+<style>
+/* The bill a customer opens from the WhatsApp link: the shop's invoice, its payments and a PDF to keep. */
+:root{--bg:#eef0f4;--card:#fff;--ink:#141a2e;--mute:#5b6175;--line:#e1e4ea;--brand:#14286b;--b2:#1d3a96;--gold:#d9a640;--gold2:#f3d27e;
+ --ok:#137333;--okbg:#e3f6e8;--bad:#b3261e;--badbg:#ffe4e0;--soft:#f5f6f9}
+@media(prefers-color-scheme:dark){:root{--bg:#0c1020;--card:#161b2e;--ink:#edf0f7;--mute:#a0a7ba;--line:#2a3047;--brand:#3d5bd0;--b2:#9fb2ff;--ok:#5fd394;--okbg:#14301f;--bad:#ff8a7a;--badbg:#3b1714;--soft:#1c2238}}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Mukta,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+button,a{font:inherit}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.in{max-width:640px;margin:0 auto}
+header{background:linear-gradient(135deg,#1b347f,#0a1538);color:#fff;padding:calc(env(safe-area-inset-top) + 18px) 18px 22px;position:relative}
+header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--gold),var(--gold2),var(--gold))}
+header h1{margin:0;font-size:24px;font-weight:800;line-height:1.15}
+header p{margin:4px 0 0;font-size:14px;opacity:.88;overflow-wrap:anywhere}
+main{padding:16px 14px calc(env(safe-area-inset-bottom) + 120px)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:0 0 14px}
+.status{display:flex;align-items:center;gap:12px}
+.status .big{font-size:28px;font-weight:800;line-height:1.1}
+.status small{display:block;color:var(--mute);font-size:14px}
+.badge{margin-left:auto;font-size:13px;font-weight:800;padding:4px 12px;border-radius:999px;background:var(--soft);color:var(--mute);white-space:nowrap}
+.badge.due{background:var(--badbg);color:var(--bad)}.badge.ok{background:var(--okbg);color:var(--ok)}
+.ttl{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.ttl h2{margin:0;font-size:15px;letter-spacing:.12em;color:var(--brand);font-weight:800}
+@media(prefers-color-scheme:dark){.ttl h2{color:var(--b2)}}
+.ttl b{font-size:18px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;margin:10px 0 0;font-size:15px}
+dt{color:var(--mute)}dd{margin:0;text-align:right;overflow-wrap:anywhere}
+.to{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+.to small{display:block;color:var(--mute);font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.to b{display:block;font-size:18px}.to span{display:block;color:var(--mute);font-size:14px;overflow-wrap:anywhere}
+.it{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.it:first-of-type{border-top:0;padding-top:0}
+.it div{flex:1}.it b{display:block}.it small{display:block;color:var(--mute);font-size:13px;overflow-wrap:anywhere}
+.it .a{flex:none;text-align:right;font-weight:700;white-space:nowrap}
+.sn{display:inline-block;margin-top:2px;padding:0 8px;border-radius:6px;background:var(--soft);font-size:12.5px;font-weight:700;color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td{padding:4px 0;vertical-align:top}td.n{text-align:right;white-space:nowrap}
+tr.m td{color:var(--mute)}tr.t td{font-weight:800;font-size:19px;border-top:1px solid var(--line);padding-top:8px}
+tr.d td{font-weight:800;color:var(--bad)}
+.words{margin:8px 0 0;font-size:13px;color:var(--mute)}
+h3{font-size:15px;margin:0 0 8px;font-weight:800}
+.pre{white-space:pre-line;font-size:14px;color:var(--mute);margin:0}
+.sig{display:flex;justify-content:space-between;gap:12px;align-items:flex-end;margin-top:4px}
+.sig img{max-width:160px;max-height:64px;background:#fff;border-radius:8px;border:1px solid var(--line)}
+.sig small{display:block;color:var(--mute);font-size:12px}
+.cx{border:2px solid var(--bad);color:var(--bad);font-weight:800;text-align:center;border-radius:14px;padding:10px;margin-bottom:14px;letter-spacing:.06em}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 14px calc(env(safe-area-inset-bottom) + 10px);box-shadow:0 -6px 24px rgba(15,31,82,.1)}
+.bar .in{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:8px 12px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:800;font-size:16px;text-decoration:none;cursor:pointer}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.pay{background:#128c4b;border-color:#128c4b;color:#fff;grid-column:1/-1}
+.btn:disabled{opacity:.6}
+.row{display:flex;gap:8px;margin-top:12px}.row .btn{flex:1;min-height:44px;font-size:15px}
+.msg{text-align:center;padding:40px 16px}.msg p{color:var(--mute)}
+.foot{text-align:center;color:var(--mute);font-size:12.5px;margin:6px 0 0}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 140px);transform:translateX(-50%);background:#141a2e;color:#fff;padding:10px 16px;border-radius:12px;font-size:15px;max-width:92vw;z-index:9}
+</style>
+</head>
+<body>
+<header><div class="in"><h1 id="shop">Your bill</h1><p id="shopL"></p></div></header>
+<main class="in" id="main"><div class="msg"><p>Loading your bill…</p></div></main>
+<div class="bar" id="bar" hidden><div class="in" id="barIn"></div></div>
+<div id="toast" role="status" hidden></div>
+<script src="firebase-config.js"></script>
+<script src="lib/inv.js"></script>
+<script>
+const $=s=>document.querySelector(s),IV=window.GSInv;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P={dl:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
+ chat:'<path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/>',rupee:'<path d="M7 5h10M7 9h10M13 21 7 13h3a4 4 0 0 0 0-8"/>',share:'<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8l7.6-3.6M8.2 13.2l7.6 3.6"/>'};
+const ic=k=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[k]}</svg>`;
+const KT={gst:'Tax invoice',bill:'Bill',quote:'Quotation'};
+const money=x=>'₹'+IV.money(x).replace(/\.00$/,'');
+const p10=s=>String(s||'').replace(/\D/g,'').slice(-10);
+let tt=0;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3000)}
+let CFG=null;try{CFG=window.FIREBASE_CONFIG||JSON.parse(localStorage.getItem('callDiary.fb')||'null')}catch(e){}
+const T=new URLSearchParams(location.search).get('t')||'';
+let V=null;
+
+function fail(h,p,retry){$('#main').innerHTML=`<div class="msg"><h2>${h}</h2><p>${p}</p>${retry?'<button type="button" class="btn pri" id="again" style="margin:0 auto">Try again</button>':''}</div>`;if(retry)$('#again').onclick=load}
+async function load(){
+ if(!/^[a-z0-9]{10,40}$/.test(T)||!CFG||!CFG.projectId)return fail('This link is not complete','Ask the shop to send the bill link again.');
+ $('#main').innerHTML='<div class="msg"><p>Loading your bill…</p></div>';
+ const base=CFG._emu?`http://${CFG._emu}:8080/v1`:'https://firestore.googleapis.com/v1';
+ let r;
+ try{r=await fetch(`${base}/projects/${encodeURIComponent(CFG.projectId)}/databases/(default)/documents/pub/${T}${CFG._emu?'':'?key='+encodeURIComponent(CFG.apiKey||'')}`,{cache:'no-store'})}
+ catch(e){return fail('No internet','Connect to the internet and try again.',true)}
+ if(r.status===404||r.status===403)return fail('Bill not found','This bill was removed or the link is wrong. Ask the shop to send it again.');
+ if(!r.ok)return fail('Could not open the bill','Please try again in a minute.',true);
+ try{const d=await r.json();V=JSON.parse(d.fields.j.stringValue)}catch(e){return fail('Could not open the bill','Ask the shop to send the bill link again.')}
+ draw();
+}
+function draw(){
+ const v=V,k=IV.calc(v),S=v.shop||{},Pt=v.party||{},q=v.kind==='quote',cx=v.st==='cancel';
+ document.title=`${KT[v.kind]||'Bill'} ${v.no||''} · ${S.name||''}`;
+ $('#shop').textContent=S.name||'Your bill';
+ $('#shopL').textContent=[S.addr,S.phone&&'Phone '+S.phone,S.gstin&&'GSTIN '+S.gstin].filter(Boolean).join(' · ');
+ const st=cx?`<span class="badge">Cancelled</span>`:q?(v.valid?`<span class="badge">Valid till ${esc(IV.fdate(v.valid))}</span>`:''):k.due>0?`<span class="badge due">Balance due</span>`:`<span class="badge ok">Paid in full</span>`;
+ const amt=q||cx?k.total:k.due>0?k.due:k.total;
+ const H=[];
+ if(cx)H.push('<div class="cx">THIS BILL IS CANCELLED</div>');
+ H.push(`<section class="card status"><div><div class="big">${money(amt)}</div><small>${cx?'Cancelled bill':q?'Quotation total':k.due>0?`Balance to pay · total ${money(k.total)}`:'Total paid. Thank you!'}</small></div>${st}</section>`);
+ H.push(`<section class="card"><div class="ttl"><h2>${esc(IV.TITLE[v.kind]||'BILL')}</h2><b>${esc(v.no||'')}</b></div>
+  <dl><dt>Date</dt><dd>${esc(IV.fdate(v.date))}</dd>${v.case?`<dt>Case no.</dt><dd>${esc(v.case)}</dd>`:''}${q&&v.valid?`<dt>Valid till</dt><dd>${esc(IV.fdate(v.valid))}</dd>`:''}${k.tax&&k.partySt?`<dt>Place of supply</dt><dd>${esc(IV.STATES[k.partySt]||'')} (${esc(k.partySt)})</dd>`:''}</dl>
+  <div class="to"><small>${q?'Quotation for':'Bill to'}</small><b>${esc(Pt.name||'')}</b>${Pt.addr?`<span>${esc(Pt.addr)}</span>`:''}${Pt.phone?`<span>${esc(Pt.phone)}</span>`:''}${Pt.gstin?`<span>GSTIN ${esc(Pt.gstin)}</span>`:''}</div></section>`);
+ H.push(`<section class="card"><h3>Items</h3>${k.lines.map(l=>`<div class="it"><div><b>${esc(l.n)}</b>${l.d?`<small>${esc(l.d)}</small>`:''}${l.sn?`<span class="sn">S/N ${esc(l.sn)}</span>`:''}
+   <small>${esc(String(Math.round(l.q*1000)/1000))} × ${money(l.r)}${l.ds?` − ${l.ds}%`:''}${k.tax?` · GST ${l.g}%`:''}${l.hsn&&k.tax?` · HSN/SAC ${esc(l.hsn)}`:''}</small></div><div class="a">${money(l.amt)}</div></div>`).join('')}</section>`);
+ const rows=[];
+ if(k.tax){rows.push(`<tr class="m"><td>Taxable value</td><td class="n">${money(k.taxable)}</td></tr>`);
+  if(k.inter)rows.push(`<tr class="m"><td>IGST</td><td class="n">${money(k.igst)}</td></tr>`);else rows.push(`<tr class="m"><td>CGST</td><td class="n">${money(k.cgst)}</td></tr><tr class="m"><td>SGST</td><td class="n">${money(k.sgst)}</td></tr>`)}
+ if(k.roff)rows.push(`<tr class="m"><td>Round off</td><td class="n">${k.roff<0?'−':''}${money(Math.abs(k.roff))}</td></tr>`);
+ rows.push(`<tr class="t"><td>Total</td><td class="n">${money(k.total)}</td></tr>`);
+ if(!q){(v.pay||[]).forEach(p=>rows.push(`<tr class="m"><td>Paid ${esc(IV.fdate(p.d))} · ${esc(({upi:'UPI',bank:'Bank',card:'Card',cheque:'Cheque'})[p.m]||'Cash')}</td><td class="n">${money(p.a)}</td></tr>`));
+  if(k.due>0&&!cx)rows.push(`<tr class="d"><td>Balance due</td><td class="n">${money(k.due)}</td></tr>`)}
+ H.push(`<section class="card"><table>${rows.join('')}</table><p class="words">${esc(IV.words(k.total))}</p></section>`);
+ if(v.note)H.push(`<section class="card"><h3>Note</h3><p class="pre">${esc(v.note)}</p></section>`);
+ if(S.bank&&!q)H.push(`<section class="card"><h3>Bank details</h3><p class="pre">${esc(S.bank)}</p>${S.upi?`<p class="pre">UPI: ${esc(S.upi)}</p>`:''}</section>`);
+ const sig=v.csig&&/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(v.csig);
+ H.push(`<section class="card">${sig?`<div class="sig"><div><img src="${v.csig}" alt="Customer signature"><small>Customer signature</small></div></div>`:''}
+  ${S.terms?`<h3 style="margin-top:${sig?'14px':'0'}">Terms and conditions</h3><p class="pre">${esc(S.terms)}</p>`:''}
+  <div class="row">${p10(S.phone).length===10?`<a class="btn" href="tel:${p10(S.phone)}">${ic('phone')}Call shop</a><a class="btn" href="https://wa.me/91${p10(S.phone)}?text=${encodeURIComponent(`Hello, about ${KT[v.kind]||'bill'} ${v.no||''}`)}" target="_blank" rel="noopener">${ic('chat')}WhatsApp</a>`:''}</div>
+  <p class="foot">${esc(S.name||'')}${S.email?' · '+esc(S.email):''}</p></section>`);
+ $('#main').innerHTML=H.join('');
+ const pay=!q&&!cx&&k.due>0&&S.upi;
+ $('#barIn').innerHTML=`${pay?`<a class="btn pay" href="upi://pay?pa=${encodeURIComponent(S.upi)}&pn=${encodeURIComponent(S.name||'Shop')}&am=${k.due.toFixed(2)}&cu=INR&tn=${encodeURIComponent((v.no||'').slice(0,40))}">${ic('rupee')}Pay ${money(k.due)} by UPI</a>`:''}
+  <button type="button" class="btn pri" id="pdf">${ic('dl')}Download PDF</button><button type="button" class="btn" id="shr">${ic('share')}Share</button>`;
+ $('#bar').hidden=false;
+ $('#pdf').onclick=()=>pdf(false);$('#shr').onclick=()=>pdf(true);
+}
+const load1=(src,name)=>new Promise((res,rej)=>{if(window[name])return res(window[name]);const s=document.createElement('script');s.src=src;s.onload=()=>res(window[name]);s.onerror=rej;document.head.append(s)});
+const fileName=()=>`${(KT[V.kind]||'Bill').replace(/ /g,'-')}-${String(V.no||'').replace(/[^A-Za-z0-9-]+/g,'-')}.pdf`;
+async function pdf(share){
+ const b=share?$('#shr'):$('#pdf');b.disabled=true;
+ try{
+  const [js,qr]=await Promise.all([load1('lib/jspdf.umd.min.js','jspdf'),load1('lib/qrcode.min.js','qrcode').catch(()=>null)]);
+  const blob=IV.pdf(js.jsPDF,V,qr),f=new File([blob],fileName(),{type:'application/pdf'});
+  if(share&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:fileName()})}catch(e){}return}
+  if(share&&navigator.share){try{await navigator.share({title:document.title,url:location.href})}catch(e){}return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fileName();document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);toast('PDF downloaded');
+ }catch(e){toast('Could not make the PDF. Try again.')}
+ finally{b.disabled=false}
+}
+load();
+</script>
+</body>
+</html>

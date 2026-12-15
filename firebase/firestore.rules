@@ -106,5 +106,33 @@ service cloud.firestore {
       allow create, delete: if isOwner();
       allow update: if isOwner() || (isEng() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['last', 'u']));
     }
+
+    // Business: GST invoices, bills, quotations (invs), items and stock, purchases, expenses. Admins only, except:
+    // an engineer may make the one bill of a call given to him (id "c_" + call id) and update it when the call changes,
+    // but never its number, kind or cancelled status; and he reads the item list to pick parts.
+    function callOf(c) { return /databases/$(database)/documents/calls/$(c); }
+    function engCall(c) { return c is string && c.size() > 0 && exists(callOf(c)) && get(callOf(c)).data.eng == em(); }
+    match /invs/{id} {
+      allow read, write: if isOwner();
+      allow get: if isEng() && engCall(resource.data.call);
+      allow create: if isEng() && engCall(request.resource.data.call) && id == 'c_' + request.resource.data.call
+        && request.resource.data.id == id && request.resource.data.kind in ['gst', 'bill'] && request.resource.data.st == 'ok';
+      allow update: if isEng() && engCall(resource.data.call) && request.resource.data.call == resource.data.call
+        && request.resource.data.id == resource.data.id && request.resource.data.no == resource.data.no
+        && request.resource.data.kind == resource.data.kind && request.resource.data.st == resource.data.st;
+    }
+    // bill numbers: one series per kind per financial year
+    match /meta/invno { allow read, write: if member(); }
+    // the copy of a bill that the customer's WhatsApp link opens; its name is a long random code
+    match /pub/{t} {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if member() && request.resource.data.keys().hasOnly(['j', 't'])
+        && request.resource.data.j is string && request.resource.data.j.size() < 400000;
+      allow delete: if isOwner();
+    }
+    match /items/{id} { allow read: if member(); allow write: if isOwner(); }
+    match /purs/{id} { allow read, write: if isOwner(); }
+    match /exps/{id} { allow read, write: if isOwner(); }
   }
 }

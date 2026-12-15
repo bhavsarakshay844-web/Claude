@@ -203,6 +203,7 @@ const P={
  map:'<path d="M12 21s-6.5-5.8-6.5-11a6.5 6.5 0 0 1 13 0c0 5.2-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
  x:'<path d="M6 6l12 12M18 6L6 18"/>',
  mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5L12 13l8.5-6.5"/>',
+ bill:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
  nav:'<path d="M3 11l18-8-8 18-2-8z"/>'
 };
 const ic=k=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[k]||P.other}</svg>`;
@@ -234,7 +235,7 @@ const okLoc=v=>{const m=String(v||'').match(/https?:\/\/[^\s"'<>]+/);if(!m)retur
 let tt=0;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3500)}
 
 /* ---------- Firebase ---------- */
-const APPV='8';
+const APPV='9';
 const CFG=window.FBCFG;let APP=null,AU=null,DB=null,USER=null,unsub=null;
 let SHOP={shop:'',sphone:'',addr:'',upi:'',sloc:'',email:'',gst:''},REQ=[],ready=false;
 function start(){
@@ -435,7 +436,8 @@ function card(r){
   const due=Math.max(0,c.due||0),p=p10(SHOP.sphone);
   bill=`<h3>Bill</h3><table>${(c.lines||[]).map(l=>`<tr><td>${esc(l.l)}</td><td class="n">${rs(l.a)}</td></tr>`).join('')}
    <tr class="t"><td>Total</td><td class="n">${rs(c.total)}</td></tr>${(c.pays||[]).length?(c.pays.map(p=>`<tr><td>Paid ${esc(fd(p.d))} · ${p.m==='upi'?'UPI':'cash'}</td><td class="n">${rs(p.a)}</td></tr>`).join('')+(c.pays.length>1?`<tr class="t"><td>Total paid</td><td class="n">${rs(c.paid)}</td></tr>`:'')):c.paid?`<tr><td>Paid</td><td class="n">${rs(c.paid)}</td></tr>`:''}${due?`<tr class="t due"><td>Balance due</td><td class="n">${rs(due)}</td></tr>`:''}</table>
-   ${due&&SHOP.upi?`<a class="btn pri big" style="margin-top:10px" href="upi://pay?pa=${encodeURIComponent(SHOP.upi)}&pn=${encodeURIComponent(SHOP.shop||'Shop')}&am=${due}&cu=INR&tn=${encodeURIComponent(ref(r))}">Pay ${rs(due)} by UPI</a><p class="small">UPI ID: ${esc(SHOP.upi)}</p>`:''}`;
+   ${due&&SHOP.upi?`<a class="btn pri big" style="margin-top:10px" href="upi://pay?pa=${encodeURIComponent(SHOP.upi)}&pn=${encodeURIComponent(SHOP.shop||'Shop')}&am=${due}&cu=INR&tn=${encodeURIComponent(ref(r))}">Pay ${rs(due)} by UPI</a><p class="small">UPI ID: ${esc(SHOP.upi)}</p>`:''}
+   ${/^(https:\/\/|http:\/\/localhost[:/])[^\s"<>]+$/.test(c.bl||'')?`<a class="btn big" style="margin-top:10px" href="${esc(c.bl)}" target="_blank" rel="noopener">${ic('bill')}View / download the bill</a>`:''}`;
  }
  let rate='';
  if(r.st==='accepted'&&c.st==='done'){
